@@ -861,6 +861,17 @@ export class Mundo {
       p.needsUpdate = true
     }
     for (const f of this.faros.children) if (f.userData.gira) f.rotation.z += dt * 0.8
+    // ZUMI con jetpack: en dron, el vehículo 3D se esconde y la app dibuja a ZUMI encima, en su lugar exacto
+    if (this.alJetpack) {
+      const veh = this.vehiculos.dron.grupo
+      veh.visible = this.modo !== 'dron'
+      if (this.modo === 'dron') {
+        const v = new THREE.Vector3(this.x, yJ + 1.2, this.z).project(this.camara)
+        const W = this.renderer.domElement.clientWidth
+        const H = this.renderer.domElement.clientHeight
+        this.alJetpack({ x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, giro: this.volante, rapidez, visible: v.z < 1 })
+      } else this.alJetpack({ visible: false })
+    }
     this.composer.render()
 
     // etiquetas

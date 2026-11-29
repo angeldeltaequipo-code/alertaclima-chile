@@ -48,6 +48,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
   const [fotorreal, setFotorreal] = useState(false)
   const creditos = useRef(null)
   const tokenFoto = useRef(null)
+  const jet = useRef(null)
   const [soloAire, setSoloAire] = useState(false) // ciudad sin 3D: se recorre desde el aire
   // Mientras llega la maqueta 3D real se muestra una pantalla de carga limpia (sin fichas encima)
   const [esperaFoto, setEsperaFoto] = useState(true)
@@ -124,6 +125,18 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
     m.alSoloAire = (si) => {
       setSoloAire(si)
       if (si) setModo('dron')
+    }
+    // ZUMI vuela con jetpack (como en GTA): se dibuja encima del mundo, en el punto donde va el dron
+    m.alJetpack = ({ x, y, giro = 0, rapidez = 0, visible }) => {
+      const el = jet.current
+      if (!el) return
+      if (!visible) {
+        el.style.display = 'none'
+        return
+      }
+      el.style.display = 'block'
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -62%) rotate(${(-giro * 14).toFixed(1)}deg)`
+      el.style.setProperty('--empuje', (1 + Math.min(rapidez / 45, 1)).toFixed(2))
     }
     m.alListo = () => {
       setListo(true)
@@ -482,6 +495,16 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
           </div>
         </div>
       )}
+      <div ref={jet} className="zumi-jetpack" aria-hidden="true" style={{ display: 'none' }}>
+        <div className="jet-flota">
+          <span className="jet-tanque izq" />
+          <span className="jet-tanque der" />
+          <span className="jet-fuego izq" />
+          <span className="jet-fuego der" />
+          <img src={`${import.meta.env.BASE_URL}zumi/poses/celebrando.webp`} alt="" width="86" height="113" draggable={false} />
+        </div>
+      </div>
+
       {cargandoMundo && (
         <div className="absolute inset-0 z-[40] grid place-items-center bg-[radial-gradient(80%_60%_at_50%_40%,#1d4170_0%,#0f1d2e_60%,#000_100%)] px-8 text-center" role="status">
           <div>
