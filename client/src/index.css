@@ -1822,3 +1822,7 @@ body {
 :root.recorriendo #root .maplibregl-canvas-container,
 :root.recorriendo #root .maplibregl-marker { visibility: visible; }
 :root.recorriendo #root .maplibregl-marker:not(.recorrido-zumi):not(.ruta-destino):not(.ruta-origen) { opacity: 0.55; }
+
+/* Looks con vida: el video aparece suave sobre la foto y vuelve a ella al terminar */
+.zumi-look-video { animation: look-entra 0.35s ease-out both; }
+@keyframes look-entra { from { opacity: 0; } to { opacity: 1; } }
