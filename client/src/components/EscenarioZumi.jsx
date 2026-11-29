@@ -77,6 +77,51 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   const tempAhora = datos.ahora?.temperatura
   const [gesto, setGesto] = useState(() => (escena === 'sala' && new Date().getMonth() === 8 && new Date().getDate() <= 20 ? 'cueca:inicio' : escena === 'sala' && tempAhora >= 27 ? 'verano:inicio' : escena === 'sala' && tempAhora <= 8 ? 'invierno:inicio' : 'saludo:inicio'))
   const toques = useRef(0)
+  // Profundidad: la escena se mueve un poquito con el dedo, el mouse o al inclinar el teléfono, y
+  // respira. Así ZUMI no parece una foto pegada en la pantalla.
+  const respiro = useRef(null)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    let x = 0
+    let y = 0
+    let tx = 0
+    let ty = 0
+    let raf = 0
+    const mover = () => {
+      x += (tx - x) * 0.06
+      y += (ty - y) * 0.06
+      if (respiro.current) respiro.current.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.05 ? requestAnimationFrame(mover) : 0
+    }
+    const apuntar = (nx, ny) => {
+      tx = Math.max(-1, Math.min(1, nx)) * -9
+      ty = Math.max(-1, Math.min(1, ny)) * -6
+      if (!raf) raf = requestAnimationFrame(mover)
+    }
+    const puntero = (e) => apuntar((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1)
+    const inclinar = (e) => e.gamma != null && apuntar(e.gamma / 25, (e.beta - 45) / 25)
+    window.addEventListener('pointermove', puntero, { passive: true })
+    window.addEventListener('deviceorientation', inclinar, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('pointermove', puntero)
+      window.removeEventListener('deviceorientation', inclinar)
+    }
+  }, [])
+
+  // Si te fuiste un rato y vuelves, ZUMI se alegra de verte.
+  useEffect(() => {
+    let fuera = 0
+    const f = () => {
+      if (document.hidden) fuera = Date.now()
+      else if (fuera && Date.now() - fuera > 90_000) {
+        setReaccion(['¡Volviste! Te estaba esperando.', '¡Hola de nuevo! Sigo atento al cielo por ti.', '¡Qué bueno verte otra vez!'][Math.floor(Math.random() * 3)])
+        setGesto(`saludo:${Date.now()}`)
+      }
+    }
+    document.addEventListener('visibilitychange', f)
+    return () => document.removeEventListener('visibilitychange', f)
+  }, [])
   // Saludo conversado del día (ZUMI pregunta cómo estás): mientras dura, el globo de frases se calla
   const [conversando, setConversando] = useState(() => !yaSaludo())
 
@@ -227,7 +272,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       ) : (
         <>
           {/* ZUMI a pantalla completa, cara a cara: la cámara se acerca y los controles van sobre el video */}
-          <ZumiCine escena={escena} estado="reposo" gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} zoom={1.1} zona={0.66} className="escenario-zumi-lienzo" />
+          <div ref={respiro} className="zumi-respira absolute inset-0">
+            <ZumiCine escena={escena} estado="reposo" gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} zoom={1.1} zona={0.66} className="escenario-zumi-lienzo" />
+          </div>
           <div className="escenario-velo pointer-events-none absolute inset-0" aria-hidden="true" />
         </>
       )}

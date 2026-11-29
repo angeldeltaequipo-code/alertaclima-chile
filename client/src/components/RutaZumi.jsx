@@ -29,6 +29,7 @@ import { Suspense } from 'react'
 import { lugaresFamilia } from '../services/familiaGPS'
 
 const NavegacionZumi = lazySeguro(() => import('./NavegacionZumi'))
+const VistaPreviaRuta = lazySeguro(() => import('./VistaPreviaRuta'))
 
 const NIVEL = [
   { texto: 'Camino tranquilo', color: '#3ddc84' },
@@ -134,7 +135,8 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
   const [datos, setDatos] = useState(null) // { ruta, muestra, pron }
   const [salidaH, setSalidaH] = useState(0)
   const [abierto, setAbierto] = useState(false)
-  const [navegando, setNavegando] = useState(null) // null | 'real' | 'simulada'
+  const [navegando, setNavegando] = useState(null) // null | 'real'
+  const [recorrido, setRecorrido] = useState(false) // vista previa: vuelo sobre el camino
   const ac = useRef(null)
 
   // Abierto con un destino (por ejemplo «Llegar» donde un familiar): calcula la ruta de inmediato.
@@ -245,6 +247,20 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
       .then((pron) => setDatos((d) => (d.ruta === ruta ? { ...d, pron } : d)))
       .catch(() => {})
   }
+
+  if (recorrido && datos && !navegando)
+    return (
+      <Suspense fallback={null}>
+        <VistaPreviaRuta
+          ruta={datos.ruta}
+          cond={cond}
+          origen={origen}
+          destino={destino}
+          onIr={() => (setRecorrido(false), setNavegando('real'))}
+          onSalir={() => setRecorrido(false)}
+        />
+      </Suspense>
+    )
 
   if (navegando && datos)
     return (
@@ -363,6 +379,29 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
             </button>
           </div>
 
+          {/* El camino de un vistazo: hora, lugar y clima de cada tramo. Tocar uno lleva el mapa ahí. */}
+          <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]" aria-label="El clima en el camino">
+            {cond.map((c, k) => {
+              const n = c.riesgo?.nivel ?? 0
+              const lugar = k === 0 ? 'Salida' : k === cond.length - 1 ? destino.nombre : comunaCercana(c)?.nombre ?? '—'
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('ac:ir-punto', { detail: { lat: c.lat, lng: c.lng } }))}
+                  aria-label={`${lugar}: pasas a las ${horaCL(c.eta)}${c.temp != null ? `, ${Math.round(c.temp)} grados` : ''}${n ? `, ${c.riesgo.motivos.join(' y ')}` : ''}`}
+                  className="flex w-[4.6rem] shrink-0 flex-col items-center rounded-2xl bg-white/6 px-1 pt-1.5 pb-2 ring-1 active:scale-95"
+                  style={{ '--tw-ring-color': n ? NIVEL[n].color : 'rgb(255 255 255 / .1)' }}
+                >
+                  <span className="mono text-[11.5px] text-white/65">{horaCL(c.eta)}</span>
+                  {c.icono ? <IconoClima icono={c.icono} esDeDia={c.eta.getHours() >= 7 && c.eta.getHours() < 20} size={26} /> : <span className="h-[26px]" />}
+                  <span className="text-[15px] font-bold">{c.temp != null ? `${Math.round(c.temp)}°` : '—'}</span>
+                  <span className="w-full truncate text-center text-[11px] text-white/60">{lugar}</span>
+                </button>
+              )
+            })}
+          </div>
+
           {/* Hora de salida */}
           <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="radiogroup" aria-label="Hora de salida">
             {[
@@ -433,8 +472,11 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
               </span>
               Ir con ZUMI
             </button>
-            <button type="button" onClick={() => setNavegando('simulada')} className="boton-linea min-h-13 px-4 text-[14px]" aria-label="Ver una vista previa del recorrido">
-              Vista previa
+            <button type="button" onClick={() => setRecorrido(true)} className="boton-linea flex min-h-13 items-center gap-1.5 px-4 text-[14px] font-semibold" aria-label="Recorrer el camino antes de salir">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7 4v16l13-8z" />
+              </svg>
+              Ver el camino
             </button>
             <button type="button" onClick={compartir} aria-label="Compartir mi viaje con mi familia" className="boton-linea min-h-12 px-4">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

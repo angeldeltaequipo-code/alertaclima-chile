@@ -921,6 +921,87 @@ export default function Mapa({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seguir?.lat, seguir?.lng, seguir?.rumbo, Boolean(seguir)])
 
+  // ---- Recorrido del camino: la cámara vuela sobre tu ruta como un dron, con ZUMI avanzando ----
+  // Lo maneja VistaPreviaRuta con eventos «ac:recorrido» (inicio → cuadros → fin), sin pasar por React.
+  useEffect(() => {
+    let coords = null
+    let marca = null
+    let ultimoTrazo = 0
+    const vacio = { type: 'FeatureCollection', features: [] }
+    const f = (e) =>
+      cuandoListo((mapa) => {
+        const d = e.detail
+        if (d.tipo === 'inicio') {
+          coords = d.coords
+          if (!mapa.getSource('ruta-hecha')) {
+            mapa.addSource('ruta-hecha', { type: 'geojson', data: vacio })
+            mapa.addLayer({ id: 'ruta-hecha-brillo', type: 'line', source: 'ruta-hecha', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffc93c', 'line-width': 16, 'line-opacity': 0.35, 'line-blur': 8 } })
+            mapa.addLayer({ id: 'ruta-hecha', type: 'line', source: 'ruta-hecha', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff7d6', 'line-width': 5 } })
+          }
+          mapa.setLayoutProperty('satelite', 'visibility', 'visible')
+          mapa.setLayoutProperty('nubes', 'visibility', 'none')
+          mapa.setLayoutProperty('relieve', 'visibility', 'visible')
+          try {
+            mapa.setTerrain({ source: 'dem', exaggeration: 1.35 })
+          } catch {
+            /* sin soporte */
+          }
+          marcasRuta.current.forEach((m) => (m.getElement().style.opacity = '0.35'))
+          if (!marca) {
+            const el = document.createElement('div')
+            el.className = 'recorrido-zumi'
+            el.innerHTML = `<img src="${import.meta.env.BASE_URL}zumi/viajes/avatar.png" alt="">`
+            marca = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(coords[0]).addTo(mapa)
+          }
+          return
+        }
+        if (d.tipo === 'fin') {
+          marca?.remove()
+          marca = null
+          mapa.getSource('ruta-hecha')?.setData(vacio)
+          marcasRuta.current.forEach((m) => (m.getElement().style.opacity = ''))
+          const p = props.current
+          mapa.setLayoutProperty('satelite', 'visibility', p.base === 'satelite' ? 'visible' : 'none')
+          mapa.setLayoutProperty('nubes', 'visibility', p.nubes ? 'visible' : 'none')
+          mapa.setLayoutProperty('relieve', 'visibility', p.relieve3d ? 'visible' : 'none')
+          try {
+            mapa.setTerrain(p.relieve3d ? { source: 'dem', exaggeration: 1.6 } : null)
+          } catch {
+            /* sin soporte */
+          }
+          if (coords?.length) {
+            const b = new maplibregl.LngLatBounds()
+            coords.forEach((c) => b.extend(c))
+            mapa.fitBounds(b, { padding: { top: 90, bottom: Math.round(window.innerHeight * 0.52), left: 40, right: 40 }, pitch: 0, bearing: 0, duration: calma() ? 0 : 1600, maxZoom: 12 })
+          }
+          coords = null
+          return
+        }
+        if (d.tipo === 'cuadro' && coords) {
+          const h = window.innerHeight
+          mapa.jumpTo({ center: [d.lng, d.lat], bearing: d.rumbo, pitch: d.pitch, zoom: d.zoom, padding: { top: Math.round(h * 0.18), bottom: Math.round(h * 0.34), left: 0, right: 0 } })
+          marca?.setLngLat([d.lng, d.lat])
+          const t = performance.now()
+          if (t - ultimoTrazo > 90) {
+            ultimoTrazo = t
+            mapa.getSource('ruta-hecha')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...coords.slice(0, d.i + 1), [d.lng, d.lat]] } })
+          }
+        }
+      })
+    window.addEventListener('ac:recorrido', f)
+    return () => window.removeEventListener('ac:recorrido', f)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Tocar un punto del viaje en la tira: el mapa vuela a ese lugar.
+  useEffect(() => {
+    const f = (e) =>
+      cuandoListo((mapa) => mapa.flyTo({ center: [e.detail.lng, e.detail.lat], zoom: 11.5, pitch: 45, duration: calma() ? 0 : 1400, padding: { top: 90, bottom: Math.round(window.innerHeight * 0.52), left: 0, right: 0 }, essential: true }))
+    window.addEventListener('ac:ir-punto', f)
+    return () => window.removeEventListener('ac:ir-punto', f)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // ---- Viaje: vuela al lugar en 3D, con satélite, y gira lento alrededor (como un dron) ----
   useEffect(() => {
     if (!viaje) return
