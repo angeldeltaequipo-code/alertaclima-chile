@@ -30,7 +30,9 @@ export function objetivos(lugares = [], fotos = [], max = 14) {
   for (const l of lugares) lista.push({ id: `l:${l.id}`, tipo: 'lugar', nombre: l.titulo, lat: l.lat, lng: l.lng, valor: 150, dato: l })
   for (const f of fotos) {
     if (lista.some((x) => distanciaKm(x, f) < 0.04)) continue
-    lista.push({ id: `f:${f.id}`, tipo: 'foto', nombre: f.titulo || 'Foto real', lat: f.lat, lng: f.lng, valor: 75, dato: f })
+    // El título de las fotos lo escribe quien la subió (a veces en inglés o sin sentido): no se muestra como nombre.
+    const cerca = lugares.find((l) => distanciaKm(l, f) < 0.25)
+    lista.push({ id: `f:${f.id}`, tipo: 'foto', nombre: cerca ? `una foto real de ${cerca.titulo}` : 'una foto real de esta calle', lat: f.lat, lng: f.lng, valor: 75, dato: f })
   }
   return lista.slice(0, max)
 }
