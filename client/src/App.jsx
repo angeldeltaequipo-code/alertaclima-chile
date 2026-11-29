@@ -286,7 +286,8 @@ export default function App() {
   const [formulario, setFormulario] = useState(null)
   const [aviso, setAviso] = useState(null)
 
-  const [vista, setVistaState] = useState(() => leer('vista', 'ahora'))
+  // …/app/?perfil (desde el botón «Entrar con Google» del sitio) abre directo tu cuenta en Ajustes
+  const [vista, setVistaState] = useState(() => (new URLSearchParams(location.search).has('perfil') ? 'ajustes' : leer('vista', 'ahora')))
   const [mapaMontado, setMapaMontado] = useState(vista === 'radar')
   // Pestañas ya abiertas: se montan la primera vez que se visitan y quedan vivas después.
   const [visitadas, setVisitadas] = useState(() => new Set([vista]))

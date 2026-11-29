@@ -6,6 +6,7 @@ import './index.css'
 import App from './App.jsx'
 
 import { esNativa, iniciarNativo } from './services/nativo'
+import { montarMarco, usarMarco } from './services/marcoEscritorio'
 
 // Service worker: guarda la interfaz para abrir sin conexión y se actualiza solo.
 // En la app de tienda (Capacitor) la interfaz ya viene dentro de la app: no hace falta.
@@ -49,8 +50,11 @@ function Raiz() {
   )
 }
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <Raiz />
-  </StrictMode>,
-)
+// En un computador la app se muestra dentro de un teléfono (la misma experiencia que en el celular)
+if (usarMarco(esNativa())) montarMarco()
+else
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <Raiz />
+    </StrictMode>,
+  )
