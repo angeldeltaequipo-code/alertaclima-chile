@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -75,3 +75,19 @@ jobs:
         with:
           name: ZUMI-google-play-aab
           path: client/android/app/build/outputs/bundle/release/*.aab
+      # Sin secretos de firma: se arma el AAB sin firmar y se publica como «release» del repositorio,
+      # para firmarlo afuera con la llave de subida (nunca se guarda la llave en GitHub).
+      - name: Paquete para Google Play (AAB sin firmar)
+        if: env.ANDROID_KEYSTORE_PATH == '' && github.event_name == 'workflow_dispatch'
+        working-directory: client/android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew bundleRelease --no-daemon
+      - name: Publicar AAB sin firmar
+        if: env.ANDROID_KEYSTORE_PATH == '' && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=$(ls client/android/app/build/outputs/bundle/release/*.aab | head -1)
+          cp "$f" zumi-sin-firmar.aab
+          gh release create "aab-${{ github.run_number }}" zumi-sin-firmar.aab --title "ZUMI ${{ github.run_number }} (AAB sin firmar)" --notes "versionCode ${{ github.run_number }}" --prerelease
