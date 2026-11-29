@@ -57,10 +57,16 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
     if (fotorreal || soloAire) setEsperaFoto(false)
   }, [fotorreal, soloAire])
   useEffect(() => {
-    const t = setTimeout(() => setEsperaFoto(false), 30000)
+    // Nunca más de 30 segundos en la pantalla de carga: pase lo que pase, se entra al mundo.
+    const t = setTimeout(() => {
+      setEsperaFoto(false)
+      setListo(true)
+    }, 30000)
     return () => clearTimeout(t)
   }, [inicio.id])
-  const cargandoMundo = !listo || esperaFoto
+  // Si la maqueta real de Google ya llegó, no hay que esperar al mapa dibujado de respaldo (a veces no
+  // carga nunca y dejaba la pantalla de carga pegada).
+  const cargandoMundo = esperaFoto || (!listo && !fotorreal && !soloAire)
   const [foto, setFoto] = useState(null)
   const [voz, setVoz] = useState(leerVoz)
   // Solo se vuela: la maqueta real de Google se ve como foto desde el aire; a pie se deforma
