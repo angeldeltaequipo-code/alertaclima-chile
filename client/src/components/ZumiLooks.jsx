@@ -61,11 +61,11 @@ export default function ZumiLooks({ onTocar }) {
       ))}
       <div className="escenario-velo pointer-events-none absolute inset-0" aria-hidden="true" />
       {dicho && (
-        <p className="vidrio absolute top-[7.2rem] right-3 left-3 mx-auto max-w-sm rounded-2xl px-3 py-2 text-[14px] leading-snug" aria-live="polite">
+        <p className="vidrio absolute top-[6.6rem] right-3 left-3 mx-auto max-w-sm rounded-2xl px-3 py-2 text-[14px] leading-snug" aria-live="polite">
           {dicho}
         </p>
       )}
-      <div className="absolute top-[30%] right-0 left-0 flex justify-between px-2">
+      <div className="absolute top-[38%] right-0 left-0 flex justify-between px-2">
         <button type="button" onClick={() => ir(-1)} aria-label="Look anterior" className="vidrio grid size-10 place-items-center rounded-full text-[18px]">
           ‹
         </button>
@@ -73,7 +73,7 @@ export default function ZumiLooks({ onTocar }) {
           ›
         </button>
       </div>
-      <p className="vidrio pointer-events-none absolute top-[calc(30%+3.2rem)] left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[12px] font-semibold whitespace-nowrap">
+      <p className="vidrio pointer-events-none absolute top-[4.4rem] left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[12px] font-semibold whitespace-nowrap opacity-90">
         Look {l.nombre} · {i + 1}/{LOOKS.length}
       </p>
     </div>

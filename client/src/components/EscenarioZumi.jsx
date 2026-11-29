@@ -288,27 +288,17 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
             onFamilia={() => abrirFuncion('familia')}
           />
         )}
-        <div className="mb-3 flex items-end justify-between gap-3">
-          {ahora?.temperatura != null && (
-            <p className="cifra text-[84px]" aria-label={`${Math.round(ahora.temperatura)} grados`}>
-              {Math.round(ahora.temperatura)}
-              <span className="align-top text-[44px] text-white/60">°</span>
-            </p>
-          )}
-          <div className="min-w-0 pb-1.5 text-right">
-            <p className="rotulo mb-1.5 flex items-center justify-end gap-2 !text-white/60">
-              <span className="punto-vivo" aria-hidden="true" />
-              {new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} · Ahora
-            </p>
-            <p className="truncate text-[17px] font-semibold tracking-tight">{ahora?.texto}</p>
-            {hoy && (
-              <p className="mono mt-0.5 text-[12.5px] text-white/65">
-                ↑{grados(hoy.max)} ↓{grados(hoy.min)}
-                {ahora?.sensacion != null && Math.abs(ahora.sensacion - ahora.temperatura) >= 2 ? ` · ST ${grados(ahora.sensacion)}` : ''}
-              </p>
-            )}
-          </div>
-        </div>
+        {/* El clima ya está arriba (en la barra): aquí solo una línea discreta, para que ZUMI se vea entero */}
+        {!conversando && ahora?.texto && (
+          <p className="mb-2 flex items-center gap-2 text-[14.5px] font-semibold text-white/85 [text-shadow:0_1px_8px_rgba(0,0,0,.6)]">
+            <span className="punto-vivo" aria-hidden="true" />
+            <span className="truncate">
+              {ahora.texto}
+              {hoy ? ` · ↑${grados(hoy.max)} ↓${grados(hoy.min)}` : ''}
+            </span>
+          </p>
+        )}
+        {!conversando && (<>
         <div className="-mx-4 mb-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           <button type="button" onClick={() => viajar()} className="chip-escenario chip-viaje shrink-0">
             Viaja con ZUMI ↗
@@ -325,7 +315,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
               ▶ {PELICULAS[consejo].titulo}
             </button>
           )}
-          {PREGUNTAS.map((p) => (
+          {PREGUNTAS.slice(0, 2).map((p) => (
             <button key={p} type="button" onClick={() => onPreguntar(p)} className="chip-escenario shrink-0">
               {p}
             </button>
@@ -352,6 +342,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
             {puedeLlamar ? 'Reporte' : 'Escuchar a ZUMI'}
           </button>
         </div>
+        </>)}
         <button type="button" onClick={bajar} className="rotulo mx-auto mt-1 flex min-h-7 items-center gap-1.5 !text-white/65" aria-label="Ver las funciones">
           Funciones
           <svg width="12" height="12" viewBox="0 0 12 12" className="flecha-baja" aria-hidden="true">

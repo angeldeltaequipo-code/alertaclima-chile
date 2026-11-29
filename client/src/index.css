@@ -1789,11 +1789,11 @@ body {
 .saludo-zumi { animation: saludo-entra .45s ease-out both; }
 .saludo-globo {
   background: rgba(255, 255, 255, 0.94); color: #14202c; border-radius: 22px 22px 22px 6px;
-  padding: 12px 15px; font-size: 17px; line-height: 1.35; font-weight: 500;
+  padding: 11px 14px; font-size: 15.5px; line-height: 1.35; font-weight: 500;
   box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.5); animation: saludo-texto .35s ease-out both;
 }
 .saludo-opcion {
-  min-height: 52px; border-radius: 18px; padding: 6px 8px; font-size: 16px; font-weight: 700; line-height: 1.15;
+  min-height: 48px; border-radius: 16px; padding: 6px 8px; font-size: 15.5px; font-weight: 700; line-height: 1.15;
   color: #fff; background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); transition: transform .12s ease;
 }
