@@ -184,6 +184,8 @@ function Holograma({ t }) {
 
 const MULETILLAS = ['Mmm… a ver…', 'Emm… déjame ver…', 'A ver, a ver…', 'Mmm, buena pregunta…', 'Ya, déjame revisar…']
 const azar = (l) => l[Math.floor(Math.random() * l.length)]
+// Cómo arranca a responder en una llamada, como cualquier persona («Ya, mira…»), para que suene a conversación.
+const ARRANQUES = ['Ya, mira…', 'Ajá…', 'A ver…', 'Ya, te cuento…', 'Mmm, mira…', 'Oye, buena pregunta…', 'Sí, sí…']
 const URGENTE = /evacu|tsunami|alerta roja|incendio|sismo fuerte|terremoto|emergencia|herid|socorro|ayuda|133|132|131/i
 /** Si ZUMI no terminó con una pregunta, agrega una corta (nunca en emergencias), para que la charla siga. */
 function conPreguntaDeVuelta(texto, pregunta) {
@@ -233,6 +235,8 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
   const [llamada, setLlamada] = useState(false)
   const [inicioLlamada, setInicioLlamada] = useState(0)
   const silenciosLlamada = useRef(0)
+  const conAudifonos = useRef(false)
+  const preguntoSiSigue = useRef(false)
   // Como en Muse: eliges cuánto se ve ZUMI (cara a cara o solo voz), lo puedes interrumpir hablando
   // y reacciona mientras le hablas.
   const [presencia, setPresencia] = useState(() => {
@@ -317,7 +321,9 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
     const r = await preguntarZumi(q, { ...datos, nombre: quien }, historial.current, { conCuenta })
     clearTimeout(muletilla)
     // Las respuestas rápidas también siguen la conversación con una pregunta de vuelta
-    const dicho = conPreguntaDeVuelta(r.texto, q)
+    let dicho = conPreguntaDeVuelta(r.texto, q)
+    // En la llamada, ZUMI arranca como una persona («Ya, mira…»), salvo en emergencias o si ya dijo una muletilla.
+    if (llamada && r.fuente !== 'ia' && !URGENTE.test(dicho) && !URGENTE.test(q) && !/^(uy|ja|mmm|tranqui|ya|aj[aá]|a ver|s[ií]|no|fácil|¡)/i.test(dicho) && Math.random() < 0.7) dicho = `${azar(ARRANQUES)} ${dicho}`
     historial.current = [...historial.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: dicho }].slice(-6)
     setPensando(false)
     setUltima({ pregunta: q, ...r, texto: enTrozos(dicho).join(' ') })
@@ -364,6 +370,7 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
       if (ev.results[ev.results.length - 1].isFinal) {
         oyo = true
         silenciosLlamada.current = 0
+        preguntoSiSigue.current = false
         setOido('')
         preguntar(t)
       }
@@ -374,6 +381,8 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
       setOido('')
       if (oyo || !corto) return
       if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') return colgar('Necesito permiso para usar el micrófono. Puedes escribirme cuando quieras.')
+      // escribiendo no cuenta como silencio
+      if (document.activeElement?.matches?.('input, textarea')) return
       silenciosLlamada.current += 1
     }
     r.onend = fin
@@ -413,13 +422,23 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
   // Turnos de la llamada: cuando ZUMI termina de hablar, vuelve a escuchar solo.
   useEffect(() => {
     // Mientras ZUMI habla, el oído queda abierto para que lo puedas interrumpir hablando.
-    if (llamada && SR && !IOS && e.hablando && !pensando && !escuchando) {
+    // (Solo con audífonos: por los parlantes el micrófono oía a ZUMI y se respondía a sí mismo. Se interrumpe tocándolo.)
+    if (llamada && SR && !IOS && conAudifonos.current && e.hablando && !pensando && !escuchando) {
       const t = setTimeout(() => escuchar({ interrumpir: true }), 700)
       return () => clearTimeout(t)
     }
     if (!llamada || !SR || e.hablando || pensando || escuchando) return
-    if (silenciosLlamada.current >= 3) {
+    // Si no oye nada, primero pregunta si sigues ahí; recién después de un buen rato se despide.
+    if (silenciosLlamada.current >= 2 && !preguntoSiSigue.current) {
+      preguntoSiSigue.current = true
+      const f = azar(['¿Sigues ahí? Puedes hablarme o escribirme abajo, sin apuro.', '¿Aló? No te escuché bien. ¿Me repites? También me puedes escribir.'])
+      setUltima({ pregunta: null, texto: f, fuente: 'zumi' })
+      hablar(enTrozos(f), { silencio })
+      return
+    }
+    if (silenciosLlamada.current >= 5) {
       silenciosLlamada.current = 0
+      preguntoSiSigue.current = false
       colgar('¿Hola? Parece que te fuiste. ¡Te dejo tranquilo! Llámame cuando quieras.')
       return
     }

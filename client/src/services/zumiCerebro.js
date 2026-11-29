@@ -11,6 +11,7 @@ import { NIVELES, alertaPrincipal } from './alertas'
 import { describir, direccionViento } from './clima'
 import { faseLunar } from './cielo'
 import { riesgoAluvion } from './aluvion'
+import { noSe, responderConversacion } from './zumiConversa'
 
 const sinTildes = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const g = (n) => `${Math.round(n)} grados`
@@ -128,6 +129,18 @@ async function preguntarZumiBase(pregunta, datos, historial = [], { conCuenta = 
       : `Uy, te entiendo… ${quien ? `es normal preocuparse ${quien}.` : 'aquí estoy contigo.'} Cuéntame un poquito más: ¿te preocupa un temblor, la lluvia o alguna alerta?`
     return { texto: texto.replace(/\s+/g, ' ').trim(), fuente: 'zumi', rapida: true }
   }
+  // 0,5. Conversación de verdad: «y mañana», «sí», «no sé», «hace frío», «voy a Viña»… con datos en vivo.
+  const consejo = /que hago|que hacer|como me (cuido|protejo)|consejo|por que|que es (un|una|el|la)|que significa/.test(sinTildes(pregunta))
+  const conv = consejo ? null : responderConversacion(pregunta, datos, historial, { comunaPedida: S?.comunaPedida })
+  if (conv?.viajeA) {
+    const ruta = `Y si quieres, en el mapa toca «¿A dónde vas?» y te muestro el clima de cada tramo del camino.`
+    try {
+      return { texto: `¡Qué buen panorama! ${await S.climaDeComuna(conv.viajeA, '¿cómo está el clima?')} ${ruta}`, fuente: 'zumi', rapida: true }
+    } catch {
+      return { texto: `¡Qué buen panorama! En el mapa toca «¿A dónde vas?», escribe ${conv.viajeA.nombre} y te muestro el clima de cada tramo del camino, a la hora en que vas a pasar.`, fuente: 'zumi', rapida: true }
+    }
+  }
+  if (typeof conv === 'string') return { texto: conv, fuente: 'zumi', rapida: true }
   // 1. El clima de cualquier otra comuna de Chile, al momento.
   const otra = S?.comunaPedida(pregunta)
   if (otra && otra.cut !== datos.comuna?.cut) {
@@ -169,7 +182,9 @@ async function preguntarZumiBase(pregunta, datos, historial = [], { conCuenta = 
     }
   }
   // 4. Algo parecido en su memoria (o pedir que lo diga de otra forma), o sus propias reglas; nunca «no sé».
-  if (m.tipo === 'quizas' || m.tipo === 'aclarar') return { texto: m.texto, fuente: 'zumi' }
+  if (m.tipo === 'quizas') return { texto: m.texto, fuente: 'zumi' }
+  // Dudar en voz alta entre dos frases de su memoria suena robótico: mejor reconocer que no sabe y seguir conversando.
+  if (m.tipo === 'aclarar') return { texto: noSe(datos.nombre), fuente: 'zumi' }
   return { texto: responderSinIA(pregunta, datos), fuente: 'zumi' }
 }
 
@@ -339,7 +354,10 @@ export function responderSinIA(pregunta, { nombre, comuna, ahora, horas, dias, a
 
   if (QUIERE.saludo.test(t)) return `¡Hola${nombre ? `, ${nombre}` : ''}! ¿Qué quieres saber? Puedes preguntarme si va a llover, qué ropa ponerte o si hubo sismos.`
 
-  if (memoria) return memoria.respaldo(pregunta, { nombre })
+  if (memoria) {
+    const r = memoria.respaldo(pregunta, { nombre })
+    return /pill[oó] volando/.test(r) ? noSe(nombre) : r
+  }
   return `${tu}buena pregunta. Te puedo contar el clima de cualquier comuna, qué hacer en una emergencia, cómo usar la app o datos de Chile. Por ejemplo: ¿qué hago si tiembla? o ¿va a llover mañana?`
 }
 

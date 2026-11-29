@@ -1,5 +1,6 @@
 // «Mira a ZUMI»: todas sus películas (hechas con Google Flow, con su voz) en una fila que se desliza.
-// Al tocar una, se abre a pantalla completa con sonido. Las nuevas aparecen primero con un punto.
+// Al tocar una, se ve arriba en el escenario de ZUMI, sin voz (con subtítulos y la música de la app),
+// hasta que tengan la voz definitiva. Las nuevas aparecen primero.
 import { PELICULAS, RUTA_CINE, yaVista } from '../services/cine'
 
 const ORDEN = ['pronostico', 'hola', 'sismo', 'temblor', 'lluvia', 'calor', 'mochila', 'alarma', 'iglesia']
@@ -21,7 +22,7 @@ export default function VideosZumi() {
             <button
               key={id}
               type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('ac:pelicula', { detail: id }))}
+              onClick={() => window.dispatchEvent(new CustomEvent('ac:pelicula-portada', { detail: id }))}
               className="video-zumi relative w-[132px] shrink-0 snap-start overflow-hidden rounded-[20px] bg-superficie text-left"
               aria-label={`Ver: ${p.titulo}`}
             >

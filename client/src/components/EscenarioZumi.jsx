@@ -9,7 +9,7 @@ import SaludoZumi, { yaSaludo } from './SaludoZumi'
 import { abrirFuncion } from './Funciones'
 import { escenasReporte, nombrePreferido, paraVoz } from '../services/narrador'
 import { precargarFrases } from '../services/vozZumi'
-import { PELICULAS, consejoDelDia } from '../services/cine'
+import { PELICULAS, RUTA_CINE, consejoDelDia, marcarVista } from '../services/cine'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
 import { fraseDeReencuentro, registrarVisita } from '../services/zumiMemoria'
 import { viajar } from '../services/viajes'
@@ -107,6 +107,20 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       window.removeEventListener('pointermove', puntero)
       window.removeEventListener('deviceorientation', inclinar)
     }
+  }, [])
+
+  // «Mira a ZUMI»: sus películas se ven aquí mismo, en su escenario. Sin su voz (todavía no tienen la
+  // voz definitiva de ZUMI), con subtítulos y la música de fondo de la app.
+  const [pelicula, setPelicula] = useState(null)
+  useEffect(() => {
+    const f = (e) => {
+      if (!PELICULAS[e.detail]) return
+      marcarVista(e.detail)
+      setPelicula(e.detail)
+      raiz.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+    }
+    window.addEventListener('ac:pelicula-portada', f)
+    return () => window.removeEventListener('ac:pelicula-portada', f)
   }, [])
 
   // Si te fuiste un rato y vuelves, ZUMI se alegra de verte.
@@ -277,6 +291,32 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           </div>
           <div className="escenario-velo pointer-events-none absolute inset-0" aria-hidden="true" />
         </>
+      )}
+
+      {pelicula && (
+        <div className="pelicula-portada absolute inset-0 z-[4] bg-black">
+          <video
+            key={pelicula}
+            src={`${RUTA_CINE}${pelicula}.mp4`}
+            poster={`${RUTA_CINE}${pelicula}.webp`}
+            autoPlay
+            muted
+            playsInline
+            onEnded={() => setPelicula(null)}
+            onError={() => setPelicula(null)}
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{ objectPosition: '50% 40%' }}
+          />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-5 pt-24 pb-7">
+            <p className="text-[13px] font-semibold text-white/70">{PELICULAS[pelicula].titulo}</p>
+            <p className="pelicula-subtitulo mt-1 text-[19px] leading-snug font-bold text-white">{PELICULAS[pelicula].texto}</p>
+          </div>
+          <button type="button" onClick={() => setPelicula(null)} aria-label="Cerrar el video" className="vidrio absolute top-3 right-3 grid size-11 place-items-center rounded-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
       )}
 
       {/* Cómo ver a ZUMI: Charm (vivo, dibujado en tiempo real) o Cine (videos) */}
