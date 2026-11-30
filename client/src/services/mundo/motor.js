@@ -275,6 +275,83 @@ export class Mundo {
     const delta = ((bearing - desde + 540) % 360) - 180
     this.giroSuave = { desde, delta, t0: performance.now(), dur: duration }
   }
+  // ---------- Carrera de aros (desafío con reloj, como en los juegos de vuelo) ----------
+  /** Arma un circuito de aros en el cielo, delante de ZUMI, zigzagueando sobre la ciudad. */
+  crearCarrera(n = 10) {
+    this.terminarCarrera()
+    const g = new THREE.Group()
+    const aros = []
+    let x = this.x
+    let z = this.z
+    let rumbo = this.rumbo
+    for (let i = 0; i < n; i++) {
+      rumbo += (i === 0 ? 0 : (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 35))
+      const paso = i === 0 ? 140 : 170 + Math.random() * 60
+      const rad = THREE.MathUtils.degToRad(rumbo)
+      x += Math.sin(rad) * paso
+      z += -Math.cos(rad) * paso
+      const ultimo = i === n - 1
+      const aro = new THREE.Mesh(
+        new THREE.TorusGeometry(15, 1.6, 12, 40),
+        new THREE.MeshBasicMaterial({ color: ultimo ? '#ff3b6b' : '#ffc93c', transparent: true, opacity: 0.95, depthWrite: false }),
+      )
+      const brillo = new THREE.Mesh(new THREE.TorusGeometry(15, 4.5, 8, 40), new THREE.MeshBasicMaterial({ color: ultimo ? '#ff3b6b' : '#ffb000', transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending }))
+      aro.add(brillo)
+      aro.rotation.y = -rad
+      aro.renderOrder = 5
+      g.add(aro)
+      aros.push({ x, z, mesh: aro, hecho: false })
+    }
+    this.escena.add(g)
+    this.carrera = { g, aros, i: 0, t0: null, fin: null }
+    return aros.length
+  }
+  terminarCarrera() {
+    if (!this.carrera) return
+    this.escena.remove(this.carrera.g)
+    this.carrera.g.traverse((o) => {
+      o.geometry?.dispose()
+      o.material?.dispose()
+    })
+    this.carrera = null
+  }
+  /** Estado para el minimapa: dónde vas, hacia dónde miras y los aros que faltan. */
+  estadoMapa() {
+    return { x: this.x, z: this.z, rumbo: this.rumbo, aros: this.carrera?.aros.map((a, k) => ({ x: a.x, z: a.z, hecho: a.hecho, siguiente: k === this.carrera.i })) ?? [] }
+  }
+  actualizarCarrera(dt, yJ) {
+    const c = this.carrera
+    if (!c || c.fin) return
+    const t = performance.now()
+    c.aros.forEach((a, k) => {
+      a.mesh.position.set(a.x, yJ, a.z)
+      const sig = k === c.i
+      a.mesh.visible = !a.hecho
+      const pulso = sig ? 1 + 0.08 * Math.sin(t / 160) : 0.85
+      a.mesh.scale.setScalar(pulso)
+      a.mesh.material.opacity = sig ? 0.95 : 0.45
+    })
+    const a = c.aros[c.i]
+    if (!a) return
+    // pasar por el aro: cerca del centro (se perdona un poco, es un juego para todos)
+    if (Math.hypot(this.x - a.x, this.z - a.z) < 19) {
+      a.hecho = true
+      if (c.t0 == null) c.t0 = t
+      c.i++
+      this.alAro?.(c.i, c.aros.length)
+      if (c.i >= c.aros.length) {
+        c.fin = t
+        this.alCarreraFin?.((t - c.t0) / 1000)
+      }
+    }
+    // flecha hacia el próximo aro (en grados, relativo a donde miras)
+    const sig = c.aros[c.i]
+    if (sig) {
+      const ang = (Math.atan2(sig.x - this.x, -(sig.z - this.z)) * 180) / Math.PI
+      this.alRumboAro?.(((ang - this.rumbo + 540) % 360) - 180, Math.round(Math.hypot(sig.x - this.x, sig.z - this.z)), c.t0 ? (t - c.t0) / 1000 : 0)
+    }
+  }
+
   setModo(m) {
     this.modo = m
     for (const [k, v] of Object.entries(this.vehiculos)) v.grupo.visible = k === m
@@ -896,6 +973,7 @@ export class Mundo {
       p.needsUpdate = true
     }
     for (const f of this.faros.children) if (f.userData.gira) f.rotation.z += dt * 0.8
+    this.actualizarCarrera(dt, yJ)
     // ZUMI con jetpack: en dron, el vehículo 3D se esconde y la app dibuja a ZUMI encima, en su lugar exacto
     if (this.alJetpack) {
       const veh = this.vehiculos.dron.grupo

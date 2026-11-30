@@ -50,6 +50,8 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
   const creditos = useRef(null)
   const tokenFoto = useRef(null)
   const jet = useRef(null)
+  const minimapa = useRef(null)
+  const [carrera, setCarrera] = useState(null) // { total, hechos, seg, flecha, dist, fin }
   const humo = useRef(null)
   const [soloAire, setSoloAire] = useState(false) // ciudad sin 3D: se recorre desde el aire
   // Mientras llega la maqueta 3D real se muestra una pantalla de carga limpia (sin fichas encima)
@@ -132,6 +134,31 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
     // ZUMI vuela con jetpack (como en un videojuego): se dibuja encima del mundo, donde va el dron
     const jp = jet.current && humo.current ? crearJetpack(jet.current, humo.current, { conSonido: () => vozRef.current }) : null
     m.alJetpack = (e) => jp?.actualizar(e)
+    // Carrera de aros: cada aro suma, al final medalla según el tiempo
+    m.alAro = (hechos, total) => {
+      setCarrera((c) => (c ? { ...c, hechos } : c))
+      navigator.vibrate?.(25)
+      if (vozRef.current) sonidoLogro(hechos === total)
+    }
+    m.alCarreraFin = (seg) => {
+      const clave = `ac:carrera:${inicioRef.current}`
+      let record = null
+      try {
+        record = Number(localStorage.getItem(clave)) || null
+        if (!record || seg < record) localStorage.setItem(clave, String(seg))
+      } catch {
+        /* sin almacenamiento */
+      }
+      const medalla = seg <= 45 ? 'oro' : seg <= 65 ? 'plata' : 'bronce'
+      const puntos = { oro: 1000, plata: 600, bronce: 300 }[medalla]
+      setCarrera((c) => (c ? { ...c, fin: { seg, medalla, record, nuevoRecord: !record || seg < record, puntos } } : c))
+      setJuego((j) => {
+        const nuevo = { ...j, puntos: j.puntos + puntos }
+        guardarProgreso({ puntos: nuevo.puntos, recogidos: [...nuevo.recogidos] })
+        return nuevo
+      })
+    }
+    m.alRumboAro = (flecha, dist, seg) => setCarrera((c) => (c && !c.fin ? { ...c, flecha, dist, seg } : c))
     // Saltó a otro lugar: mientras se prueba si hay ciudad 3D real, pantalla de carga (nunca la ciudad dibujada)
     let tProbando = 0
     m.alProbando = () => {
@@ -385,6 +412,20 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
     if (mapa.current && listo && clima) mapa.current.setClima(clima)
   }, [clima, listo])
 
+  function empezarCarrera() {
+    const m = mapa.current
+    if (!m) return
+    cambiarModo('dron')
+    setCuenta(null)
+    const total = m.crearCarrera(10)
+    setCarrera({ total, hechos: 0, seg: 0, flecha: 0, dist: null, fin: null })
+    if (vozRef.current) hablar(['¡Carrera de aros! Pasa por los diez aros lo más rápido que puedas. El reloj parte en el primero. ¡Vamos!']).catch(() => {})
+  }
+  function salirCarrera() {
+    mapa.current?.terminarCarrera()
+    setCarrera(null)
+  }
+
   function cambiarModo(id, elegido = true) {
     if (elegido) modoElegido.current = true
     setModo(id)
@@ -417,6 +458,77 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
     // en otra ciudad puede haber maqueta 3D real aunque aquí no hubiera
     if (m && !m.foto && tokenFoto.current) m.activarFotorreal(tokenFoto.current)
   }
+  // Minimapa (como en los juegos de mundo abierto): norte arriba, tú al centro, aros y lugares alrededor
+  useEffect(() => {
+    let raf = 0
+    const dibujar = () => {
+      const c = minimapa.current
+      const m = mapa.current
+      if (c && m?.estadoMapa) {
+        const ctx = c.getContext('2d')
+        const W = c.width
+        const R = W / 2
+        const esc = R / 450 // metros → píxeles (radio de 450 m)
+        const e = m.estadoMapa()
+        ctx.clearRect(0, 0, W, W)
+        ctx.save()
+        ctx.beginPath()
+        ctx.arc(R, R, R - 1, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(12,14,20,0.72)'
+        ctx.fill()
+        ctx.clip()
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)'
+        for (const r of [0.33, 0.66]) {
+          ctx.beginPath()
+          ctx.arc(R, R, R * r, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        const pos = (x, z) => [R + (x - e.x) * esc, R + (z - e.z) * esc]
+        for (const o of objsRef.current ?? []) {
+          const [lx, lz] = m.proy.aLocal(o.lat, o.lng)
+          const [px, py] = pos(lx, lz)
+          ctx.fillStyle = juegoRef.current.recogidos.has(o.id) ? 'rgba(255,255,255,0.3)' : '#3ddc84'
+          ctx.beginPath()
+          ctx.arc(px, py, 3, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        e.aros.forEach((a) => {
+          if (a.hecho) return
+          let [px, py] = pos(a.x, a.z)
+          const d = Math.hypot(px - R, py - R)
+          if (a.siguiente && d > R - 8) {
+            px = R + ((px - R) / d) * (R - 8)
+            py = R + ((py - R) / d) * (R - 8)
+          }
+          ctx.strokeStyle = a.siguiente ? '#ffc93c' : 'rgba(255,201,60,0.45)'
+          ctx.lineWidth = a.siguiente ? 3 : 2
+          ctx.beginPath()
+          ctx.arc(px, py, a.siguiente ? 6 : 4, 0, Math.PI * 2)
+          ctx.stroke()
+        })
+        // tú: flecha hacia donde miras
+        ctx.translate(R, R)
+        ctx.rotate((e.rumbo * Math.PI) / 180)
+        ctx.fillStyle = '#fff'
+        ctx.beginPath()
+        ctx.moveTo(0, -9)
+        ctx.lineTo(6, 6)
+        ctx.lineTo(0, 3)
+        ctx.lineTo(-6, 6)
+        ctx.closePath()
+        ctx.fill()
+        ctx.restore()
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'
+        ctx.font = 'bold 10px system-ui'
+        ctx.textAlign = 'center'
+        ctx.fillText('N', R, 11)
+      }
+      raf = requestAnimationFrame(dibujar)
+    }
+    raf = requestAnimationFrame(dibujar)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
   const cambiarVoz = () => {
     const v = !voz
     setVoz(v)
@@ -543,7 +655,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
 
       {/* Lo que cuenta ZUMI */}
       {cuenta && (
-        <div className="paseo-cuenta vidrio-solido absolute top-[10rem] right-3 left-3 mx-auto max-w-md rounded-[20px] p-3" aria-live="polite">
+        <div className="paseo-cuenta vidrio-solido absolute top-[10rem] right-[7.2rem] left-3 mx-auto max-w-md rounded-[20px] p-3" aria-live="polite">
           <div className="flex gap-3">
             <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-10 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
@@ -572,6 +684,43 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
         <p className="cifra text-[26px] leading-none font-bold text-[#ffc23d] [text-shadow:0_2px_8px_rgba(0,0,0,.6)]">★ {juego.puntos.toLocaleString('es-CL')}</p>
         {objs.length > 0 && <p className="mt-0.5 text-[11.5px] font-semibold text-white [text-shadow:0_1px_4px_#000]">{hechosAqui} de {objs.length} lugares</p>}
       </div>
+
+      {/* minimapa */}
+      {!cargandoMundo && (
+        <canvas ref={minimapa} width="184" height="184" className="pointer-events-none absolute top-[max(11.4rem,calc(env(safe-area-inset-top)+10.9rem))] right-3 size-[92px] rounded-full shadow-[0_6px_20px_rgba(0,0,0,.5)] ring-2 ring-white/25" aria-hidden="true" />
+      )}
+
+      {/* carrera de aros: reloj, aros y flecha al próximo */}
+      {carrera && !carrera.fin && (
+        <div className="pointer-events-none absolute top-[max(7.6rem,calc(env(safe-area-inset-top)+7.1rem))] left-1/2 z-[6] flex -translate-x-1/2 items-center gap-3 rounded-full bg-black/70 px-4 py-2 text-white shadow-lg">
+          <span className="grid size-9 place-items-center rounded-full bg-[#ffc93c] text-black" style={{ transform: `rotate(${carrera.flecha}deg)` }} aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l7 14-7-4-7 4z" /></svg>
+          </span>
+          <span className="cifra text-[22px] leading-none font-bold tabular-nums">{Math.floor(carrera.seg / 60)}:{(carrera.seg % 60).toFixed(1).padStart(4, '0')}</span>
+          <span className="text-[13px] leading-tight font-semibold">
+            Aro {Math.min(carrera.hechos + 1, carrera.total)}/{carrera.total}
+            {carrera.dist != null && <span className="block text-white/65">{carrera.dist} m</span>}
+          </span>
+          <button type="button" onClick={salirCarrera} className="pointer-events-auto ml-1 grid size-8 place-items-center rounded-full bg-white/15 text-[13px]" aria-label="Salir de la carrera">✕</button>
+        </div>
+      )}
+      {carrera?.fin && (
+        <div className="absolute inset-0 z-[20] grid place-items-center bg-black/55 p-6 backdrop-blur-sm">
+          <div className="w-full max-w-xs rounded-[28px] bg-[#14161c] p-6 text-center text-white shadow-2xl ring-1 ring-white/10">
+            <p className="text-[64px] leading-none">{{ oro: '🥇', plata: '🥈', bronce: '🥉' }[carrera.fin.medalla]}</p>
+            <p className="mt-2 text-[22px] font-bold">¡Medalla de {carrera.fin.medalla}!</p>
+            <p className="cifra mt-1 text-[34px] font-bold tabular-nums">{carrera.fin.seg.toFixed(1)} s</p>
+            <p className="mt-1 text-[14px] text-white/70">
+              {carrera.fin.nuevoRecord ? '¡Nuevo récord en esta ciudad!' : `Tu récord aquí: ${carrera.fin.record?.toFixed(1)} s`} · +{carrera.fin.puntos} ★
+            </p>
+            <p className="mt-1 text-[12.5px] text-white/50">Oro en 45 s o menos · plata en 65 s</p>
+            <div className="mt-5 grid gap-2">
+              <button type="button" onClick={empezarCarrera} className="min-h-12 rounded-full bg-[#ffc93c] text-[16px] font-bold text-black">Otra vez</button>
+              <button type="button" onClick={salirCarrera} className="min-h-12 rounded-full bg-white/10 text-[15px] font-semibold">Seguir paseando</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* hacia el siguiente faro */}
       {siguiente && (
@@ -645,6 +794,11 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
       {/* Controles para caminar */}
       <div className="absolute right-0 bottom-0 left-0 flex items-end justify-between gap-3 p-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-col gap-2">
+          {!carrera && !cargandoMundo && (
+            <button type="button" onClick={empezarCarrera} aria-label="Carrera de aros: pasa por los aros contra el reloj" className="paseo-carrera">
+              🏁 Carrera
+            </button>
+          )}
           <button type="button" onClick={cambiarVoz} aria-pressed={voz} aria-label={voz ? 'ZUMI habla (toca para silenciar)' : 'En silencio (toca para que ZUMI hable)'} className="paseo-icono">
             {voz ? '🔊' : '🔇'}
           </button>

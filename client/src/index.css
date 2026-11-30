@@ -1849,3 +1849,6 @@ body {
 .boton-audio:active { transform: scale(0.95); }
 .boton-audio.grabando { background: #ff3b30; transform: scale(1.15); animation: audio-pulso 1s ease-in-out infinite; }
 @keyframes audio-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 59 48 / 0.55); } 50% { box-shadow: 0 0 0 14px rgb(255 59 48 / 0); } }
+
+/* Paseo: botón de carrera */
+.paseo-carrera { min-height: 44px; padding: 0 14px; border-radius: 9999px; font-weight: 800; font-size: 14px; color: #111; background: linear-gradient(180deg, #ffd85c, #ffb000); box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); }
