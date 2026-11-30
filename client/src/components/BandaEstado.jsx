@@ -125,7 +125,7 @@ export default function BandaEstado({ comuna, estado, ahora, onCambiar, onVerAle
           aria-label={comuna ? `Comuna: ${comuna.nombre}. Cambiar comuna` : 'Elegir comuna'}
         >
           <span className="flex items-center gap-2">
-            <span className="titulo-x truncate text-[23px]">
+            <span className="titulo-x truncate text-[clamp(19px,5.6vw,23px)]">
               {comuna ? comuna.nombre : 'Elige tu comuna'}
             </span>
             <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0 opacity-60">
@@ -149,7 +149,7 @@ export default function BandaEstado({ comuna, estado, ahora, onCambiar, onVerAle
         )}
         {ahora && !(comuna && !lineaCompleta) && (
           <div className="flex shrink-0 items-center gap-0.5" aria-label={`${Math.round(ahora.temperatura)} grados, ${cond.texto}`}>
-            <IconoClima icono={cond.icono} esDeDia={ahora.esDeDia} size={24} />
+            <span className="max-[400px]:hidden"><IconoClima icono={cond.icono} esDeDia={ahora.esDeDia} size={24} /></span>
             <span className="text-[20px] font-light tracking-tight tabular-nums">{Math.round(ahora.temperatura)}°</span>
           </div>
         )}
