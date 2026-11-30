@@ -284,6 +284,36 @@ export class Mundo {
     this.sol.shadow.camera.right = this.sol.shadow.camera.top = m === 'dron' ? 260 : 90
     this.sol.shadow.camera.updateProjectionMatrix()
     this.actualizarTeselas()
+    // En la ciudad real, al bajar del jetpack se aterriza en la calle más cercana (no en un techo)
+    if (this.fotoVisible && m !== 'dron') this.bajarALaCalle()
+  }
+  /** Busca alrededor el punto más bajo y despejado (la calle) y deja ahí a ZUMI. */
+  bajarALaCalle() {
+    if (!this.foto) return
+    const muestras = []
+    for (let r = 0; r <= 140; r += 7) {
+      const n = r === 0 ? 1 : Math.round((2 * Math.PI * r) / 9)
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2
+        const x = this.x + Math.cos(a) * r
+        const z = this.z + Math.sin(a) * r
+        const h = this.foto.alturaEn(x, z, (this.h0 ?? 0) + 600)
+        if (h != null) muestras.push({ x, z, h, r })
+      }
+    }
+    if (muestras.length < 20) return
+    const orden = muestras.map((m) => m.h).sort((a, b) => a - b)
+    const suelo = orden[Math.floor(orden.length * 0.12)]
+    // el más cercano que esté a nivel de calle y con vecinos también a nivel (no un patio chico)
+    const calle = muestras
+      .filter((m) => m.h <= suelo + 1.2)
+      .filter((m) => muestras.filter((o) => Math.hypot(o.x - m.x, o.z - m.z) < 10 && o.h <= suelo + 1.5).length >= 3)
+      .sort((a, b) => a.r - b.r)[0]
+    if (!calle) return
+    this.x = calle.x
+    this.z = calle.z
+    this.h0 = calle.h
+    this.h0Listo = true
   }
   /** Para la animación del personaje (m/s y giro -1…1). */
   setMarcha(vel, volante) {
