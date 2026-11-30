@@ -391,6 +391,7 @@ export class Mundo {
     this.sol.shadow.camera.updateProjectionMatrix()
     this.actualizarTeselas()
     // En la ciudad real, al bajar del jetpack se aterriza en la calle más cercana (no en un techo)
+    this.foto?.setDetalle?.(m !== 'dron')
     if (this.fotoVisible && m === 'auto') {
       const { lat, lng } = this.getCenter()
       this.red.cargarAlrededor(lat, lng)

@@ -22,7 +22,9 @@ export class Fotorreal {
     this.orientar = new ReorientationPlugin({ lat: lat * D2R, lon: lng * D2R, height: 0 })
     tiles.registerPlugin(this.orientar)
     const movil = matchMedia('(pointer: coarse)').matches
-    tiles.errorTarget = movil ? 6 : 3
+    // más detalle = menos borroso (el motor lo ajusta: aún más fino cerca del suelo)
+    this.movil = movil
+    tiles.errorTarget = movil ? 4 : 2
     tiles.lruCache.minSize = 600
     tiles.lruCache.maxSize = movil ? 900 : 1600
     tiles.setCamera(camara)
@@ -47,8 +49,13 @@ export class Fotorreal {
       scene.traverse((o) => {
         if (!o.isMesh) return
         const viejo = o.material
-        const m = new THREE.MeshBasicMaterial({ map: viejo.map ?? null, color: this.tinte, fog: true, side: viejo.side ?? THREE.DoubleSide })
-        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace
+        // colores tal como la foto: sin niebla ni ajuste de exposición encima (eso la dejaba oscura y lavada)
+        const m = new THREE.MeshBasicMaterial({ map: viejo.map ?? null, color: this.tinte, fog: false, toneMapped: false, side: viejo.side ?? THREE.DoubleSide })
+        if (m.map) {
+          m.map.colorSpace = THREE.SRGBColorSpace
+          m.map.anisotropy = this.renderer.capabilities.getMaxAnisotropy?.() ?? 4 // nítido aunque se mire de lado
+          m.map.needsUpdate = true
+        }
         o.material = m
         this.materiales.add(m)
         viejo.dispose?.()
@@ -70,6 +77,11 @@ export class Fotorreal {
     this.raiz.rotation.y = ang
     this.raiz.updateMatrixWorld(true)
     this.alineado = true
+  }
+
+  /** Más o menos detalle según la altura (cerca del suelo hace falta más). */
+  setDetalle(cerca) {
+    this.tiles.errorTarget = cerca ? (this.movil ? 3 : 1.5) : this.movil ? 4 : 2
   }
 
   /** Noche: la ciudad real se oscurece (las fotos son de día). */
