@@ -1031,7 +1031,7 @@ export class Mundo {
     // ZUMI con jetpack: en dron, el vehículo 3D se esconde y la app dibuja a ZUMI encima, en su lugar exacto
     if (this.alJetpack) {
       const veh = this.vehiculos.dron.grupo
-      veh.visible = this.modo !== 'dron'
+      veh.visible = false // el dron 3D nunca se ve: en su lugar va ZUMI con jetpack
       if (this.modo === 'dron') {
         const v = new THREE.Vector3(this.x, yJ + 1.2, this.z).project(this.camara)
         const W = this.renderer.domElement.clientWidth
