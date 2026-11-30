@@ -230,6 +230,32 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     }
   })
   const charm = presencia === 'charm'
+  // Sus escenas pasan solas en el escenario, cada tanto (sin voz, con subtítulos), mientras nadie conversa.
+  useEffect(() => {
+    if (charm || conversando || pelicula || urgente) return
+    const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
+    if (calma) return
+    const ids = Object.keys(PELICULAS).filter((id) => !PELICULAS[id].audioPropio)
+    const t = setTimeout(() => {
+      if (document.hidden || window.scrollY > 200) return
+      const vistas = (() => {
+        try {
+          return JSON.parse(sessionStorage.getItem('ac:escenas') ?? '[]')
+        } catch {
+          return []
+        }
+      })()
+      const quedan = ids.filter((id) => !vistas.includes(id))
+      const id = (quedan.length ? quedan : ids)[Math.floor(Math.random() * (quedan.length || ids.length))]
+      try {
+        sessionStorage.setItem('ac:escenas', JSON.stringify(quedan.length ? [...vistas, id] : [id]))
+      } catch {
+        /* sin almacenamiento */
+      }
+      setPelicula(id)
+    }, 9000 + Math.random() * 8000)
+    return () => clearTimeout(t)
+  }, [charm, conversando, pelicula, urgente])
   const cambiarPresencia = (v) => {
     setPresencia(v)
     try {
