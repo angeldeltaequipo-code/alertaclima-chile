@@ -7,7 +7,7 @@ import ZumiCharm from './ZumiCharm'
 import ZumiLooks from './ZumiLooks'
 import SaludoZumi, { yaSaludo } from './SaludoZumi'
 import { abrirFuncion } from './Funciones'
-import { escenasReporte, nombrePreferido, paraVoz } from '../services/narrador'
+import { escenasReporte, nombrePreferido, paraVoz, hablar, callar, vozSilenciada } from '../services/narrador'
 import { precargarFrases } from '../services/vozZumi'
 import { PELICULAS, RUTA_CINE, consejoDelDia, marcarVista } from '../services/cine'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
@@ -230,6 +230,87 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     }
   })
   const charm = presencia === 'charm'
+
+  // ---- Responderle con un audio: mantén apretado el micrófono (como en WhatsApp) ----
+  const SRZ = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
+  const [grabando, setGrabando] = useState(false)
+  const [pregunta, setPregunta] = useState(null) // lo último que ZUMI te preguntó
+  const preguntaRef = useRef(null)
+  preguntaRef.current = pregunta
+  const [oido, setOido] = useState('')
+  const rec = useRef(null)
+  const dicho = useRef('')
+  const empezarAudio = (e) => {
+    e?.preventDefault?.()
+    if (!SRZ || rec.current) return
+    callar()
+    const r = new SRZ()
+    r.lang = 'es-CL'
+    r.interimResults = true
+    r.continuous = true
+    dicho.current = ''
+    r.onresult = (ev) => {
+      dicho.current = Array.from(ev.results).map((x) => x[0].transcript).join(' ').trim()
+      setOido(dicho.current)
+    }
+    r.onend = () => {
+      rec.current = null
+      setGrabando(false)
+      setOido('')
+      const t = dicho.current.trim()
+      if (t) onPreguntar?.(t, true, preguntaRef.current)
+    }
+    r.onerror = () => {}
+    rec.current = r
+    setGrabando(true)
+    navigator.vibrate?.(15)
+    try {
+      r.start()
+    } catch {
+      rec.current = null
+      setGrabando(false)
+    }
+  }
+  const soltarAudio = () => rec.current?.stop()
+
+  // ---- ZUMI conversa solo: cada tanto te hace una pregunta en voz alta (después de que tocaste la app) ----
+  const PREGUNTAS_ZUMI = useMemo(() => {
+    const man = datos.dias?.[1]
+    const l = [
+      '¿Vas a salir hoy? Dime para dónde y te digo qué ponerte.',
+      '¿Cómo estás? Cuéntame, te escucho.',
+      '¿Quieres que te cuente cómo viene mañana?',
+      '¿Tu familia vive en otra comuna? Dime cuál y te cuento cómo está el clima allá.',
+      '¿Tienes tu mochila de emergencia lista? Si quieres te ayudo a armarla.',
+      '¿Sabes qué hacer si tiembla? Pregúntame y te explico.',
+      '¿Tienes algún viaje pronto? Dime a dónde y te digo cómo estará el camino.',
+    ]
+    if (man?.lluvia >= 1) l.unshift('Ojo, mañana viene lluvia. ¿Tienes que salir temprano?')
+    if ((datos.dias?.[0]?.max ?? 0) >= 30) l.unshift('Hoy va a hacer harto calor. ¿Vas a estar al sol?')
+    return l
+  }, [datos.dias])
+  const toco = useRef(false)
+  useEffect(() => {
+    const f = () => (toco.current = true)
+    window.addEventListener('pointerdown', f, { once: true })
+    return () => window.removeEventListener('pointerdown', f)
+  }, [])
+  useEffect(() => {
+    if (charm || conversando || pelicula || urgente || grabando) return
+    let i = 0
+    let t = setTimeout(function otra() {
+      if (toco.current && !document.hidden && window.scrollY < 200) {
+        const q = PREGUNTAS_ZUMI[i++ % PREGUNTAS_ZUMI.length]
+        setPregunta(q)
+        setGesto(`${['curioso', 'senalar', 'saludo'][Math.floor(Math.random() * 3)]}:${Date.now()}`)
+        if (!vozSilenciada()) hablar([paraVoz ? paraVoz(q) : q]).catch(() => {})
+      }
+      t = setTimeout(otra, 32000 + Math.random() * 14000)
+    }, 14000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [charm, conversando, pelicula, urgente, grabando, PREGUNTAS_ZUMI])
+
   // Sus escenas pasan solas en el escenario, cada tanto (sin voz, con subtítulos), mientras nadie conversa.
   useEffect(() => {
     if (charm || conversando || pelicula || urgente) return
@@ -284,7 +365,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
 
   const consejo = consejoDelDia(datos)
   const ahora = datos.ahora
-  const globo = reaccion ?? (urgente ? `${NIVELES[urgente.nivel].etiqueta}: ${urgente.amenaza}. Tócame y te explico qué hacer.` : frases[k % frases.length])
+  const globo = (grabando ? (oido ? `«${oido}»` : 'Te escucho… habla y suelta cuando termines.') : null) ?? reaccion ?? (urgente ?  `${NIVELES[urgente.nivel].etiqueta}: ${urgente.amenaza}. Tócame y te explico qué hacer.` : (pregunta ?? frases[k % frases.length]))
 
   return (
     <section
@@ -381,12 +462,29 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       {/* Lo que dice ZUMI */}
       {!charm && presencia !== 'looks' && !conversando && <button
         type="button"
-        onClick={() => (urgente ? onLlamar() : reaccion ? setReaccion(null) : setK((x) => (x + 1) % frases.length))}
-        className="globo-escenario absolute top-[3.7rem] right-3 left-[28%] z-[2] rounded-3xl rounded-bl-md px-3.5 py-2 text-left text-[15px] leading-snug"
+        onClick={() => (urgente ? onLlamar() : reaccion ? setReaccion(null) : pregunta ? setPregunta(null) : setK((x) => (x + 1) % frases.length))}
+        className={`globo-escenario absolute top-[3.7rem] left-[28%] z-[2] rounded-3xl rounded-bl-md px-3.5 py-2 text-left text-[15px] leading-snug ${SRZ ? 'right-[4.6rem]' : 'right-3'}`}
         aria-live="polite"
       >
         <span key={globo} className="globo-texto block">{globo}</span>
       </button>}
+      {!charm && presencia !== 'looks' && !conversando && SRZ && (
+        <button
+          type="button"
+          onPointerDown={empezarAudio}
+          onPointerUp={soltarAudio}
+          onPointerLeave={soltarAudio}
+          onPointerCancel={soltarAudio}
+          onContextMenu={(e) => e.preventDefault()}
+          aria-label="Responder a ZUMI con un audio (mantén apretado)"
+          className={`boton-audio absolute top-[3.7rem] right-3 z-[3] grid size-[3.25rem] touch-none place-items-center rounded-full select-none ${grabando ? 'grabando' : ''}`}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+        </button>
+      )}
 
       {/* Telemetría y acciones, sobre el video */}
       <div ref={hudRef} className={`portada-acciones hud-zumi ${charm ? 'relative' : 'absolute inset-x-0 bottom-0'} z-[3] px-4 pb-1 text-white`}>

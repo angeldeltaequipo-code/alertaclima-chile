@@ -492,7 +492,7 @@ export default function App() {
                         import('./services/metricas').then((m) => m.evento('llamada')).catch(() => {})
                       }}
                       onEscuchar={() => setZumi(true)}
-                      onPreguntar={(pregunta) => setZumi({ pregunta })}
+                      onPreguntar={(pregunta, porVoz, contexto) => setZumi({ pregunta, porVoz: Boolean(porVoz), contexto: contexto ?? null })}
                       onPelicula={(id) => setZumi(id)}
                     />
                   ))

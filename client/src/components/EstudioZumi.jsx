@@ -278,7 +278,16 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
         setConversa(true)
         hablar(enTrozos('¡Hola! ¡Aquí ZUMI! Escríbeme lo que quieras saber.'), { silencio })
       }
-    } else if (inicio?.pregunta) preguntar(inicio.pregunta)
+    } else if (inicio?.pregunta) {
+      // lo que ZUMI te había preguntado en la portada: así entiende «sí», «mañana», «a Viña»…
+      if (inicio.contexto) historial.current = [{ rol: 'zumi', texto: inicio.contexto }]
+      // Si le respondiste con un audio, la conversación sigue por voz: ZUMI responde, pregunta y te escucha.
+      if (inicio.porVoz && SR) {
+        setLlamada(true)
+        setInicioLlamada(Date.now())
+      }
+      preguntar(inicio.pregunta)
+    }
     else hablar(textos, { silencio })
     const tecla = (ev) => ev.key === 'Escape' && onCerrar()
     document.addEventListener('keydown', tecla)

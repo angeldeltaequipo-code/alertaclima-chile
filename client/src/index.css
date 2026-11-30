@@ -1843,3 +1843,9 @@ body {
 @keyframes jet-fuego { from { transform: scaleY(0.82) scaleX(1.05); opacity: 0.85; } to { transform: scaleY(1.12) scaleX(0.92); opacity: 1; } }
 @keyframes jet-flota { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 @media (prefers-reduced-motion: reduce) { .jet-flota, .jet-fuego { animation: none; } }
+
+/* Responder a ZUMI con un audio (mantener apretado) */
+.boton-audio { background: #25d366; color: #fff; box-shadow: 0 8px 22px rgb(0 0 0 / 0.4); transition: transform 0.15s; -webkit-touch-callout: none; }
+.boton-audio:active { transform: scale(0.95); }
+.boton-audio.grabando { background: #ff3b30; transform: scale(1.15); animation: audio-pulso 1s ease-in-out infinite; }
+@keyframes audio-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 59 48 / 0.55); } 50% { box-shadow: 0 0 0 14px rgb(255 59 48 / 0); } }
