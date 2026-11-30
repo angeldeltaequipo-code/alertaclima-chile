@@ -794,16 +794,8 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
         {tablero.alt != null && <p className="mono mt-1 text-[11px] text-white/85 [text-shadow:0_1px_4px_#000]">{tablero.alt.toLocaleString('es-CL')} msnm</p>}
       </div>
 
-      {/* En ciudades escaneadas en 3D de verdad: volar o manejar por sus calles reales */}
-      {fotorreal && !soloAire && !carrera ? (
-        <div role="group" aria-label="Cómo recorrer la ciudad" className="vidrio-solido absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 z-[6] flex -translate-x-1/2 rounded-full p-1 text-[13px] font-bold">
-          {['dron', 'auto'].map((id) => (
-            <button key={id} type="button" aria-pressed={modo === id} onClick={() => cambiarModo(id)} className={`min-h-10 rounded-full px-4 whitespace-nowrap ${modo === id ? 'bg-white text-black' : 'text-white/85'}`}>
-              {MODOS[id].icono} {MODOS[id].nombre}
-            </button>
-          ))}
-        </div>
-      ) : (
+      {/* Solo jetpack: a nivel de calle la maqueta de Google se ve derretida (el auto se probó y no da la calidad) */}
+      {!carrera && (
         <p className="vidrio-solido pointer-events-none absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap">
           {piloto ? '🚀 Vuelo automático · toca para manejar' : '🚀 Arrastra el dedo para volar'}
         </p>
