@@ -76,8 +76,18 @@ export function crearJetpack(elemento, lienzo, { conSonido = () => false } = {})
   }
 
   function cuadro(ahora) {
-    const dt = Math.min(0.05, (ahora - antes) / 1000)
+    const dt = Math.max(0, Math.min(0.05, (ahora - antes) / 1000))
     antes = ahora
+    try {
+      dibujar(dt)
+    } catch (e) {
+      // un cuadro malo no puede congelar al jetpack
+      parts.length = 0
+      console.warn('jetpack', e)
+    }
+    raf = requestAnimationFrame(cuadro)
+  }
+  function dibujar(dt) {
     t += dt
     const W = lienzo.width / dpr
     const H = lienzo.height / dpr
@@ -94,7 +104,7 @@ export function crearJetpack(elemento, lienzo, { conSonido = () => false } = {})
       ve.y = py + (pide.y - py) * k
       ve.vx = primera ? 0 : (ve.x - px) / Math.max(dt, 0.001)
       ve.vy = primera ? 0 : (ve.y - py) / Math.max(dt, 0.001)
-      const rap = Math.min(1, pide.rapidez / 50)
+      const rap = Math.min(1, Math.max(0, Math.abs(pide.rapidez) / 50))
       // inclinación al girar (como un avión) y hacia adelante al acelerar
       ve.giro += (-pide.giro * 24 - ve.giro) * (1 - Math.exp(-dt * 5))
       const empuje = 1 + rap * 1.1 + 0.08 * Math.sin(t * 31)
@@ -119,7 +129,7 @@ export function crearJetpack(elemento, lienzo, { conSonido = () => false } = {})
 
       // brillo del fuego que ilumina abajo
       ctx.globalCompositeOperation = 'lighter'
-      const brillo = ctx.createRadialGradient(base.x, base.y + 30, 0, base.x, base.y + 30, 90 + rap * 40)
+      const brillo = ctx.createRadialGradient(base.x, base.y + 30, 0, base.x, base.y + 30, Math.max(1, 90 + rap * 40))
       brillo.addColorStop(0, `rgba(255,170,60,${0.32 + 0.12 * Math.sin(t * 27)})`)
       brillo.addColorStop(1, 'rgba(255,120,30,0)')
       ctx.fillStyle = brillo
@@ -165,14 +175,14 @@ export function crearJetpack(elemento, lienzo, { conSonido = () => false } = {})
         parts.splice(i, 1)
         continue
       }
-      const u = p.vida / p.max
+      const u = Math.min(1, Math.max(0, p.vida / p.max))
       p.x += p.vx * dt
       p.y += (p.vy + arrastre * (p.tipo === 'humo' ? 1 : 0.4)) * dt
       if (p.tipo === 'humo') {
         p.vx *= 0.96
         p.vy *= 0.96
         p.y -= 12 * dt // el humo caliente sube un poco
-        const r = p.r + u * 26
+        const r = Math.max(0.5, p.r + u * 26)
         ctx.fillStyle = `rgba(${p.gris | 0},${p.gris | 0},${(p.gris + 8) | 0},${0.3 * (1 - u)})`
         ctx.beginPath()
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
@@ -181,9 +191,9 @@ export function crearJetpack(elemento, lienzo, { conSonido = () => false } = {})
     }
     ctx.globalCompositeOperation = 'lighter'
     for (const p of parts) {
-      const u = p.vida / p.max
+      const u = Math.min(1, Math.max(0, p.vida / p.max))
       if (p.tipo === 'fuego') {
-        const r = p.r * (1 - u * 0.55)
+        const r = Math.max(0.5, p.r * (1 - u * 0.55))
         const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r)
         g.addColorStop(0, `rgba(255,255,230,${0.95 * (1 - u)})`)
         g.addColorStop(0.35, `rgba(255,${(200 - u * 110) | 0},60,${0.8 * (1 - u)})`)
@@ -203,7 +213,6 @@ export function crearJetpack(elemento, lienzo, { conSonido = () => false } = {})
       }
     }
     ctx.globalCompositeOperation = 'source-over'
-    raf = requestAnimationFrame(cuadro)
   }
   raf = requestAnimationFrame(cuadro)
 
