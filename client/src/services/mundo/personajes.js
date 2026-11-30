@@ -126,25 +126,43 @@ export function crearAuto() {
   const g = new THREE.Group()
   const pintura = new THREE.MeshPhysicalMaterial({ color: '#ff5a1f', metalness: 0.45, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06, emissive: '#7a1a00', emissiveIntensity: 0.55 })
   const vidrio = new THREE.MeshPhysicalMaterial({ color: '#1a2735', metalness: 0.2, roughness: 0.05, clearcoat: 1 })
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 4.4, 1, 1, 1), pintura)
-  base.position.y = 0.6
+  // Carrocería deportiva: el perfil lateral de un auto, extruido a lo ancho y con bordes redondeados
+  const perfil = new THREE.Shape()
+  perfil.moveTo(-2.2, 0.28)
+  perfil.lineTo(2.15, 0.28)
+  perfil.quadraticCurveTo(2.3, 0.3, 2.28, 0.62)
+  perfil.quadraticCurveTo(2.2, 0.86, 1.55, 0.9)
+  perfil.lineTo(-0.05, 0.98)
+  perfil.quadraticCurveTo(-1.55, 1.0, -2.15, 0.78)
+  perfil.quadraticCurveTo(-2.3, 0.6, -2.2, 0.28)
+  const cuerpo = new THREE.ExtrudeGeometry(perfil, { depth: 1.62, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.12, bevelSegments: 4, curveSegments: 14 })
+  cuerpo.translate(0, 0, -0.81)
+  cuerpo.rotateY(Math.PI / 2) // el frente mira hacia -z
+  const base = new THREE.Mesh(cuerpo, pintura)
   g.add(base)
-  const capot = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.2, 1.3), pintura)
-  capot.position.set(0, 0.92, -1.45)
-  capot.rotation.x = 0.08
-  g.add(capot)
-  const cabina = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 2.0), vidrio)
-  cabina.position.set(0, 1.12, 0.25)
-  g.add(cabina)
-  const techo = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 1.3), pintura)
-  techo.position.set(0, 1.4, 0.35)
-  g.add(techo)
-  const aleron = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.07, 0.35), mat('#1d1d1f'))
-  aleron.position.set(0, 1.18, 2.05)
+  // cabina de vidrio, más angosta y con el parabrisas inclinado
+  const cab = new THREE.Shape()
+  cab.moveTo(-0.95, 0.9)
+  cab.lineTo(1.05, 0.9)
+  cab.quadraticCurveTo(0.95, 1.08, 0.55, 1.36)
+  cab.lineTo(-0.35, 1.38)
+  cab.quadraticCurveTo(-0.85, 1.25, -1.15, 0.92)
+  cab.lineTo(-0.95, 0.9)
+  const cabGeo = new THREE.ExtrudeGeometry(cab, { depth: 1.3, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.08, bevelSegments: 3, curveSegments: 10 })
+  cabGeo.translate(0, 0, -0.65)
+  cabGeo.rotateY(Math.PI / 2)
+  g.add(new THREE.Mesh(cabGeo, vidrio))
+  // franja de carrera
+  const franja = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.02, 1.4), mat('#fff3e0', { roughness: 0.4 }))
+  franja.position.set(0, 0.97, -1.35)
+  franja.rotation.x = -0.06
+  g.add(franja)
+  const aleron = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 0.32), mat('#1d1d1f'))
+  aleron.position.set(0, 1.22, 2.0)
   g.add(aleron)
-  for (const s of [-1, 1]) {
-    const soporte = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.12), mat('#1d1d1f'))
-    soporte.position.set(0.6 * s, 1.0, 2.05)
+  for (const sl of [-1, 1]) {
+    const soporte = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.1), mat('#1d1d1f'))
+    soporte.position.set(0.6 * sl, 1.04, 2.0)
     g.add(soporte)
   }
   // focos y luces traseras
@@ -158,7 +176,7 @@ export function crearAuto() {
   }
   const ruedas = []
   const llanta = mat('#151515', { roughness: 0.9 })
-  const rin = mat('#c9ccd0', { metalness: 0.9, roughness: 0.25 })
+  const rin = mat('#3a3d42', { metalness: 0.85, roughness: 0.3 })
   for (const [x, z] of [[-0.92, -1.35], [0.92, -1.35], [-0.92, 1.35], [0.92, 1.35]]) {
     const r = new THREE.Group()
     r.position.set(x, 0.38, z)
@@ -176,29 +194,6 @@ export function crearAuto() {
   luces.position.set(0, 0.9, -2.2)
   luces.target.position.set(0, 0, -20)
   g.add(luces, luces.target)
-  // haces de los focos sobre el asfalto (se ven de noche, como en los juegos)
-  const lc = document.createElement('canvas')
-  lc.width = 64
-  lc.height = 128
-  const lx = lc.getContext('2d')
-  const lg = lx.createLinearGradient(0, 128, 0, 0)
-  lg.addColorStop(0, 'rgba(255,240,200,0.9)')
-  lg.addColorStop(1, 'rgba(255,240,200,0)')
-  lx.fillStyle = lg
-  lx.beginPath()
-  lx.moveTo(26, 128)
-  lx.lineTo(38, 128)
-  lx.lineTo(64, 0)
-  lx.lineTo(0, 0)
-  lx.closePath()
-  lx.fill()
-  const haz = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.2, 9),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }),
-  )
-  haz.rotation.x = -Math.PI / 2
-  haz.position.set(0, 0.08, -6.6)
-  g.add(haz)
   // ZUMI al volante (solo la cabeza asoma)
   const zumi = crearZumi()
   zumi.grupo.scale.setScalar(0.62)
@@ -216,7 +211,7 @@ export function crearAuto() {
         r.children.forEach((m) => (m.rotation.x = giro))
         if (i < 2) r.rotation.y = -volante * 0.45
       })
-      base.rotation.z = volante * 0.03 * Math.min(1, rapidez / 10)
+      g.children[0].rotation.z = volante * 0.035 * Math.min(1, rapidez / 10)
     },
   }
 }
