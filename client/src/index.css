@@ -1852,3 +1852,45 @@ body {
 
 /* Paseo: botón de carrera */
 .paseo-carrera { min-height: 44px; padding: 0 14px; border-radius: 9999px; font-weight: 800; font-size: 14px; color: #111; background: linear-gradient(180deg, #ffd85c, #ffb000); box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); }
+
+/* Botón «A+» de la cabecera: cambia el tamaño de letra con un toque (normal → grande → muy grande) */
+.boton-letra { font-size: 15px; line-height: 1; padding: 0 9px; }
+.boton-letra[data-letra='grande'] { font-size: 18px; }
+.boton-letra[data-letra='muy'] { font-size: 21px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.boton-letra-mas { font-size: 0.62em; vertical-align: super; margin-left: 1px; }
+
+/* Ánimo de ZUMI según el clima: una capa suave sobre su escena, nunca encima de los controles */
+.animo-zumi { z-index: 1; overflow: hidden; }
+.animo-zumi[data-animo='calor'] {
+  background:
+    radial-gradient(120% 55% at 85% -8%, rgb(255 190 90 / 0.38), transparent 60%),
+    linear-gradient(to bottom, rgb(255 150 60 / 0.10), transparent 45%);
+  mix-blend-mode: screen;
+  animation: animo-calor 5s ease-in-out infinite;
+}
+@keyframes animo-calor { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+.animo-zumi[data-animo='frio'] {
+  background:
+    radial-gradient(140% 90% at 50% 45%, transparent 55%, rgb(190 225 255 / 0.30) 100%),
+    linear-gradient(to bottom, rgb(160 205 255 / 0.12), transparent 40%);
+}
+.animo-zumi[data-animo='lluvia'] { background: linear-gradient(to bottom, rgb(40 60 90 / 0.18), transparent 50%); }
+.animo-zumi[data-animo='sueno'] { background: radial-gradient(120% 80% at 50% 40%, transparent 50%, rgb(10 14 40 / 0.35) 100%); }
+.animo-zzz { position: absolute; left: 62%; top: 22%; display: flex; gap: 2px; align-items: flex-end; color: rgb(255 255 255 / 0.9); font-weight: 800; text-shadow: 0 2px 10px rgb(0 0 0 / 0.5); }
+.animo-zzz i { font-style: normal; opacity: 0; animation: animo-zzz 4.5s ease-in-out infinite; }
+.animo-zzz i:nth-child(1) { font-size: 14px; }
+.animo-zzz i:nth-child(2) { font-size: 19px; animation-delay: 0.6s; }
+.animo-zzz i:nth-child(3) { font-size: 26px; animation-delay: 1.2s; }
+@keyframes animo-zzz { 0% { opacity: 0; transform: translate(0, 6px); } 25%, 60% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -22px); } }
+.animo-hojas i { position: absolute; top: 20%; left: -8%; width: 12px; height: 7px; border-radius: 70% 0 70% 0; background: #8fb84a; opacity: 0; animation: animo-hoja 6s linear infinite; }
+.animo-hojas i:nth-child(2) { top: 38%; background: #c79a3b; animation-delay: 1.6s; animation-duration: 5s; }
+.animo-hojas i:nth-child(3) { top: 55%; animation-delay: 3.1s; animation-duration: 6.6s; }
+.animo-hojas i:nth-child(4) { top: 30%; background: #a7c957; animation-delay: 4.4s; animation-duration: 5.4s; }
+@keyframes animo-hoja { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 10% { opacity: 0.9; } 100% { opacity: 0; transform: translate(120vw, 40px) rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) { .animo-zumi, .animo-zzz i, .animo-hojas i { animation: none; } .animo-zzz i { opacity: 0.8; } .animo-hojas { display: none; } }
+
+/* La portada de ZUMI ya ocupa la pantalla exacta: el zoom de letra no la agranda (se saldría por abajo).
+  
+   Sus textos y botones ya vienen grandes. */
+:root[data-letra='grande'] .escala-letra .portada-zumi { zoom: calc(1 / 1.1); }
+:root[data-letra='muy'] .escala-letra .portada-zumi { zoom: calc(1 / 1.24); }

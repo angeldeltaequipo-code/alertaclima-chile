@@ -47,8 +47,30 @@ export function escenaDeZumi({ alertas, horas, ahora }, hora = new Date().getHou
   return hora >= 20 || hora < 7 ? 'noche' : 'sala'
 }
 
+// El ánimo de ZUMI según el tiempo que hace ahora: cambia lo que dice al tocarlo, los gestos que hace
+// solo y una capa suave sobre su escena (sol que quema, escarcha, viento, sueño de noche).
+export function animoDeZumi({ ahora, dias }, escena, hora = new Date().getHours()) {
+  if (escena === 'alerta') return null
+  if (escena === 'lluvia') return 'lluvia'
+  const t = ahora?.temperatura
+  if (escena === 'noche') return hora >= 23 || hora < 6 ? 'sueno' : t != null && t <= 6 ? 'frio' : null
+  if (t != null && (t >= 27 || (t >= 24 && (dias?.[0]?.max ?? 0) >= 29))) return 'calor'
+  if (t != null && t <= 8) return 'frio'
+  if ((ahora?.rafagas ?? ahora?.viento ?? 0) >= 40) return 'viento'
+  return null
+}
+
+const CHARLA_ANIMO = {
+  calor: [['¡Uf, qué calor! ¿Tomaste agua?', 'verano'], ['Yo me pongo a la sombra. ¿Tú también?', 'verano'], ['Gorro y bloqueador si sales, ¿ya?', 'senalar']],
+  frio: [['¡Brrr! Abrígate bien hoy.', 'invierno'], ['Si prendes la estufa, ventila un poquito.', 'senalar'], ['¿Un tecito calentito?', 'invierno']],
+  lluvia: [['¡Qué lluvia! ¿Tienes paraguas a mano?', 'saludo'], ['Ojo con las calles mojadas al caminar.', 'saludo']],
+  viento: [['¡Uy, cómo sopla! Cuidado con lo que vuela.', 'curioso'], ['Amarra lo que tengas suelto en el patio.', 'senalar']],
+  sueno: [['Aaah… ya es tarde. Yo vigilo el cielo mientras duermes.', 'saludo'], ['Buenas noches. Si pasa algo, te aviso.', 'saludo']],
+}
+
 export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreguntar, onPelicula, puedeLlamar = true }) {
   const escena = escenaDeZumi(datos)
+  const animo = animoDeZumi(datos, escena)
   const principal = datos.alertas?.alertas && alertaPrincipal(datos.alertas.alertas)
   // Solo Amarilla o mayor cambia el ánimo de ZUMI; la Temprana Preventiva (meses de «calor») no lo hace insistir.
   const urgente = principal && NIVELES[principal.nivel]?.gravedad >= 2 ? principal : null
@@ -171,9 +193,15 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
 
   // Al llegar, ZUMI saluda; cada tanto hace algo con el cuerpo para sentirse vivo.
   useEffect(() => {
-    const id = setInterval(() => setGesto(`${['curioso', 'senalar', 'saludo', 'pensar', 'curioso'][Math.floor(Math.random() * 5)]}:${Date.now()}`), 22000)
+    let n = 0
+    const id = setInterval(() => {
+      n += 1
+      // cada quinto gesto (unos 2 minutos) es del clima: con calor se pone ropa de verano, con frío se abriga
+      const delClima = escena === 'sala' && n % 5 === 0 ? { calor: 'verano', frio: 'invierno' }[animo] : null
+      setGesto(`${delClima ?? ['curioso', 'senalar', 'saludo', 'pensar', 'curioso'][Math.floor(Math.random() * 5)]}:${Date.now()}`)
+    }, 22000)
     return () => clearInterval(id)
-  }, [])
+  }, [escena, animo])
 
   // La voz del reporte se prepara en segundo plano: al tocar «Escuchar», habla de inmediato.
   const claveVoz = frases.join('|')
@@ -184,7 +212,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   }, [claveVoz])
 
   const tocarZumi = () => {
-    const [texto, g] = REACCIONES[toques.current % REACCIONES.length]
+    // con un clima que se nota, uno de cada dos toques habla de eso
+    const charla = animo && toques.current % 2 === 0 ? CHARLA_ANIMO[animo] : null
+    const [texto, g] = charla ? charla[Math.floor(toques.current / 2) % charla.length] : REACCIONES[toques.current % REACCIONES.length]
     toques.current += 1
     setReaccion(texto)
     // con alerta, ZUMI no festeja: tranquiliza
@@ -402,6 +432,25 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           <div ref={respiro} className="zumi-respira absolute inset-0">
             <ZumiCine escena={escena} estado={suena && !pelicula ? 'hablando' : 'reposo'} gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} zoom={1.1} zona={0.66} className="escenario-zumi-lienzo" />
           </div>
+          {animo && (
+            <div className="animo-zumi pointer-events-none absolute inset-0" data-animo={animo} aria-hidden="true">
+              {animo === 'sueno' && (
+                <span className="animo-zzz">
+                  <i>z</i>
+                  <i>z</i>
+                  <i>Z</i>
+                </span>
+              )}
+              {animo === 'viento' && (
+                <span className="animo-hojas">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              )}
+            </div>
+          )}
           <div className="escenario-velo pointer-events-none absolute inset-0" aria-hidden="true" />
         </>
       )}

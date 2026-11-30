@@ -447,6 +447,8 @@ export default function App() {
         onCambiar={() => setSelector(true)}
         onVerAlertas={() => setVerAlertas(true)}
         onSOS={comuna ? () => setSos(true) : null}
+        letra={letra}
+        setLetra={setLetra}
       />
 
       <main className="relative z-[1] min-h-0 flex-1">

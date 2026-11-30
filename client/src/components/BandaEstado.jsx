@@ -2,6 +2,7 @@ import { FUENTE_OFICIAL, NIVELES, alertaPrincipal } from '../services/alertas'
 import { describir } from '../services/clima'
 import { hhmm } from '../services/formato'
 import IconoClima from './IconoClima'
+import { queHacer } from '../services/queHacer'
 
 const fechaHora = (d) => {
   const hoy = new Date()
@@ -37,9 +38,12 @@ function LineaOficial({ estado, onVerAlertas }) {
   if (principal && NIVELES[principal.nivel].gravedad <= 1 && estado.tipo !== 'sin_conexion')
     return (
       <button type="button" onClick={onVerAlertas} className="flex w-full items-center gap-2 text-left text-[14.5px] leading-tight">
-        <span className="min-w-0 flex-1 truncate">
-          <strong>Preventiva: {principal.amenaza}</strong>
-          {estado.alertas.length > 1 && ` · ${estado.alertas.length} alertas`}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">
+            <strong>Preventiva: {principal.amenaza}</strong>
+            {estado.alertas.length > 1 && ` · ${estado.alertas.length} alertas`}
+          </span>
+          {queHacer(principal.amenaza) && <span className="mt-0.5 block text-[15px] leading-snug">{queHacer(principal.amenaza)}.</span>}
         </span>
         <span className="shrink-0 font-bold underline underline-offset-2">Ver</span>
       </button>
@@ -51,6 +55,7 @@ function LineaOficial({ estado, onVerAlertas }) {
         <p className="text-[18px] leading-tight font-bold">
           {NIVELES[principal.nivel].etiqueta}: {principal.amenaza}
         </p>
+        {queHacer(principal.amenaza) && <p className="mt-0.5 text-[16px] leading-snug font-semibold">{queHacer(principal.amenaza)}.</p>}
         <p className="mt-0.5">
           Fuente: {principal.fuente_nombre}, confirmada {fechaHora(principal.confirmada_en)}.
           {estado.alertas.length > 1 && ` Hay ${estado.alertas.length} alertas.`}
@@ -98,7 +103,10 @@ function hayQueAvisar(estado) {
   return Boolean(alertaPrincipal(estado.alertas ?? []) || (estado.alertas ?? []).some((a) => a.sin_confirmar))
 }
 
-export default function BandaEstado({ comuna, estado, ahora, onCambiar, onVerAlertas, onSOS }) {
+const LETRAS = ['normal', 'grande', 'muy']
+const NOMBRE_LETRA = { normal: 'normal', grande: 'grande', muy: 'muy grande' }
+
+export default function BandaEstado({ comuna, estado, ahora, onCambiar, onVerAlertas, onSOS, letra, setLetra }) {
   const principal = estado?.alertas ? alertaPrincipal(estado.alertas) : null
   const lineaCompleta = hayQueAvisar(estado)
   const clave = principal ? NIVELES[principal.nivel].clave : 'sin'
@@ -144,6 +152,22 @@ export default function BandaEstado({ comuna, estado, ahora, onCambiar, onVerAle
             <IconoClima icono={cond.icono} esDeDia={ahora.esDeDia} size={24} />
             <span className="text-[20px] font-light tracking-tight tabular-nums">{Math.round(ahora.temperatura)}°</span>
           </div>
+        )}
+        {setLetra && (
+          <button
+            type="button"
+            onClick={() => {
+              const otra = LETRAS[(LETRAS.indexOf(letra) + 1) % LETRAS.length]
+              setLetra(otra)
+              navigator.vibrate?.(10)
+            }}
+            aria-label={`Letra ${NOMBRE_LETRA[letra] ?? 'grande'}. Tocar para cambiar el tamaño`}
+            title="Tamaño de letra"
+            className="boton-letra grid min-h-10 min-w-10 shrink-0 place-items-center rounded-full border border-current/25 font-bold"
+            data-letra={letra}
+          >
+            <span aria-hidden="true">A<span className="boton-letra-mas">{letra === 'muy' ? '++' : letra === 'grande' ? '+' : ''}</span></span>
+          </button>
         )}
         {onSOS && (
           <button type="button" onClick={onSOS} aria-label="Emergencia: llamar o enviar mi ubicación" className="boton-sos-cabecera grid min-h-10 shrink-0 place-items-center rounded-full px-3 text-[14px] font-black tracking-wide text-white">
