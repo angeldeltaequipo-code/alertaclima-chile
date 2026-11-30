@@ -175,8 +175,8 @@ export function crearAuto() {
     g.add(freno)
   }
   const ruedas = []
-  const llanta = mat('#151515', { roughness: 0.9 })
-  const rin = mat('#3a3d42', { metalness: 0.85, roughness: 0.3 })
+  const llanta = new THREE.MeshBasicMaterial({ color: '#0b0b0c' })
+  const rin = new THREE.MeshBasicMaterial({ color: '#2a2c30' })
   for (const [x, z] of [[-0.92, -1.35], [0.92, -1.35], [-0.92, 1.35], [0.92, 1.35]]) {
     const r = new THREE.Group()
     r.position.set(x, 0.38, z)
