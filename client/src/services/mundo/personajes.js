@@ -124,7 +124,7 @@ export function crearZumi() {
 /** Auto deportivo rojo (mira hacia -z), 4,4 m. */
 export function crearAuto() {
   const g = new THREE.Group()
-  const pintura = new THREE.MeshPhysicalMaterial({ color: '#d4231c', metalness: 0.4, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.08 })
+  const pintura = new THREE.MeshPhysicalMaterial({ color: '#ff5a1f', metalness: 0.45, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06, emissive: '#7a1a00', emissiveIntensity: 0.55 })
   const vidrio = new THREE.MeshPhysicalMaterial({ color: '#1a2735', metalness: 0.2, roughness: 0.05, clearcoat: 1 })
   const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 4.4, 1, 1, 1), pintura)
   base.position.y = 0.6
@@ -176,6 +176,29 @@ export function crearAuto() {
   luces.position.set(0, 0.9, -2.2)
   luces.target.position.set(0, 0, -20)
   g.add(luces, luces.target)
+  // haces de los focos sobre el asfalto (se ven de noche, como en los juegos)
+  const lc = document.createElement('canvas')
+  lc.width = 64
+  lc.height = 128
+  const lx = lc.getContext('2d')
+  const lg = lx.createLinearGradient(0, 128, 0, 0)
+  lg.addColorStop(0, 'rgba(255,240,200,0.9)')
+  lg.addColorStop(1, 'rgba(255,240,200,0)')
+  lx.fillStyle = lg
+  lx.beginPath()
+  lx.moveTo(26, 128)
+  lx.lineTo(38, 128)
+  lx.lineTo(64, 0)
+  lx.lineTo(0, 0)
+  lx.closePath()
+  lx.fill()
+  const haz = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 9),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }),
+  )
+  haz.rotation.x = -Math.PI / 2
+  haz.position.set(0, 0.08, -6.6)
+  g.add(haz)
   // ZUMI al volante (solo la cabeza asoma)
   const zumi = crearZumi()
   zumi.grupo.scale.setScalar(0.62)

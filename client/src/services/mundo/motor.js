@@ -13,6 +13,7 @@ import { cargarTesela, proyector, teselaDe } from './teselas'
 import { armarTesela, generarTesela } from './construir'
 import { crearMateriales, nocheMateriales } from './materiales'
 import { crearAuto, crearBici, crearDron, crearZumi } from './personajes'
+import { RedCalles } from './calles'
 
 const CAMARA = {
   pie: { dist: 6.2, alto: 2.9, mira: 1.5, fov: 58, radio: 1, niebla: [120, 650] },
@@ -26,7 +27,7 @@ const CAMARA_FOTO = {
   // Como los primeros GTA: cámara alta detrás (a nivel de calle la maqueta de Google se ve deformada y oscura)
   pie: { dist: 12, alto: 55, mira: 2, fov: 55 },
   bici: { dist: 14, alto: 60, mira: 2, fov: 55 },
-  auto: { dist: 16, alto: 70, mira: 2, fov: 55 },
+  auto: { dist: 30, alto: 34, mira: 2, fov: 58 },
   dron: { dist: 70, alto: 50 },
 }
 
@@ -80,6 +81,7 @@ export class Mundo {
   constructor(contenedor, { lat, lng, rumbo = 0, modo = 'pie' }) {
     this.cont = contenedor
     this.proy = proyector(lat, lng)
+    this.red = new RedCalles(this.proy)
     this.x = 0
     this.z = 0
     this.rumbo = rumbo
@@ -352,6 +354,32 @@ export class Mundo {
     }
   }
 
+  /** Manejar por calles reales: el auto queda en la calzada (roza la solera en vez de subirse a la vereda). */
+  manejar(lat, lng, rumbo, dt, dirigiendo) {
+    if (!this.red?.lista) return { lat, lng, rumbo, choque: !this.libre(lat, lng) }
+    let [x, z] = this.proy.aLocal(lat, lng)
+    const c = this.red.cercano(x, z, 80)
+    if (!c) return { lat, lng, rumbo, choque: false }
+    let choque = false
+    const medio = c.s.w / 2
+    if (c.d > medio) {
+      x = c.x + ((x - c.x) / c.d) * medio
+      z = c.z + ((z - c.z) / c.d) * medio
+      choque = c.d > medio + 1.5
+    }
+    // asistencia de manejo: si no estás doblando, el auto se alinea solo con la calle (como en los juegos)
+    if (!dirigiendo) {
+      const a = c.rumbo
+      const b = (c.rumbo + 180) % 360
+      const da = ((a - rumbo + 540) % 360) - 180
+      const db = ((b - rumbo + 540) % 360) - 180
+      const dif = Math.abs(da) < Math.abs(db) ? da : db
+      if (Math.abs(dif) < 50) rumbo += dif * Math.min(1, dt * 2.5)
+    }
+    const g = this.proy.aGeo(x, z)
+    return { lat: g.lat, lng: g.lng, rumbo, choque }
+  }
+
   setModo(m) {
     this.modo = m
     for (const [k, v] of Object.entries(this.vehiculos)) v.grupo.visible = k === m
@@ -363,7 +391,11 @@ export class Mundo {
     this.sol.shadow.camera.updateProjectionMatrix()
     this.actualizarTeselas()
     // En la ciudad real, al bajar del jetpack se aterriza en la calle más cercana (no en un techo)
-    if (this.fotoVisible && m !== 'dron') this.bajarALaCalle()
+    if (this.fotoVisible && m === 'auto') {
+      const { lat, lng } = this.getCenter()
+      this.red.cargarAlrededor(lat, lng)
+      this.porAterrizar = true // apenas lleguen las calles, el auto se posa en la más cercana
+    } else if (this.fotoVisible && m !== 'dron') this.bajarALaCalle()
   }
   /** Busca alrededor el punto más bajo y despejado (la calle) y deja ahí a ZUMI. */
   bajarALaCalle() {
@@ -630,6 +662,7 @@ export class Mundo {
     this.teselas.clear()
     this.cola = []
     this.proy = proyector(lat, lng)
+    this.red = new RedCalles(this.proy)
     this.x = 0
     this.z = 0
     this.listo = false
@@ -900,7 +933,10 @@ export class Mundo {
           const st = this.foto.tiles.stats ?? {}
           this.h0Listo = Math.abs(h) <= 1.5 && (st.downloading ?? 0) + (st.parsing ?? 0) + (st.queued ?? 0) === 0
         } else if (h != null) {
-          if (this.h0Listo) this.h0 += (h - this.h0) * Math.min(1, dt * 12)
+          // en auto, un salto brusco hacia arriba es un árbol o un toldo sobre la calle: se ignora
+          if (this.modo === 'auto' && this.red?.lista && h - this.h0 > 2.5) {
+            /* se queda en el asfalto */
+          } else if (this.h0Listo) this.h0 += (h - this.h0) * Math.min(1, dt * 12)
           else {
             this.h0 = h
             this.h0Listo = true
@@ -974,6 +1010,23 @@ export class Mundo {
     }
     for (const f of this.faros.children) if (f.userData.gira) f.rotation.z += dt * 0.8
     this.actualizarCarrera(dt, yJ)
+    if (this.porAterrizar && this.modo === 'auto' && this.red?.lista && this.foto) {
+      const c = this.red.cercano(this.x, this.z, 400)
+      if (c) {
+        this.x = c.x
+        this.z = c.z
+        const a = ((c.rumbo - this.rumbo + 540) % 360) - 180
+        this.rumbo = Math.abs(a) <= 90 ? c.rumbo : (c.rumbo + 180) % 360
+        const h = this.foto.alturaEn(c.x, c.z, (this.h0 ?? 0) + 400)
+        if (h != null) this.h0 = h
+        this.h0Listo = true
+        this.porAterrizar = false
+      }
+    }
+    if (this.modo === 'auto' && this.fotoVisible && this.red && !this.red.cargando.size && Math.random() < 0.01) {
+      const { lat, lng } = this.getCenter()
+      this.red.cargarAlrededor(lat, lng)
+    }
     // ZUMI con jetpack: en dron, el vehículo 3D se esconde y la app dibuja a ZUMI encima, en su lugar exacto
     if (this.alJetpack) {
       const veh = this.vehiculos.dron.grupo

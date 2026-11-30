@@ -19,7 +19,7 @@ import { abrirCalle } from '../services/calle'
 export const MODOS = {
   pie: { nombre: 'A pie', icono: '🚶', vmax: 2.6, acel: 4, giro: 75, zoom: 18.6, pitch: 78 },
   bici: { nombre: 'Bici', icono: '🚲', vmax: 8, acel: 4, giro: 62, zoom: 18.1, pitch: 77 },
-  auto: { nombre: 'Auto', icono: '🚗', vmax: 28, acel: 7, giro: 48, zoom: 17.2, pitch: 74 },
+  auto: { nombre: 'Auto', icono: '🏎️', vmax: 33, acel: 8, giro: 70, zoom: 17.2, pitch: 74 },
   dron: { nombre: 'Jetpack', icono: '🚀', vmax: 85, acel: 18, giro: 45, zoom: 15.2, pitch: 70 },
 }
 const RADIO_CONTAR = 70 // metros: ZUMI cuenta un lugar al acercarse a esta distancia
@@ -217,6 +217,15 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
         const rumbo = m.getBearing() + giro
         const c = m.getCenter()
         let n = vel.current ? avanzar({ lat: c.lat, lng: c.lng }, rumbo, vel.current * dt) : { lat: c.lat, lng: c.lng }
+        // en auto se maneja por las calles reales: el auto no se sale de la calzada
+        if (modoRef.current === 'auto' && m.manejar) {
+          const r = m.manejar(n.lat, n.lng, rumbo, dt, Boolean(k.izq || k.der || (j.activo && Math.abs(giro) > 0.3 * dt)))
+          if (r.choque) {
+            vel.current *= 0.9
+            navigator.vibrate?.(8)
+          }
+          m.jumpTo({ center: [r.lng, r.lat], bearing: r.rumbo })
+        } else {
         // las casas son sólidas: chocas y rebotas un poco (en dron vuelas por encima)
         if (vel.current && !m.libre(n.lat, n.lng)) {
           vel.current = -vel.current * 0.25
@@ -224,6 +233,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
           navigator.vibrate?.(15)
         }
         m.jumpTo({ center: [n.lng, n.lat], bearing: rumbo })
+        }
       }
       m?.setMarcha(vel.current, k.der - k.izq)
       if (m && ahora - ultimoYo > 250) {
@@ -765,10 +775,20 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
         {tablero.alt != null && <p className="mono mt-1 text-[11px] text-white/85 [text-shadow:0_1px_4px_#000]">{tablero.alt.toLocaleString('es-CL')} msnm</p>}
       </div>
 
-      {/* Solo jetpack: a nivel de calle la maqueta de Google se ve deformada (manejar o caminar no da la talla) */}
-      <p className="vidrio-solido pointer-events-none absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap">
-        {piloto ? '🚀 Vuelo automático · toca para manejar' : '🚀 Arrastra el dedo para volar'}
-      </p>
+      {/* En ciudades escaneadas en 3D de verdad: volar o manejar por sus calles reales */}
+      {fotorreal && !soloAire && !carrera ? (
+        <div role="group" aria-label="Cómo recorrer la ciudad" className="vidrio-solido absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 z-[6] flex -translate-x-1/2 rounded-full p-1 text-[13px] font-bold">
+          {['dron', 'auto'].map((id) => (
+            <button key={id} type="button" aria-pressed={modo === id} onClick={() => cambiarModo(id)} className={`min-h-10 rounded-full px-4 whitespace-nowrap ${modo === id ? 'bg-white text-black' : 'text-white/85'}`}>
+              {MODOS[id].icono} {MODOS[id].nombre}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="vidrio-solido pointer-events-none absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap">
+          {piloto ? '🚀 Vuelo automático · toca para manejar' : '🚀 Arrastra el dedo para volar'}
+        </p>
+      )}
 
       {soloAire && (
         <p className="vidrio-solido pointer-events-none absolute top-[max(7.3rem,calc(env(safe-area-inset-top)+6.8rem))] left-1/2 max-w-[88%] -translate-x-1/2 rounded-full px-3 py-1.5 text-center text-[12px] leading-snug">
