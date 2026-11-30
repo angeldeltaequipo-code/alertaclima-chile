@@ -63,11 +63,20 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
   }, [fotorreal, soloAire])
   useEffect(() => {
     // Nunca más de 30 segundos en la pantalla de carga: pase lo que pase, se entra al mundo.
+    let t2 = 0
     const t = setTimeout(() => {
-      setEsperaFoto(false)
       setListo(true)
+      if (mapa.current?.fotoVisible) return setEsperaFoto(false)
+      // Google aún no manda la ciudad: unos segundos más y, si no llega, se dice con honestidad (nunca la ciudad dibujada)
+      t2 = setTimeout(() => {
+        setEsperaFoto(false)
+        if (!mapa.current?.fotoVisible) setSinFoto(true)
+      }, 15000)
     }, 30000)
-    return () => clearTimeout(t)
+    return () => {
+      clearTimeout(t)
+      clearTimeout(t2)
+    }
   }, [inicio.id])
   // Si la maqueta real de Google ya llegó, no hay que esperar al mapa dibujado de respaldo (a veces no
   // carga nunca y dejaba la pantalla de carga pegada).
@@ -117,6 +126,12 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
         }
         return c.fotorreal && m.activarFotorreal(c.cesium)
       })
+      .then((ok) => {
+        if (ok === false) {
+          setEsperaFoto(false)
+          setSinFoto(true)
+        }
+      })
       .catch(() => {
         setEsperaFoto(false)
         setSinFoto(true)
@@ -165,7 +180,10 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
       setFotorreal(false)
       setEsperaFoto(true)
       clearTimeout(tProbando)
-      tProbando = setTimeout(() => setEsperaFoto(false), 30000)
+      tProbando = setTimeout(() => {
+        setEsperaFoto(false)
+        if (!m.fotoVisible) setSinFoto(true)
+      }, 40000)
     }
     m.alListo = () => {
       setListo(true)
