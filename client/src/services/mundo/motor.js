@@ -24,9 +24,9 @@ const CAMARA = {
 // En la maqueta real la cámara va un poco más alta (las fotos se ven mejor desde arriba, como en Google Earth)
 const CAMARA_FOTO = {
   // Como los primeros GTA: cámara alta detrás (a nivel de calle la maqueta de Google se ve deformada y oscura)
-  pie: { dist: 26, alto: 24, mira: 2, fov: 55 },
-  bici: { dist: 30, alto: 26, mira: 2, fov: 55 },
-  auto: { dist: 36, alto: 30, mira: 2, fov: 55 },
+  pie: { dist: 12, alto: 55, mira: 2, fov: 55 },
+  bici: { dist: 14, alto: 60, mira: 2, fov: 55 },
+  auto: { dist: 16, alto: 70, mira: 2, fov: 55 },
   dron: { dist: 70, alto: 50 },
 }
 
@@ -841,7 +841,7 @@ export class Mundo {
     this.jugador.rotation.y = -rad
     this.vehiculos[this.modo].animar(dt, Math.abs(this.vel), this.volante)
     // en la ciudad real el auto y ZUMI se ven más grandes, para distinguirlos desde la cámara alta
-    this.jugador.scale.setScalar(this.fotoVisible && this.modo !== 'dron' ? 2.4 : 1)
+    this.jugador.scale.setScalar(this.fotoVisible && this.modo !== 'dron' ? 3.2 : 1)
     this.sombraDron.visible = this.modo === 'dron' || !!this.fotoVisible
     this.sombraDron.position.set(this.x, (this.fotoVisible ? this.h0 : 0) + 0.15, this.z)
     this.sombraDron.scale.setScalar(this.modo === 'dron' ? 1 : this.modo === 'auto' ? 1.6 : 0.42)
