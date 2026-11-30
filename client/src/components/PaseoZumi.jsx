@@ -765,25 +765,10 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
         {tablero.alt != null && <p className="mono mt-1 text-[11px] text-white/85 [text-shadow:0_1px_4px_#000]">{tablero.alt.toLocaleString('es-CL')} msnm</p>}
       </div>
 
-      {/* Cómo recorrer: en las ciudades escaneadas en 3D de verdad se puede manejar y caminar; si no, solo volar */}
-      {fotorreal && !soloAire ? (
-        <div role="group" aria-label="Cómo recorrer la ciudad" className="vidrio-solido absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 z-[6] flex -translate-x-1/2 rounded-full p-1 text-[13px] font-bold">
-          {['dron', 'auto', 'pie'].map((id) => (
-            <button key={id} type="button" aria-pressed={modo === id} onClick={() => cambiarModo(id)} className={`min-h-10 rounded-full px-3.5 whitespace-nowrap ${modo === id ? 'bg-white text-black' : 'text-white/85'}`}>
-              {MODOS[id].icono} {MODOS[id].nombre}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p className="vidrio-solido pointer-events-none absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap">
-          {piloto ? '🚀 Vuelo automático · toca para manejar' : '🚀 Arrastra el dedo para volar'}
-        </p>
-      )}
-      {fotorreal && !soloAire && modo !== 'dron' && (
-        <p className="vidrio-solido pointer-events-none absolute top-[max(7.4rem,calc(env(safe-area-inset-top)+6.9rem))] left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[12px] whitespace-nowrap text-white/85">
-          {modo === 'auto' ? 'Arrastra el dedo para manejar · no atraviesa edificios' : 'Arrastra el dedo para caminar'}
-        </p>
-      )}
+      {/* Solo jetpack: a nivel de calle la maqueta de Google se ve deformada (manejar o caminar no da la talla) */}
+      <p className="vidrio-solido pointer-events-none absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap">
+        {piloto ? '🚀 Vuelo automático · toca para manejar' : '🚀 Arrastra el dedo para volar'}
+      </p>
 
       {soloAire && (
         <p className="vidrio-solido pointer-events-none absolute top-[max(7.3rem,calc(env(safe-area-inset-top)+6.8rem))] left-1/2 max-w-[88%] -translate-x-1/2 rounded-full px-3 py-1.5 text-center text-[12px] leading-snug">
