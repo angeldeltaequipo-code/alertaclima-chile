@@ -44,8 +44,8 @@ Radar de lluvia animado, sismos, alertas, calidad del aire y reportes de tus vec
 VIAJA CON ZUMI
 Dile a dónde vas y mira el clima de cada tramo del camino a la hora en que vas a pasar: lluvia, nieve, viento o niebla. Te dice la mejor hora para salir y dónde descansar.
 
-CHILE REAL EN 3D
-Recorre a pie, en bici, en auto o en dron la maqueta 3D real de Google en 11 ciudades de Chile, y el resto del país desde el aire, con ZUMI contándote lo que hay cerca.
+VUELA SOBRE CHILE
+Vuela con ZUMI y su jetpack sobre la maqueta 3D real de Google en 11 ciudades de Chile, descubre lugares con historia y juega la carrera de aros contra el reloj.
 
 TU FAMILIA, A SALVO
 Mira a tu familia en un mapa, recibe un aviso cuando llegan al colegio o a la casa, y con un toque pueden mandar «Estoy bien» o pedir ayuda. La ubicación viaja cifrada de extremo a extremo: ni nosotros podemos verla.

@@ -115,7 +115,6 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
   useEffect(() => {
     const m = new Mundo(caja.current, { lat: inicio.lat, lng: inicio.lng, rumbo: inicio.rumbo ?? 0, modo: modoRef.current })
     mapa.current = m
-    if (new URLSearchParams(location.search).has('depurar')) window.__mundo = m
     // Si está configurada, la maqueta fotorrealista de Google (vía Cesium ion) reemplaza al mundo dibujado
     fetch(`${API_URL}/api/calle/mundo`, { cache: 'no-store', signal: AbortSignal.timeout(20000) })
       .then((r) => r.json())

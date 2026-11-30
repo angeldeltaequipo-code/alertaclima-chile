@@ -5,7 +5,7 @@ import { interpretarSismo, interpretarTsunami, interpretarVolcanes, limpiarCache
 test('traduce la ubicación de un sismo', () => {
   assert.equal(lugarEnEspanol('34 km NNE of Ovalle, Chile'), 'a 34 km al norte de Ovalle')
   assert.equal(lugarEnEspanol('12 km SW of San Pedro de Atacama, Chile'), 'a 12 km al suroeste de San Pedro de Atacama')
-  assert.equal(lugarEnEspanol('off the coast of Aisen, Chile'), 'frente a la costa de Aisen')
+  assert.equal(lugarEnEspanol('off the coast of Aisen, Chile'), 'frente a la costa de Aysén')
 })
 
 test('interpreta un sismo de USGS', () => {

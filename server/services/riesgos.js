@@ -38,7 +38,28 @@ export function lugarEnEspanol(lugar) {
     const [, km, rumbo, ciudad, pais] = m
     return `a ${km} km al ${RUMBOS[rumbo] ?? rumbo} de ${ciudad}${pais && pais !== 'Chile' ? `, ${pais.replace('Argentina', 'Argentina').replace('Peru', 'Perú').replace('Bolivia', 'Bolivia')}` : ''}`
   }
-  return lugar.replace(/, Chile$/, '').replace(/^off the coast of/, 'frente a la costa de').replace(/region$/, '')
+  // USGS escribe en inglés y con mayúsculas variables («Off the coast of Aisen», «near the coast of…»)
+  return lugar
+    .replace(/, Chile$/i, '')
+    .replace(/^off the coast of\s+/i, 'frente a la costa de ')
+    .replace(/^near the coast of\s+/i, 'cerca de la costa de ')
+    .replace(/^south of (the )?/i, 'al sur de ')
+    .replace(/^north of (the )?/i, 'al norte de ')
+    .replace(/^west of (the )?/i, 'al oeste de ')
+    .replace(/^east of (the )?/i, 'al este de ')
+    .replace(/^southern\s+/i, 'sur de ')
+    .replace(/^northern\s+/i, 'norte de ')
+    .replace(/^central\s+/i, 'centro de ')
+    .replace(/\bAisen\b/g, 'Aysén')
+    .replace(/\bValparaiso\b/g, 'Valparaíso')
+    .replace(/\bTarapaca\b/g, 'Tarapacá')
+    .replace(/\bBiobio\b/g, 'Biobío')
+    .replace(/\bNuble\b/g, 'Ñuble')
+    .replace(/\bMaule\b/g, 'Maule')
+    .replace(/\bEaster Island\b/g, 'Isla de Pascua')
+    .replace(/\bPeru\b/g, 'Perú')
+    .replace(/\s*region$/i, '')
+    .trim()
 }
 
 export function interpretarSismo(f) {

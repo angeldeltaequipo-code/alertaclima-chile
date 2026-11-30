@@ -211,6 +211,7 @@ export default function Mapa({
   ruta = null,
   seguir = null,
 }) {
+  const [cargandoMapa, setCargandoMapa] = useState(true) // el mapa tarda unos segundos la primera vez
   const caja = useRef(null)
   const ref = useRef({ mapa: null, listo: false, pendientes: [], reportes: new Map(), radar: new Set() })
   const props = useRef({})
@@ -259,6 +260,7 @@ export default function Mapa({
     if (location.search.includes('depurar')) window.__mapa = mapa
 
     mapa.on('load', () => {
+      setCargandoMapa(false)
       // Satélite: bajo las calles y los nombres, sobre los rellenos del mapa.
       const primeraLinea = mapa.getStyle().layers.find((l) => l.type === 'line')?.id
       mapa.addSource('satelite', {
@@ -1079,9 +1081,17 @@ export default function Mapa({
   return (
     <div className="relative h-full w-full">
       <div ref={caja} className={`h-full w-full ${modoCalle ? 'modo-calle' : ''}`} role="region" aria-label="Mapa" />
+      {cargandoMapa && (
+        <div className="pointer-events-none absolute inset-0 z-[5] grid place-items-center bg-[radial-gradient(70%_50%_at_50%_45%,#16283d_0%,#05070b_100%)]" role="status">
+          <div className="text-center">
+            <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" width="64" height="64" className="mx-auto size-16 animate-pulse rounded-full" />
+            <p className="mt-3 text-[15px] font-semibold text-white/85">Cargando el mapa de tu comuna…</p>
+          </div>
+        </div>
+      )}
       {cerca && !seguir && (
         <button type="button" onClick={pasearAqui} className="boton-pasear-aqui absolute top-[19rem] right-3 z-[450] max-w-[9.5rem] rounded-2xl bg-black/80 px-3 py-2.5 text-left text-[13.5px] leading-tight font-bold text-white shadow-[0_10px_30px_rgba(0,0,0,.45)] ring-1 ring-white/25 active:scale-[0.97]">
-          🚶 Caminar aquí, a nivel de calle
+          🚀 Volar aquí con ZUMI
         </button>
       )}
       {cerca && !seguir && (

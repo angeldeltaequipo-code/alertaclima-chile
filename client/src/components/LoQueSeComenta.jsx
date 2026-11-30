@@ -100,7 +100,6 @@ export default function LoQueSeComenta({ comunidad, items, comuna, max = 8 }) {
       )}
       <p className="mt-2 text-[12px] text-texto-2">
         Fuentes revisadas: {fuentesOk.length ? fuentesOk.join(', ') : '—'}. No guardamos nombres de usuarios.
-        {!comunidad.datos?.x && ' X (Twitter) se suma cuando se conecte su API.'}
       </p>
     </section>
   )

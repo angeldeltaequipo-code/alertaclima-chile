@@ -8,9 +8,9 @@ const FUNCIONES = [
   { id: 'familia', icono: '📍', titulo: 'Mi familia', rotulo: 'GPS · cifrado', sub: '¿Dónde están los tuyos?', acento: 'familia' },
   { id: 'vecinos', icono: '📣', titulo: 'Vecinos', rotulo: 'Red local', sub: 'Lo que ven cerca de ti', acento: 'vecinos' },
   { id: 'aire', icono: '🌫️', titulo: 'Aire', rotulo: 'MP2,5 · en vivo', sub: '¿Se puede respirar hoy?', acento: 'camaras' },
-  { id: 'cielo', icono: '🚀', titulo: 'Espacio', rotulo: 'SpaceX · X', sub: 'Starship, Starlink y la Luna', acento: 'espacio' },
+  { id: 'cielo', icono: '🚀', titulo: 'Espacio', rotulo: 'Cohetes · en vivo', sub: 'Lanzamientos, satélites y la Luna', acento: 'espacio' },
   // abre a pantalla completa (no en hoja)
-  { id: 'paseo', icono: '🛸', titulo: 'Vuela sobre Chile', rotulo: 'Google 3D · nuevo', sub: 'Un vuelo de dron sobre 11 ciudades escaneadas en 3D, con ZUMI', acento: 'paseo', ancho: true },
+  { id: 'paseo', icono: '🚀', titulo: 'Vuela sobre Chile', rotulo: 'Google 3D · nuevo', sub: 'ZUMI con jetpack sobre 11 ciudades reales en 3D, con carrera de aros', acento: 'paseo', ancho: true },
 ]
 
 // Íconos de línea, del mismo trazo que la barra inferior.
