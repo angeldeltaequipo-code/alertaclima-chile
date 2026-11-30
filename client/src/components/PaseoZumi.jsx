@@ -2,6 +2,7 @@
 // OpenStreetMap (y casas generadas donde el mapa no las tiene), con cielo y clima reales de ahora.
 // ZUMI va contando lo que hay cerca (Wikipedia) y muestra fotos reales tomadas ahí (Wikimedia Commons).
 // No es Street View: es una maqueta 3D del lugar real, y lo dice.
+import { crearJetpack } from '../services/mundo/jetpack'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CIUDADES_3D, paseoParaComuna, lugaresCerca, fotosCerca, climaAqui, avanzar, narracion, ladoDe, rumboHacia } from '../services/paseo'
@@ -49,6 +50,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
   const creditos = useRef(null)
   const tokenFoto = useRef(null)
   const jet = useRef(null)
+  const humo = useRef(null)
   const [soloAire, setSoloAire] = useState(false) // ciudad sin 3D: se recorre desde el aire
   // Mientras llega la maqueta 3D real se muestra una pantalla de carga limpia (sin fichas encima)
   const [esperaFoto, setEsperaFoto] = useState(true)
@@ -127,23 +129,16 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
       if (si) setModo('dron')
     }
     // ZUMI vuela con jetpack (como en GTA): se dibuja encima del mundo, en el punto donde va el dron
-    m.alJetpack = ({ x, y, giro = 0, rapidez = 0, visible }) => {
-      const el = jet.current
-      if (!el) return
-      if (!visible) {
-        el.style.display = 'none'
-        return
-      }
-      el.style.display = 'block'
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -62%) rotate(${(-giro * 14).toFixed(1)}deg)`
-      el.style.setProperty('--empuje', (1 + Math.min(rapidez / 45, 1)).toFixed(2))
-    }
+    // ZUMI vuela con jetpack (como en un videojuego): se dibuja encima del mundo, donde va el dron
+    const jp = jet.current && humo.current ? crearJetpack(jet.current, humo.current, { conSonido: () => vozRef.current }) : null
+    m.alJetpack = (e) => jp?.actualizar(e)
     m.alListo = () => {
       setListo(true)
       // En la naturaleza (sin casas cerca) se parte en Dron: a pie solo se vería pasto.
       if (!modoElegido.current && !m.foto && m.edificiosCerca(300) < 4) cambiarModo('dron', false)
     }
     return () => {
+      jp?.destruir()
       m.remove()
       mapa.current = null
     }
@@ -495,6 +490,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
           </div>
         </div>
       )}
+      <canvas ref={humo} className="jet-humo pointer-events-none absolute inset-0 z-[4] h-full w-full" aria-hidden="true" />
       <div ref={jet} className="zumi-jetpack" aria-hidden="true" style={{ display: 'none' }}>
         <div className="jet-flota">
           <span className="jet-tanque izq" />
