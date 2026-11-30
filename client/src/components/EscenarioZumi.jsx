@@ -7,7 +7,7 @@ import ZumiCharm from './ZumiCharm'
 import ZumiLooks from './ZumiLooks'
 import SaludoZumi, { yaSaludo } from './SaludoZumi'
 import { abrirFuncion } from './Funciones'
-import { escenasReporte, nombrePreferido, paraVoz, hablar, callar, vozSilenciada } from '../services/narrador'
+import { alCambiarNarrador, escenasReporte, nombrePreferido, paraVoz, hablar, callar, vozSilenciada } from '../services/narrador'
 import { precargarFrases } from '../services/vozZumi'
 import { PELICULAS, RUTA_CINE, consejoDelDia, marcarVista } from '../services/cine'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
@@ -77,6 +77,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   const tempAhora = datos.ahora?.temperatura
   const [gesto, setGesto] = useState(() => (escena === 'sala' && new Date().getMonth() === 8 && new Date().getDate() <= 20 ? 'cueca:inicio' : escena === 'sala' && tempAhora >= 27 ? 'verano:inicio' : escena === 'sala' && tempAhora <= 8 ? 'invierno:inicio' : 'saludo:inicio'))
   const toques = useRef(0)
+  // Cuando ZUMI habla en voz alta aquí, se le ve hablar (toma con la boca moviéndose)
+  const [suena, setSuena] = useState(false)
+  useEffect(() => alCambiarNarrador((e) => setSuena(Boolean(e.sonando))), [])
   // Profundidad: la escena se mueve un poquito con el dedo, el mouse o al inclinar el teléfono, y
   // respira. Así ZUMI no parece una foto pegada en la pantalla.
   const respiro = useRef(null)
@@ -316,7 +319,10 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     if (charm || conversando || pelicula || urgente) return
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
     if (calma) return
-    const ids = Object.keys(PELICULAS).filter((id) => !PELICULAS[id].audioPropio)
+    // Solo escenas que calzan con el clima de hoy (nunca «se viene la lluvia» con 28°) y nunca las que asustan
+    const llueve = (datos.horas ?? []).slice(0, 24).some((h) => (h.lluvia ?? 0) >= 0.5) || (datos.dias?.[1]?.lluvia ?? 0) >= 1
+    const calor = (datos.dias?.[0]?.max ?? 0) >= 27
+    const ids = ['hola', 'sismo', 'mochila', 'iglesia', ...(llueve ? ['lluvia'] : []), ...(calor ? ['calor'] : [])].filter((id) => PELICULAS[id])
     const t = setTimeout(() => {
       if (document.hidden || window.scrollY > 200) return
       const vistas = (() => {
@@ -336,7 +342,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       setPelicula(id)
     }, 9000 + Math.random() * 8000)
     return () => clearTimeout(t)
-  }, [charm, conversando, pelicula, urgente])
+  }, [charm, conversando, pelicula, urgente, datos.dias, datos.horas])
   const cambiarPresencia = (v) => {
     setPresencia(v)
     try {
@@ -394,7 +400,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
         <>
           {/* ZUMI a pantalla completa, cara a cara: la cámara se acerca y los controles van sobre el video */}
           <div ref={respiro} className="zumi-respira absolute inset-0">
-            <ZumiCine escena={escena} estado="reposo" gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} zoom={1.1} zona={0.66} className="escenario-zumi-lienzo" />
+            <ZumiCine escena={escena} estado={suena && !pelicula ? 'hablando' : 'reposo'} gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} zoom={1.1} zona={0.66} className="escenario-zumi-lienzo" />
           </div>
           <div className="escenario-velo pointer-events-none absolute inset-0" aria-hidden="true" />
         </>

@@ -79,7 +79,7 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
           {filas.map((f) => (
             <li key={f.id}>
               <button type="button" onClick={() => (f.accion ? f.accion() : f.enlace ? window.open(f.enlace, '_blank', 'noopener') : ir(f.id))} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left active:bg-white/5">
-                <span className={`mono w-12 shrink-0 text-[10.5px] font-medium tracking-[0.08em] ${f.ok === null ? 'text-white/50' : f.id === 't-alertas' && f.ok && oficial ? 'text-amber-300' : f.ok ? 'text-vivo' : 'text-amber-300'}`} aria-hidden="true">
+                <span className={`mono w-12 shrink-0 text-[10.5px] font-medium tracking-[0.08em] ${f.ok === null ? 'text-white/50' : f.id === 't-alertas' && f.ok && oficial ? (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 3 ? 'text-red-400' : (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 2 ? 'text-amber-300' : 'text-vivo' : f.ok ? 'text-vivo' : 'text-amber-300'}`} aria-hidden="true">
                   {f.ok === null ? '○ —' : f.id === 't-alertas' && f.ok && oficial ? '● AVISO' : f.ok ? '● OK' : '▲ OJO'}
                 </span>
                 <span className="min-w-0 flex-1">

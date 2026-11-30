@@ -212,6 +212,11 @@ export default function Mapa({
   seguir = null,
 }) {
   const [cargandoMapa, setCargandoMapa] = useState(true) // el mapa tarda unos segundos la primera vez
+  useEffect(() => {
+    // sin comuna (o si algo tarda), igual se muestra el mapa a los 8 segundos
+    const t = setTimeout(() => setCargandoMapa(false), 8000)
+    return () => clearTimeout(t)
+  }, [])
   const caja = useRef(null)
   const ref = useRef({ mapa: null, listo: false, pendientes: [], reportes: new Map(), radar: new Set() })
   const props = useRef({})
@@ -260,7 +265,6 @@ export default function Mapa({
     if (location.search.includes('depurar')) window.__mapa = mapa
 
     mapa.on('load', () => {
-      setCargandoMapa(false)
       // Satélite: bajo las calles y los nombres, sobre los rellenos del mapa.
       const primeraLinea = mapa.getStyle().layers.find((l) => l.type === 'line')?.id
       mapa.addSource('satelite', {
@@ -497,6 +501,9 @@ export default function Mapa({
     if (!comuna) return
     cuandoListo((mapa) => {
       if (comuna.bbox && !props.current.viaje) mapa.fitBounds(aBounds(comuna.bbox), { padding: 24, maxZoom: 13, duration: 0 })
+      // recién ahora se muestra: nunca el globo de Chile «saltando» a tu comuna
+      mapa.once('idle', () => setCargandoMapa(false))
+      setTimeout(() => setCargandoMapa(false), 2500)
       mapa.getSource('comuna').setData({ type: 'FeatureCollection', features: [] })
       mapa.getSource('rios').setData({ type: 'FeatureCollection', features: [] })
       ref.current.rios = null
