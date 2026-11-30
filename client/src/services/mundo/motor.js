@@ -257,7 +257,8 @@ export class Mundo {
             // vuelve a probar a escondidas en el lugar nuevo
             this.foto.raiz.visible = false
             this.fotoVisible = false
-            this.barrios.visible = this.trafico.visible = this.suelo.visible = true
+            // nunca se muestra una ciudad inventada: la app pone su pantalla de carga mientras se prueba
+            this.alProbando?.()
           }
         }
         this.x = x
@@ -512,6 +513,7 @@ export class Mundo {
       this.foto = null
       this.h0Listo = false
       setTimeout(() => this.activarFotorreal(this.tokenFoto), 0)
+      this.alProbando?.()
     }
     for (const t of this.teselas.values()) if (t.obj) {
       this.barrios.remove(t.obj.grupo)

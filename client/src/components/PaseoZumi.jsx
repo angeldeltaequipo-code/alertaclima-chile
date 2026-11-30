@@ -20,7 +20,7 @@ export const MODOS = {
   pie: { nombre: 'A pie', icono: '🚶', vmax: 2.6, acel: 4, giro: 75, zoom: 18.6, pitch: 78 },
   bici: { nombre: 'Bici', icono: '🚲', vmax: 8, acel: 4, giro: 62, zoom: 18.1, pitch: 77 },
   auto: { nombre: 'Auto', icono: '🚗', vmax: 28, acel: 7, giro: 48, zoom: 17.2, pitch: 74 },
-  dron: { nombre: 'Dron', icono: '🛸', vmax: 85, acel: 18, giro: 45, zoom: 15.2, pitch: 70 },
+  dron: { nombre: 'Jetpack', icono: '🚀', vmax: 85, acel: 18, giro: 45, zoom: 15.2, pitch: 70 },
 }
 const RADIO_CONTAR = 70 // metros: ZUMI cuenta un lugar al acercarse a esta distancia
 
@@ -132,6 +132,14 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
     // ZUMI vuela con jetpack (como en un videojuego): se dibuja encima del mundo, donde va el dron
     const jp = jet.current && humo.current ? crearJetpack(jet.current, humo.current, { conSonido: () => vozRef.current }) : null
     m.alJetpack = (e) => jp?.actualizar(e)
+    // Saltó a otro lugar: mientras se prueba si hay ciudad 3D real, pantalla de carga (nunca la ciudad dibujada)
+    let tProbando = 0
+    m.alProbando = () => {
+      setFotorreal(false)
+      setEsperaFoto(true)
+      clearTimeout(tProbando)
+      tProbando = setTimeout(() => setEsperaFoto(false), 30000)
+    }
     m.alListo = () => {
       setListo(true)
       // En la naturaleza (sin casas cerca) se parte en Dron: a pie solo se vería pasto.
@@ -535,14 +543,14 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
 
       {/* Lo que cuenta ZUMI */}
       {cuenta && (
-        <div className="paseo-cuenta vidrio-solido absolute top-[7.4rem] right-3 left-3 mx-auto max-w-md rounded-[20px] p-3" aria-live="polite">
+        <div className="paseo-cuenta vidrio-solido absolute top-[10rem] right-3 left-3 mx-auto max-w-md rounded-[20px] p-3" aria-live="polite">
           <div className="flex gap-3">
             <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-10 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
               <p className="rotulo !text-[9.5px]">
                 ZUMI te cuenta{cuenta.fuente && cuenta.fuente !== 'ZUMI' ? ` · ${cuenta.fuente}` : ''}
               </p>
-              <p className="mt-0.5 text-[14.5px] leading-snug">{cuenta.texto}</p>
+              <p className="mt-0.5 line-clamp-3 text-[14px] leading-snug">{cuenta.texto}</p>
               {cuenta.url && (
                 <a href={cuenta.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[12.5px] text-texto-2 underline">
                   Leer más en Wikipedia
@@ -608,10 +616,25 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
         {tablero.alt != null && <p className="mono mt-1 text-[11px] text-white/85 [text-shadow:0_1px_4px_#000]">{tablero.alt.toLocaleString('es-CL')} msnm</p>}
       </div>
 
-      {/* Vuelo de dron: sin tocar, ZUMI da una vuelta de cine sobre la ciudad */}
-      <p className="vidrio-solido pointer-events-none absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap">
-        {piloto ? '🛸 Vuelo automático · toca para manejar' : '🛸 Arrastra el dedo para volar'}
-      </p>
+      {/* Cómo recorrer: en las ciudades escaneadas en 3D de verdad se puede manejar y caminar; si no, solo volar */}
+      {fotorreal && !soloAire ? (
+        <div role="group" aria-label="Cómo recorrer la ciudad" className="vidrio-solido absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 z-[6] flex -translate-x-1/2 rounded-full p-1 text-[13px] font-bold">
+          {['dron', 'auto', 'pie'].map((id) => (
+            <button key={id} type="button" aria-pressed={modo === id} onClick={() => cambiarModo(id)} className={`min-h-10 rounded-full px-3.5 whitespace-nowrap ${modo === id ? 'bg-white text-black' : 'text-white/85'}`}>
+              {MODOS[id].icono} {MODOS[id].nombre}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="vidrio-solido pointer-events-none absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap">
+          {piloto ? '🚀 Vuelo automático · toca para manejar' : '🚀 Arrastra el dedo para volar'}
+        </p>
+      )}
+      {fotorreal && !soloAire && modo !== 'dron' && (
+        <p className="vidrio-solido pointer-events-none absolute top-[max(7.4rem,calc(env(safe-area-inset-top)+6.9rem))] left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[12px] whitespace-nowrap text-white/85">
+          {modo === 'auto' ? 'Arrastra el dedo para manejar · no atraviesa edificios' : 'Arrastra el dedo para caminar'}
+        </p>
+      )}
 
       {soloAire && (
         <p className="vidrio-solido pointer-events-none absolute top-[max(7.3rem,calc(env(safe-area-inset-top)+6.8rem))] left-1/2 max-w-[88%] -translate-x-1/2 rounded-full px-3 py-1.5 text-center text-[12px] leading-snug">
