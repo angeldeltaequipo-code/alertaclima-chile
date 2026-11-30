@@ -29,6 +29,8 @@ export default defineConfig({
           { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icono-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        // «Compartir → ZUMI» desde WhatsApp o Google Maps (Android): abre la ruta hacia esa ubicación
+        share_target: { action: './?compartir=1', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
       },
       // Service worker propio (src/sw.js): sin conexión + notificaciones.
       strategies: 'injectManifest',

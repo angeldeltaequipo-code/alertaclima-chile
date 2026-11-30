@@ -28,6 +28,7 @@ import { lazySeguro } from '../services/cargaSegura'
 import { Suspense } from 'react'
 import { lugaresFamilia } from '../services/familiaGPS'
 
+import { destinoCompartido, pareceUbicacion } from '../services/ubicacionCompartida'
 const NavegacionZumi = lazySeguro(() => import('./NavegacionZumi'))
 const VistaPreviaRuta = lazySeguro(() => import('./VistaPreviaRuta'))
 
@@ -37,21 +38,46 @@ const NIVEL = [
   { texto: 'Peligro en la ruta', color: '#ff5a5f' },
 ]
 
-function Buscador({ origen, onElegir, onCerrar }) {
-  const [q, setQ] = useState('')
+function Buscador({ origen, onElegir, onCerrar, consulta = '' }) {
+  const [q, setQ] = useState(consulta)
   const [extra, setExtra] = useState([])
-  const locales = useMemo(() => buscarLugares(q), [q])
+  const [compartido, setCompartido] = useState(null) // ubicación que te mandaron (link o coordenadas)
+  const [aviso, setAviso] = useState(null)
+  const esLink = pareceUbicacion(q)
+  const locales = useMemo(() => (esLink ? [] : buscarLugares(q)), [q, esLink])
   useEffect(() => {
     setExtra([])
-    if (q.trim().length < 4) return
+    setCompartido(null)
+    setAviso(null)
     const ac = new AbortController()
-    const t = setTimeout(() => buscarDireccion(q, { signal: ac.signal }).then(setExtra).catch(() => {}), 450)
+    if (esLink) {
+      // un link de Google Maps / WhatsApp / Waze o coordenadas: directo a ese punto
+      destinoCompartido(q, { signal: ac.signal })
+        .then((d) => {
+          if (d?.buscar) return buscarDireccion(d.buscar, { signal: ac.signal, cerca: origen }).then(setExtra)
+          if (d) setCompartido(d)
+          else setAviso('No encontré una ubicación en ese link. Prueba escribiendo la dirección.')
+        })
+        .catch(() => {})
+      return () => ac.abort()
+    }
+    if (q.trim().length < 4) return
+    const t = setTimeout(() => buscarDireccion(q, { signal: ac.signal, cerca: origen }).then(setExtra).catch(() => {}), 450)
     return () => {
       clearTimeout(t)
       ac.abort()
     }
-  }, [q])
-  const lista = [...locales, ...extra.filter((e) => !locales.some((l) => Math.abs(l.lat - e.lat) < 0.01 && Math.abs(l.lng - e.lng) < 0.01))]
+  }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pegar = async () => {
+    try {
+      const t = await navigator.clipboard.readText()
+      if (t?.trim()) setQ(t.trim())
+      else setAviso('No hay nada copiado. Copia la ubicación que te mandaron y vuelve a tocar «Pegar».')
+    } catch {
+      setAviso('Tu teléfono no dejó pegar automáticamente: mantén apretado el cuadro de búsqueda y elige «Pegar».')
+    }
+  }
+  const lista = [...(compartido ? [compartido] : []), ...locales, ...extra.filter((e) => !locales.some((l) => Math.abs(l.lat - e.lat) < 0.01 && Math.abs(l.lng - e.lng) < 0.01))]
   const SUGERIDOS = ['Valparaíso', 'La Serena', 'Pucón', 'Valle Nevado', 'Concepción', 'Paso Los Libertadores']
   const mios = useMemo(() => lugaresFamilia().map((l) => ({ id: `f-${l.id}`, nombre: l.n, sub: 'Lugar de tu familia', lat: l.lat, lng: l.lng, tipo: 'mio', e: l.e })), [])
   const antes = useMemo(() => recientes(), [])
@@ -69,7 +95,7 @@ function Buscador({ origen, onElegir, onCerrar }) {
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="¿A dónde vas? Comuna, lugar o dirección"
+              placeholder="Dirección, lugar o link de ubicación"
               aria-label="Destino"
               className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-black/45"
             />
@@ -78,7 +104,15 @@ function Buscador({ origen, onElegir, onCerrar }) {
             Cancelar
           </button>
         </div>
-        <p className="rotulo mt-3 !text-white/55">Desde · {origen?.nombre ?? 'tu ubicación'}</p>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <p className="rotulo !text-white/55">Desde · {origen?.nombre ?? 'tu ubicación'}</p>
+          {/* Para taxistas y para quien recibe «estoy acá» por WhatsApp */}
+          <button type="button" onClick={pegar} className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-white/12 px-3.5 text-[14px] font-semibold ring-1 ring-white/15 active:bg-white/20">
+            <span aria-hidden="true">📍</span> Pegar ubicación
+          </button>
+        </div>
+        {!q && <p className="mt-2 text-[13px] leading-snug text-white/55">¿Te mandaron una ubicación por WhatsApp o Google Maps? Cópiala y toca «Pegar ubicación».</p>}
+        {aviso && <p className="mt-2 rounded-xl bg-amber-400/15 px-3 py-2 text-[14px] text-amber-200">{aviso}</p>}
         {!buscando && mios.length > 0 && (
           <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" aria-label="Tus lugares">
             {mios.map((l) => (
@@ -111,22 +145,22 @@ function Buscador({ origen, onElegir, onCerrar }) {
           {(buscando ? lista : SUGERIDOS.flatMap((s) => buscarLugares(s, 1))).map((l) => (
             <li key={l.id}>
               <button type="button" onClick={() => onElegir(l)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left active:bg-white/5">
-                <span className="mono w-14 shrink-0 text-[10px] tracking-[0.08em] text-white/65 uppercase">{l.tipo === 'comuna' ? 'Comuna' : l.tipo === 'direccion' ? 'Dirección' : 'Lugar'}</span>
+                <span className="mono w-14 shrink-0 text-[10px] tracking-[0.08em] text-white/65 uppercase">{l.exacto ? '📍 Punto' : l.tipo === 'comuna' ? 'Comuna' : l.tipo === 'direccion' ? 'Dirección' : 'Lugar'}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[16px] font-semibold">{l.nombre}</span>
-                  <span className="block truncate text-[13px] text-white/55">{l.sub}</span>
+                  <span className={`block truncate text-[13px] ${l.numeroFalta ? 'text-amber-200/90' : 'text-white/55'}`}>{l.sub}</span>
                 </span>
               </button>
             </li>
           ))}
-          {q.trim().length >= 2 && !lista.length && <li className="py-3 text-[15px] text-white/60">Buscando…</li>}
+          {q.trim().length >= 2 && !lista.length && !aviso && <li className="py-3 text-[15px] text-white/60">Buscando…</li>}
         </ul>
       </div>
     </div>
   )
 }
 
-export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}, destinoInicial = null }) {
+export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}, destinoInicial = null, consultaInicial = '' }) {
   const [destino, setDestino] = useState(null)
   const [estado, setEstado] = useState('buscar') // buscar → calculando → lista | error
   const [error, setError] = useState(null)
@@ -280,7 +314,7 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
       </Suspense>
     )
 
-  if (estado === 'buscar') return createPortal(<Buscador origen={origen} onElegir={elegir} onCerrar={onCerrar} />, document.body)
+  if (estado === 'buscar') return createPortal(<Buscador origen={origen} onElegir={elegir} onCerrar={onCerrar} consulta={consultaInicial} />, document.body)
 
   return createPortal(
     <div className="ruta-panel vidrio-solido fixed inset-x-0 bottom-[calc(3.8rem+env(safe-area-inset-bottom))] z-[1200] mx-auto max-w-xl rounded-[28px] px-4 pt-2 pb-4 shadow-[0_-10px_40px_rgb(0_0_0/0.5)]">

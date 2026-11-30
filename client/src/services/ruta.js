@@ -84,11 +84,30 @@ export async function resolverDestino(d, { signal } = {}) {
 }
 
 /** Direcciones o lugares exactos (OpenStreetMap). Solo en Chile. */
-export async function buscarDireccion(texto, { signal } = {}) {
-  const u = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=cl&limit=5&accept-language=es&q=${encodeURIComponent(texto)}`
+export async function buscarDireccion(texto, { signal, cerca } = {}) {
+  // Cerca de donde estás primero («Concordia 58» sin comuna = la de tu ciudad), pero sin excluir el resto de Chile
+  const caja = cerca ? `&viewbox=${cerca.lng - 0.25},${cerca.lat + 0.2},${cerca.lng + 0.25},${cerca.lat - 0.2}` : ''
+  const u = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=cl&limit=6&addressdetails=1&accept-language=es${caja}&q=${encodeURIComponent(texto)}`
   const r = await fetch(u, { signal })
   if (!r.ok) return []
-  return (await r.json()).map((x) => ({ id: `o-${x.place_id}`, nombre: x.name || x.display_name.split(',')[0], sub: x.display_name.split(',').slice(1, 3).join(',').trim(), lat: Number(x.lat), lng: Number(x.lon), tipo: 'direccion' }))
+  const numero = String(texto).match(/\b(\d{1,5})\b/)?.[1] // el número de casa que pidió la persona
+  return (await r.json()).map((x) => {
+    const a = x.address ?? {}
+    const ciudad = a.city ?? a.town ?? a.village ?? a.municipality ?? ''
+    const esCalle = ['road', 'residential', 'living_street', 'tertiary', 'secondary', 'primary', 'unclassified', 'service', 'pedestrian'].includes(x.type) || (x.class === 'highway' && !a.house_number)
+    const conNumero = a.house_number ? `${a.road ?? x.name} ${a.house_number}` : null
+    // OpenStreetMap no siempre tiene cada número de casa: se dice con honestidad y se lleva a la calle
+    const sinNumero = numero && !a.house_number && esCalle
+    return {
+      id: `o-${x.place_id}`,
+      nombre: conNumero ?? (esCalle && a.road ? `${a.road}${ciudad ? `, ${ciudad}` : ''}` : x.name || x.display_name.split(',')[0]),
+      sub: sinNumero ? `El n.º ${numero} no está en el mapa: te llevo a la calle${ciudad && !esCalle ? ` · ${ciudad}` : ''}` : x.display_name.split(',').slice(1, 3).join(',').trim(),
+      lat: Number(x.lat),
+      lng: Number(x.lon),
+      tipo: 'direccion',
+      numeroFalta: sinNumero ? numero : null,
+    }
+  })
 }
 
 // ---- Destinos recientes (en el teléfono) ----

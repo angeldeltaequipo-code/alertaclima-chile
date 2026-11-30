@@ -18,6 +18,35 @@ export function calleRouter({ fetchFn = fetch } = {}) {
     const t = (process.env.CESIUM_TOKEN ?? '').trim()
     res.set('Cache-Control', 'no-store').json({ fotorreal: Boolean(t), cesium: t || null })
   })
+  // Links cortos de ubicación compartida («maps.app.goo.gl/…» de Google Maps o WhatsApp): se sigue la
+  // redirección para saber a qué punto apuntan. Solo se aceptan servicios de mapas conocidos.
+  r.get('/expandir', async (req, res) => {
+    const PERMITIDOS = /^(maps\.app\.goo\.gl|goo\.gl|g\.co|(www\.)?google\.(com|cl)|maps\.google\.(com|cl)|consent\.google\.com|(www\.)?waze\.com|maps\.apple\.com)$/i
+    let actual
+    try {
+      actual = new URL(String(req.query.u ?? ''))
+    } catch {
+      return res.status(400).json({ error: 'Link no válido' })
+    }
+    try {
+      for (let i = 0; i < 6; i++) {
+        if (actual.protocol !== 'https:' || !PERMITIDOS.test(actual.hostname)) return res.status(400).json({ error: 'Solo links de mapas' })
+        const g = await fetchFn(actual, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 ZUMI' }, signal: AbortSignal.timeout(8000) })
+        const sig = g.headers.get('location')
+        if (g.status >= 300 && g.status < 400 && sig) {
+          actual = new URL(sig, actual)
+          // la página de consentimiento de Google trae el destino real en «continue»
+          if (/consent\.google/.test(actual.hostname) && actual.searchParams.get('continue')) actual = new URL(actual.searchParams.get('continue'))
+          continue
+        }
+        break
+      }
+      res.set('Cache-Control', 'public, max-age=86400').json({ url: actual.toString() })
+    } catch {
+      res.status(502).json({ error: 'No pude abrir el link' })
+    }
+  })
+
   // Fotos cercanas a un punto (las más próximas primero).
   r.get('/cerca', async (req, res, next) => {
     try {

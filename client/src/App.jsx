@@ -191,6 +191,18 @@ export default function App() {
     }
   }, [])
   const [rutaAbierta, setRutaAbierta] = useState(false)
+  // Ubicación que llegó con «Compartir → ZUMI» (WhatsApp, Google Maps): se abre la ruta hacia ella
+  const [consultaRuta, setConsultaRuta] = useState(() => {
+    const p = new URLSearchParams(location.search)
+    return p.has('compartir') ? [p.get('text'), p.get('url'), p.get('title')].filter(Boolean).join(' ').trim() : ''
+  })
+  useEffect(() => {
+    if (!consultaRuta) return
+    setVista('radar')
+    setRutaAbierta(true)
+    history.replaceState(null, '', location.pathname)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [rutaMapa, setRutaMapa] = useState(null)
   const [navPos, setNavPos] = useState(null) // posición mientras ZUMI te guía
   // GPS familiar: invitación que llegó en el enlace, y ubicaciones para pintar en el mapa
@@ -603,11 +615,13 @@ export default function App() {
             <Suspense fallback={null}>
               <RutaZumi
                 destinoInicial={typeof rutaAbierta === 'object' ? rutaAbierta : null}
+                consultaInicial={consultaRuta}
                 origen={ubicacion ? { lat: ubicacion.lat, lng: ubicacion.lng, nombre: 'Tu ubicación' } : { lat: clima.datos?.punto?.lat ?? comuna?.centro?.[0], lng: clima.datos?.punto?.lng ?? comuna?.centro?.[1], nombre: comuna?.nombre }}
                 onRuta={setRutaMapa}
                 onSeguir={setNavPos}
                 onCerrar={() => {
                   setRutaAbierta(false)
+                  setConsultaRuta('')
                   setRutaMapa(null)
                 }}
               />
