@@ -25,6 +25,8 @@ saludRouter.get('/', async (req, res) => {
         return `formato no reconocido (largo ${v.length}${pista ? `, empieza con «${pista}»` : ''}${/\*{4,}/.test(v) ? ', trae ****: se copió con la contraseña oculta' : ''})`
       }
     })(),
+    // Cuántos saltos de proxy trae la petición (sin mostrar direcciones): sirve para fijar TRUST_PROXY.
+    red: { saltos: String(req.get('x-forwarded-for') ?? '').split(',').filter((x) => x.trim()).length, cf: Boolean(req.get('cf-connecting-ip')), trueClient: Boolean(req.get('true-client-ip')), trust: req.app.get('trust proxy') },
     hora: new Date().toISOString(),
   })
 })
