@@ -16,15 +16,15 @@ const FUNCIONES = [
   ['⚠️', 'Alertas oficiales al instante', 'Si SENAPRED publica una alerta para tu comuna, te avisamos.'],
   ['🌧️', 'Radar de lluvia en vivo', 'Dónde llueve ahora y cuánto caerá, hora a hora.'],
   ['🌋', 'Sismos, tsunamis y volcanes', 'Cada sismo en el mapa, con su ficha completa.'],
-  ['🆘', 'Botón SOS', 'Llama al 133, 132 o 131 y comparte tu ubicación con tu familia.'],
+  ['🆘', 'Botón SOS', 'Llama al 133, 132 o 131, avisa a tu familia dónde estás y, si quedas atrapado, haz sonar la alarma de auxilio.'],
   ['👥', 'Tus vecinos', 'Reportes y chat de tu comuna, con filtros de seguridad.'],
 ]
 // Las historias del primer paso: cada una muestra (no explica) lo que ZUMI hace por ti.
 const HISTORIAS = [
   {
-    rotulo: 'Alertas · en tiempo real',
-    titulo: 'Te aviso antes\nque nadie.',
-    sub: 'Alertas oficiales de SENAPRED, sismos y tsunamis al instante. Y la lluvia, minutos antes de que caiga.',
+    rotulo: 'Alertas · fuentes oficiales',
+    titulo: 'Si tiembla, te digo\nqué hacer.',
+    sub: 'Alertas de SENAPRED, sismos y tsunamis apenas se publican, explicadas en simple. Y la lluvia, minutos antes de que caiga.',
     gesto: 'saludo',
     demo: 'alerta',
   },
