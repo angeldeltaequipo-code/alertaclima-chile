@@ -55,6 +55,7 @@ export default function Navegacion({ vista, onCambiar }) {
                 type="button"
                 onClick={() => onCambiar(p.id)}
                 aria-current={activa ? 'page' : undefined}
+                aria-label={p.centro && activa ? 'Hablar con ZUMI' : undefined}
                 className={`relative flex min-h-[3.75rem] w-full flex-col items-center justify-center gap-1 text-[11.5px] font-medium tracking-[0.01em] ${
                   activa ? 'text-texto' : 'text-texto-2'
                 }`}
@@ -62,15 +63,24 @@ export default function Navegacion({ vista, onCambiar }) {
                 {!p.centro && <span className={`indicador-nav absolute top-0 h-[2px] w-8 rounded-b-full bg-texto ${activa ? 'opacity-100' : 'scale-x-0 opacity-0'}`} aria-hidden="true" />}
                 {p.centro ? (
                   // ZUMI al medio, más grande: es la portada y lo primero que ves al abrir
-                  <span className={`nav-centro -mt-6 block size-14 overflow-hidden rounded-full ${activa ? 'activa' : ''}`}>
-                    <img src={`${import.meta.env.BASE_URL}zumi/zumi-portal-256.webp`} alt="" width="56" height="56" className="size-full object-cover" />
+                  <span className={`nav-centro relative -mt-6 block size-14 rounded-full ${activa ? 'activa' : ''}`}>
+                    <img src={`${import.meta.env.BASE_URL}zumi/zumi-portal-256.webp`} alt="" width="56" height="56" className="size-full rounded-full object-cover" />
+                    {/* Ya estás con ZUMI: el botón sirve para hablarle (micrófono verde) */}
+                    {activa && (
+                      <span className="nav-centro-mic absolute -right-1 -bottom-0.5 grid size-6 place-items-center rounded-full" aria-hidden="true">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                          <rect x="9" y="3" width="6" height="11" rx="3" />
+                          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                        </svg>
+                      </span>
+                    )}
                   </span>
                 ) : (
                   <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" className={activa ? '' : 'opacity-80'} style={{ strokeWidth: activa ? 2 : 1.6 }}>
                     {ICONOS[p.id]}
                   </svg>
                 )}
-                {p.etiqueta}
+                {p.centro && activa ? 'Hablar' : p.etiqueta}
               </button>
             </li>
           )

@@ -10,7 +10,7 @@ import { riesgoAluvion } from './aluvion'
 import { faseLunar } from './cielo'
 import { direccionViento } from './clima'
 import * as labios from './labios'
-import { elementoAudio, pedirFrase, usarVozPropia, vozPropiaDisponible } from './vozZumi'
+import { elementoAudio, pedirFrase, vozPropiaDisponible } from './vozZumi'
 import { API_URL } from './reportes'
 
 export const NOMBRE = 'ZUMI'
@@ -192,15 +192,17 @@ let turno = 0
 async function decir(frases, silencio) {
   const yo = ++turno
   // ZUMI tiene una sola voz (la del servidor). La voz del teléfono solo se usa si la app no tiene servidor.
-  const s = silencio || (API_URL && usarVozPropia()) ? null : sintesis()
+  // La voz de ZUMI viene del servidor. Si el servidor no puede (se acabó el cupo diario de la voz),
+  // ZUMI no se queda mudo: habla con la voz del teléfono hasta que vuelva la suya.
+  const s = silencio ? null : sintesis()
   sintesis()?.cancel()
   cortarAudio?.()
   estado = { hablando: true, frase: 0, frases }
   avisar()
   // Voz propia de ZUMI (servidor); si no está o falla, la voz del teléfono.
   const propia = !silencio && (await vozPropiaDisponible())
-  if (s && !propia) await cuandoHayVoces()
-  const voz = s && !propia ? elegirVoz() : null
+  if (s) await cuandoHayVoces()
+  const voz = s ? elegirVoz() : null
   const pedidos = []
   const pedir = (i) => (pedidos[i] ??= i < frases.length && !frases[i]?.pelicula ? pedirFrase(paraVoz(textoDe(frases[i]))).catch(() => null) : Promise.resolve(null))
   for (let i = 0; i < frases.length; i++) {

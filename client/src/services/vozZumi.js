@@ -21,8 +21,9 @@ export async function vozPropiaDisponible() {
   try {
     const r = await fetch(`${API_URL}/api/voz/estado`, { signal: AbortSignal.timeout(12000) })
     const d = r.ok ? await r.json() : {}
-    disponible = d.activa === true
     descansa = d.descansa === true
+    // descansando = sin cupo hoy: no se le piden frases (respuesta inmediata con la voz del teléfono)
+    disponible = d.activa === true && !descansa
     if (descansa) setTimeout(() => (disponible = null), 10 * 60_000) // se vuelve a consultar en 10 minutos
   } catch {
     disponible = false

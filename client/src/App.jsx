@@ -821,7 +821,16 @@ export default function App() {
         </div>
       </main>
 
-      <Navegacion vista={vista} onCambiar={setVista} />
+      <Navegacion
+        vista={vista}
+        onCambiar={(v) => {
+          // Tocar a ZUMI (al medio) estando ya con él: se abre la llamada y le hablas
+          if (v === 'ahora' && vista === 'ahora' && comuna) {
+            setZumi(puedeLlamarZumi ? { modo: 'llamada' } : true)
+            import('./services/metricas').then((m) => m.evento('llamada')).catch(() => {})
+          } else setVista(v)
+        }}
+      />
 
       {cuenta.puerta && cuenta.clientId && <Suspense fallback={null}><PuertaCuenta cuenta={cuenta} /></Suspense>}
 
