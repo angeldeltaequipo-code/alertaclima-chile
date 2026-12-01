@@ -60,7 +60,9 @@ export function metricasPg(pool) {
           COUNT(*) FILTER (WHERE i.primera_vez BETWEEN CURRENT_DATE - 37 AND CURRENT_DATE - 14
             AND EXISTS (SELECT 1 FROM metricas_dias m WHERE m.huella = i.huella AND m.dia BETWEEN i.primera_vez + 7 AND i.primera_vez + 13))::int AS d7
         FROM metricas_instalaciones i`).catch(() => [{}])
-      const avisos = await uno(`SELECT amenaza, nivel, enviadas, latencia_s, avisada FROM senapred_avisados ORDER BY avisada DESC LIMIT 8`).catch(() => [])
+      const avisosSenapred = await uno(`SELECT amenaza, nivel, enviadas, latencia_s, avisada FROM senapred_avisados ORDER BY avisada DESC LIMIT 8`).catch(() => [])
+      const avisosSismos = await uno(`SELECT 'Sismo ' || magnitud || COALESCE(' ' || lugar, '') AS amenaza, 'sismo' AS nivel, enviadas, latencia_s, avisada FROM sismos_avisados ORDER BY avisada DESC LIMIT 8`).catch(() => [])
+      const avisos = [...avisosSenapred, ...avisosSismos].sort((a, b) => new Date(b.avisada) - new Date(a.avisada)).slice(0, 10)
       return { activos: act, ...tot, dias, comunas, plataformas, eventos, suscripciones: subs, notificaciones: push?.n ?? 0, retencion: ret, avisos, generado: new Date().toISOString() }
     },
   }
