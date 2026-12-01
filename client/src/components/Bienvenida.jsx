@@ -66,7 +66,9 @@ function Demo({ tipo }) {
         <div className="demo-noti">
           <span className="demo-app">ZUMI · hace 2 min</span>
           <p>
-            <b>☂ Empieza a llover en 12 minutos</b>
+            <b>⚠ Alerta Roja · Incendio forestal</b>
+            <br />
+            SENAPRED ordena evacuar tu sector. Toca para ver qué hacer.
           </p>
         </div>
       </div>

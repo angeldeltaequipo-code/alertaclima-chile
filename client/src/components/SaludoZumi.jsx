@@ -80,7 +80,7 @@ export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEsc
     hola: textoHola ?? `${informe({ quien, datos })} ¿Cómo estás hoy?`,
     bien: '¡Me alegra mucho! ¿Te digo qué ponerte hoy? También puedo cuidar a tu familia: te aviso si hay alerta donde están ellos.',
     preocupado: 'Te entiendo. Estoy aquí contigo. ¿Qué te preocupa?',
-    avisos: '¿Me dejas avisarte aunque tengas el teléfono en el bolsillo? Solo cuando importa: alertas de SENAPRED por incendio o temporal, sismos fuertes o tsunami.',
+    avisos: '¿Me dejas avisarte aunque tengas el teléfono en el bolsillo? Solo cuando importa: las alertas oficiales de SENAPRED para tu comuna, como incendio, temporal, tsunami o evacuación.',
     listo: '¡Listo! Desde ahora te aviso al tiro si pasa algo en tu comuna.',
   }
   textoRef.current = TEXTO

@@ -1,3 +1,4 @@
+import { corregirDictado } from './dictado.js'
 import { leerGrupo, ultimaFamilia, distanciaKm, haceCuanto } from './familiaGPS'
 import { anotarPregunta, aprenderSolo, leerMemoria, recordar, resumenParaIA } from './zumiMemoria'
 // El «cerebro» de ZUMI para conversar.
@@ -98,7 +99,8 @@ function conSaber(ctx, saber) {
 }
 
 /** Pregunta a ZUMI. Si la persona además cuenta que tiene miedo o está preocupada, ZUMI lo acoge antes del dato. */
-export async function preguntarZumi(pregunta, datos, historial = [], opciones = {}) {
+export async function preguntarZumi(preguntaDicha, datos, historial = [], opciones = {}) {
+  const pregunta = corregirDictado(preguntaDicha)
   const r = await preguntarZumiBase(pregunta, datos, historial, opciones)
   if (r?.fuente === 'zumi' && sentimientoDe(pregunta) && PIDE_ALGO.test(pregunta) && !/^(uy, )?te entiendo/i.test(r.texto)) {
     return { ...r, texto: `Te entiendo. ${r.texto}` }
@@ -112,8 +114,35 @@ async function preguntarZumiBase(pregunta, datos, historial = [], { conCuenta = 
   anotarPregunta(pregunta) // ZUMI recuerda el tema y aprende de frases claras («me llamo…», «tengo un perro…»)
   const S = (memoria ??= await cargarSaber())
   // 0. Si la persona cuenta cómo se siente, ZUMI responde primero a eso (como un amigo), no a una palabra suelta.
+  const tt = sinTildes(pregunta).replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim()
+  // 0,1. Cosas directas que no deben confundirse con otra pregunta de su memoria
+  const nuevoNombre = /\b(?:llamame|me puedes llamar|puedes llamarme|quiero que me llames|dime) ([a-zñ]{2,20})(?: (?:zumi|por favor|porfa))?$/.exec(tt)
+  if (nuevoNombre && !/^(que|como|donde|cuando|si|no|la|el|algo|un|una)$/.test(nuevoNombre[1])) {
+    const n = nuevoNombre[1][0].toUpperCase() + nuevoNombre[1].slice(1)
+    import('./narrador').then((m) => m.guardarNombre(n)).catch(() => {})
+    return { texto: `¡Listo, ${n}! Desde ahora te llamo así.`, fuente: 'zumi', rapida: true }
+  }
+  if (/\b(como me llamo|sabes como me llamo|cual es mi nombre|sabes mi nombre)\b/.test(tt))
+    return { texto: datos.nombre ? `Te llamas ${datos.nombre}. ¡Cómo me iba a olvidar!` : 'Todavía no sé tu nombre. Dime «llámame» y tu nombre, y lo recuerdo.', fuente: 'zumi', rapida: true }
+  if (/\b(quiero|necesito) (hablar|conversar) con (alguien|una persona)|necesito desahogarme\b/.test(tt))
+    return { texto: 'Aquí estoy yo para conversar todo lo que quieras. Si necesitas hablar con una persona sobre cómo te sientes, llama gratis a Salud Responde, al 600 360 7777, las 24 horas. Y si es sobre la app, escríbenos en zumichile.com.', fuente: 'zumi', rapida: true }
+  if (/\b(como|donde) (activo|pongo|prendo|recibo|configuro)\b.*\b(alerta|alertas|aviso|avisos|notificacion|notificaciones)\b|\bactivar (las )?(alertas|avisos|notificaciones)\b/.test(tt))
+    return { texto: 'Ve a Ajustes, busca «Notificaciones de alertas» y actívalas; cuando el teléfono pregunte, toca «Permitir». Así te aviso de las alertas oficiales de SENAPRED en tu comuna aunque tengas el teléfono en el bolsillo.', fuente: 'zumi', rapida: true }
+  if (/^(ya )?(esta|empezo a|comenzo a|se largo a) (lloviendo|llover)( fuerte)?( en mi casa| aca| aqui| afuera)?$/.test(tt)) {
+    const llueve = (datos.horas?.[0]?.lluvia ?? 0) >= 0.2 || (datos.ahora?.lluvia ?? 0) > 0
+    return { texto: llueve ? responderSinIA('va a llover', datos) : `¡Gracias por avisar! El pronóstico no marcaba lluvia ahora en ${datos.comuna?.nombre ?? 'tu comuna'}. Si quieres, cuéntale a tus vecinos en «Avisos de vecinos»: tu aviso los ayuda.`, fuente: 'zumi', rapida: true }
+  }
+  if (/^(oye |hola |ey |aló |alo )?zumi$/.test(tt)) return { texto: `¡Aquí estoy${datos.nombre ? `, ${datos.nombre}` : ''}! ¿Qué necesitas?`, fuente: 'zumi', rapida: true }
+  if (/^(como amanecio|como amanecimos|a cuanto esta|a cuanto estamos|como esta (el dia|afuera|el tiempo|el clima)|que tal (el dia|el tiempo|el clima)|como esta el dia hoy)$/.test(tt))
+    return { texto: responderSinIA('qué temperatura hace', datos), fuente: 'zumi', rapida: true }
+  if (/^(voy a salir|salgo|vamos a salir|voy a salir a (caminar|comprar|la calle|trotar|andar en bici|pasear))( un rato| ahora| hoy)?$/.test(tt))
+    return { texto: `¡Buena idea! ${responderSinIA('qué ropa me pongo', datos)}`, fuente: 'zumi', rapida: true }
+
   const sentir = sentimientoDe(pregunta)
   if (sentir && !PIDE_ALGO.test(pregunta)) {
+    // si su memoria tiene una respuesta clara («mi perro tiene miedo de los truenos»), esa va primero, con cariño
+    const claro = S?.decidir(pregunta, { ...datos, nombre: datos.nombre })
+    if (claro?.tipo === 'responder' && claro.puntaje >= 0.75 && claro.tema !== 'clima') return { texto: `Te entiendo. ${claro.texto}`, fuente: 'zumi', rapida: true }
     const otra = S?.comunaPedida(pregunta, { cualquiera: true })
     let dato = ''
     if (otra) {
@@ -149,7 +178,8 @@ async function preguntarZumiBase(pregunta, datos, historial = [], { conCuenta = 
     try {
       return { texto: await S.climaDeComuna(otra, pregunta), fuente: 'zumi', rapida: true }
     } catch {
-      /* sin red: sigue */
+      // sin red: mejor decirlo que contestar con el clima de otra comuna
+      return { texto: `No pude revisar el clima de ${otra.nombre} ahora. Revisa tu conexión y pregúntame de nuevo en un ratito.`, fuente: 'zumi', rapida: true }
     }
   }
   // 2. Lo de su memoria, con calibración: responde si está seguro, pregunta si duda.
@@ -289,6 +319,8 @@ export function responderSinIA(pregunta, { nombre, comuna, ahora, horas, dias, a
   }
 
   if (QUIERE.sismo.test(t)) {
+    if (/que hago|que hacer|como (me )?protej|como ayudo/.test(t))
+      return 'Si tiembla: agáchate, cúbrete bajo una mesa firme y afírmate hasta que pare. Si estás con una persona mayor o con niños, quédense juntos y protéjanle la cabeza; si usa silla de ruedas, frénala y que se cubra con los brazos. Después, revisen si hay heridos y salgan con calma.'
     const s = sismos?.[0]
     if (!s) return 'No tengo sismos recientes registrados. Puedes revisar la pestaña Riesgos.'
     const horasAtras = Math.max(0, Math.round((Date.now() - new Date(s.hora ?? s.fecha).getTime()) / 3600e3)) || 0

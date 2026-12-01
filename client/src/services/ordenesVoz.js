@@ -8,6 +8,8 @@
 // - Una dirección dictada abre el buscador ya escrito: tú tocas el resultado correcto (así no te lleva
 //   a otra calle si el teléfono entendió mal).
 
+import { corregirDictado } from './dictado.js'
+
 const norm = (t) =>
   String(t ?? '')
     .normalize('NFD')
@@ -33,7 +35,7 @@ const esPreguntaDeQueHacer = (t) => /\b(que hago|que hacer|que debo|como me prot
  * { tipo, ...datos, frase } donde `frase` es lo que ZUMI dice al hacerlo.
  */
 export function entenderOrden(texto) {
-  const original = String(texto ?? '').trim()
+  const original = corregirDictado(String(texto ?? '').trim())
   const t = norm(original)
   if (!t) return null
   if (esPreguntaDeQueHacer(t)) return null
@@ -68,10 +70,10 @@ export function entenderOrden(texto) {
     return { tipo: 'vista', vista: 'riesgos', sismos: true, frase: 'Aquí están los últimos temblores de Chile, con su fuerza y dónde fueron.' }
   }
   if (/\b(volcan|volcanes)\b/.test(t)) return { tipo: 'vista', vista: 'riesgos', frase: 'Aquí están los volcanes que vigilo, con su color de alerta.' }
-  if (/\b(alerta|alertas|senapred)\b/.test(t) && !/\bque es\b/.test(t)) return { tipo: 'alertas', frase: 'Estas son las alertas oficiales para tu zona.' }
+  if (/\b(alerta|alertas|senapred)\b/.test(t) && !/\b(que es|que significa|que quiere decir|niveles|colores|como (activo|activar|recibo|configuro|pongo)|activar|no me llegan|sono|suena)\b/.test(t)) return { tipo: 'alertas', frase: 'Estas son las alertas oficiales para tu zona.' }
 
   // Viajar por Chile (antes que las rutas: «vamos a viajar» no es una dirección)
-  if (/\b(viajar|viajemos|viaje por chile|pasaporte)\b/.test(t)) return { tipo: 'viajar', frase: '¡Vamos de viaje por Chile!' }
+  if (/\b(viajar|viajemos|viaje por chile|pasaporte)\b/.test(t) && !/\b(viajar|viajo|viajamos) (a|al|para|hacia) [a-z]/.test(t)) return { tipo: 'viajar', frase: '¡Vamos de viaje por Chile!' }
 
   // 4. Ir a un lugar: «llévame a…», «cómo llego a…», «quiero ir a…», «farmacia más cerca», o una dirección sola
   const verbo = /^(?:zumi )?(?:llevame|lleveme|llevanos|quiero ir|quisiera ir|necesito ir|tengo que ir|vamos|como llego|como llegar|como se llega|ruta|indicaciones|navegar|guiame|ir)(?: (?:a|al|a la|a las|a los|hasta|hacia|para|por))? (.+)$/.exec(t)

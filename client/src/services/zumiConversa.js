@@ -136,7 +136,7 @@ export function responderConversacion(pregunta, datos, historial = [], { comunaP
   // «sí» / «no» / «no sé»: responde a lo último que preguntó ZUMI
   if (SI.test(t) && antes) {
     if (/manana|como viene|clima|pronostico|recuerde el pronostico/.test(antes)) return responderClima('clima', /hoy/.test(antes) && !/manana/.test(antes) ? 'hoy' : 'manana', datos)
-    if (/avise si se larga a llover|te avise/.test(antes)) return '¡Hecho! Si viene lluvia o hay una alerta en tu comuna, te aviso al tiro, aunque tengas el teléfono en el bolsillo. Revisa que los avisos estén activados en Ajustes.'
+    if (/avise si se larga a llover|te avise/.test(antes)) return '¡Hecho! Si SENAPRED publica una alerta en tu comuna, te aviso al tiro aunque tengas el teléfono en el bolsillo, y cada vez que me abras te digo si viene lluvia. Revisa que los avisos estén activados en Ajustes.'
     if (/salir|sales temprano|para donde vas/.test(antes)) return `¡Buena! Entonces te recomiendo esto: ${responderClima('frio', 'hoy', datos)} ¿Para dónde vas?`
     if (/familia/.test(antes)) return 'Perfecto: abre «Mi familia» bajo mí, toca «Crear mi familia» e invita a los tuyos con un enlace. Cuando acepten, te aviso si hay alerta donde ellos estén.'
     if (/temblor|sismo/.test(antes)) return 'Si tiembla: agáchate, cúbrete bajo una mesa firme y afírmate. Lejos de ventanas. Si estás en la costa y es tan fuerte que no puedes estar de pie, sube a zona segura apenas termine. ¿Quieres que te diga qué llevar en la mochila de emergencia?'
@@ -165,7 +165,7 @@ export function responderConversacion(pregunta, datos, historial = [], { comunaP
 
   // Clima con palabras de la casa («hace frío», «va a nevar», «necesito paraguas», «¿y el fin de semana?»)
   const tema = temaDe(t)
-  if (tema && !/\b(en|de|para) [a-z]/.test(t.replace(/\b(en|de|para) (la |el )?(manana|tarde|noche|hoy|semana|fin de semana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|casa)\b/g, ''))) return responderClima(tema, t, datos)
+  if (tema && !/\b(en|de|para) [a-z]/.test(t.replace(/\b(en|de|para) (la |el )?(manana|tarde|noche|hoy|semana|fin de semana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|casa|mi casa)\b/g, ''))) return responderClima(tema, t, datos)
 
   // Calidad del aire
   if (/calidad del aire|\bsmog\b|contaminacion|preemergencia|aire esta/.test(t))

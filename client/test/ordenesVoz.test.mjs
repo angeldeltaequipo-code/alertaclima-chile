@@ -28,3 +28,14 @@ test('pantallas y callar', () => {
   assert.equal(tipo('vamos a viajar'), 'viajar')
   for (const t of ['cállate', 'apágate', 'cállate zumi', 'silencio por favor']) assert.equal(tipo(t), 'callar', t)
 })
+
+test('el dictado se corrige antes de entender', async () => {
+  const { corregirDictado } = await import('../src/services/dictado.js')
+  assert.equal(corregirDictado('zumi va a llober'), 'zumi va a llover')
+  assert.equal(corregirDictado('mijo ta en santiago'), 'mi hijo está en santiago')
+  assert.equal(corregirDictado('ta helado'), 'está helado')
+  assert.equal(tipo('sumi tenblo'), 'vista')
+  assert.equal(tipo('mañana voy a viajar a viña'), null)
+  assert.equal(tipo('qué significa alerta amarilla'), null)
+  assert.equal(tipo('cómo activo las alertas'), null)
+})
