@@ -20,7 +20,7 @@
   var raiz = document.createElement('div')
   raiz.className = 'soporte'
   raiz.innerHTML =
-    '<button type="button" class="soporte-fab" aria-expanded="false" aria-controls="soporte-panel">' +
+    '<button type="button" class="soporte-fab" aria-label="Abrir el chat de ayuda" aria-expanded="false" aria-controls="soporte-panel">' +
       '<span class="soporte-cara"><img src="img/angel.webp" alt="" width="44" height="44"><i class="punto" hidden></i></span>' +
       '<span class="soporte-fab-txt">¿Necesitas ayuda?</span><b class="soporte-sin-leer" hidden></b>' +
     '</button>' +

@@ -491,6 +491,7 @@ footer a{color:#fff}
 .seguridad-lista li{background:rgb(255 255 255 / .07);border:1px solid rgb(255 255 255 / .14);border-radius:18px;padding:14px 16px}
 .seguridad-lista strong{display:block;font-size:18px;margin-bottom:4px}
 .seguridad-lista span{display:block;font-size:15.5px;line-height:1.45;opacity:.86}
+.ciudades3d,.looks,.seccion,.cierre{content-visibility:auto;contain-intrinsic-size:auto 900px}
 </style>
 </head>
 <body>
@@ -1005,6 +1006,10 @@ footer a{color:#fff}
 <script>
 (function(){var c=document.getElementById('cta-fija');if(!c)return;var p=document.querySelector('.portada');
 var io=new IntersectionObserver(function(e){c.classList.toggle('visible',!e[0].isIntersecting)},{threshold:0});if(p)io.observe(p)})()
+</script>
+<script>
+// Videos que se reproducen solos: solo mientras se ven (ahorra batería y hace la página más fluida)
+(function(){if(!('IntersectionObserver' in window))return;var o=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;if(e.isIntersecting){if(v.autoplay||v.dataset.auto){var p=v.play();p&&p.catch&&p.catch(function(){})}}else if(!v.paused){v.dataset.auto='1';v.pause()}})},{rootMargin:'100px'});document.querySelectorAll('video[autoplay]').forEach(function(v){o.observe(v)})})()
 </script>
 </body>
 </html>
