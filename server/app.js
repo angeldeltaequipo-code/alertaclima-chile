@@ -23,6 +23,7 @@ import { vozRouter } from './routes/voz.js'
 import { adminPlanesRouter, pagosRouter, planesRouter } from './routes/planes.js'
 import { adminAliadosRouter, aliadosRouter } from './routes/aliados.js'
 import { ErrorValidacion } from './services/reportes.js'
+import { confianzaProxy, limitePorIp } from './services/limites.js'
 
 // Además de la web, la app de tiendas: Android carga desde https://localhost e iPhone desde alertaclima://localhost.
 export const ORIGENES_APP = ['https://zumichile.com', 'https://www.zumichile.com', 'https://localhost', 'alertaclima://localhost', 'capacitor://localhost']
@@ -33,13 +34,20 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
   const app = express()
   app.disable('x-powered-by')
   // Detrás del proxy del hosting, la IP real viene en X-Forwarded-For.
-  // TRUST_PROXY: "true" (confiar en toda la cadena), un número de saltos, o "0" para no confiar.
-  const tp = process.env.TRUST_PROXY ?? 'true'
-  app.set('trust proxy', tp === 'true' ? true : tp === 'false' ? false : Number(tp))
+  // TRUST_PROXY: número de saltos de proxy (por defecto 3, lo que hay en Render) o "0" para no confiar.
+  app.set('trust proxy', confianzaProxy())
   // Las fotos se muestran desde la app publicada en otro dominio: se permite cargarlas entre sitios.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }))
   app.use(cors({ origin: origenesPermitidos() }))
   app.use(express.json({ limit: '20kb' }))
+  if (process.env.NODE_ENV !== 'test') {
+    // Límites por IP: uno general holgado y otros más firmes donde hay costo o claves en juego
+    app.use('/api', limitePorIp({ ventanaMs: 5 * 60e3, max: 1500 }))
+    app.use(['/api/cuenta/google', '/api/cuenta/apple'], limitePorIp({ ventanaMs: 10 * 60e3, max: 30, mensaje: 'Muchos intentos de inicio de sesión. Espera unos minutos.' }))
+    app.use('/api/push', limitePorIp({ ventanaMs: 10 * 60e3, max: 60 }))
+    app.use(['/api/lugar', '/api/calle', '/api/evacuacion', '/api/observacion', '/api/camaras'], limitePorIp({ ventanaMs: 5 * 60e3, max: 300 }))
+    app.use(['/api/admin', '/api/metricas/resumen', '/api/soporte/admin'], limitePorIp({ ventanaMs: 15 * 60e3, max: 300 }))
+  }
 
   app.use('/api/salud', saludRouter)
   app.use('/api/calle', calleRouter())

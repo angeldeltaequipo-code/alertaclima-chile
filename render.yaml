@@ -22,8 +22,8 @@ services:
         generateValue: true
       - key: CORS_ORIGINS
         value: https://zumichile.com,https://www.zumichile.com,https://angeldeltaequipo-code.github.io
-      - key: TRUST_PROXY
-        value: 'true'
+      - key: TRUST_PROXY # saltos de proxy en Render (Cloudflare + balanceador). Nunca 'true': permitiría falsear la IP.
+        value: '3'
       - key: ADMIN_TOKEN # Clave del panel de alertas (…/#admin). Render la genera; se ve en Environment.
         generateValue: true
       - key: ALERTA_HORAS_SIN_CONFIRMAR

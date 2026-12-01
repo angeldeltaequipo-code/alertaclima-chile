@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://alertaclima-api.onrender.com http://localhost:3000; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Panel ZUMI</title>
 <link rel="icon" href="/img/zumi-icono.png">
 <style>
@@ -45,8 +47,9 @@ footer{color:var(--pizarra);font-size:13px;margin-top:14px}
 <div id="app"></div>
 <script>
 (function () {
-  var API = (function () { try { return localStorage.getItem('zumi:api') } catch (e) { return null } })() || 'https://alertaclima-api.onrender.com'
-  var clave = ''; try { clave = localStorage.getItem('zumi:admin') || '' } catch (e) {}
+  var API = (function () { try { var a = localStorage.getItem('zumi:api'); return /^(https:\/\/alertaclima-api\.onrender\.com|http:\/\/localhost:3000)$/.test(a || '') ? a : null } catch (e) { return null } })() || 'https://alertaclima-api.onrender.com'
+  try { localStorage.removeItem('zumi:admin') } catch (e) {}
+  var clave = ''; try { clave = sessionStorage.getItem('zumi:admin') || '' } catch (e) {}
   var app = document.getElementById('app')
   var fmt = function (n) { return Number(n || 0).toLocaleString('es-CL') }
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
@@ -115,7 +118,7 @@ footer{color:var(--pizarra);font-size:13px;margin-top:14px}
       '<div class="dos"><section><h2>Dónde la usan</h2>' + lista(d.plataformas || [], function (f) { return { web: 'Navegador', pwa: 'Instalada en el teléfono (web)', android: 'App Android', ios: 'App iPhone' }[f.plataforma] || f.plataforma }, function (f) { return f.n }) + '</section>' +
       '<section><h2>Suscripciones activas</h2>' + lista(d.suscripciones || [], function (f) { return f.plan === 'zumi' ? 'ZUMI+' : 'Familia' }, function (f) { return f.n }) + '</section></div>' +
       '<footer>Todo se cuenta sin datos personales: cada instalación es un número al azar, sin nombre, teléfono ni ubicación exacta.</footer></main>'
-    document.getElementById('salir').onclick = function () { try { localStorage.removeItem('zumi:admin') } catch (e) {} ; clave = ''; entrar() }
+    document.getElementById('salir').onclick = function () { try { sessionStorage.removeItem('zumi:admin') } catch (e) {} ; clave = ''; entrar() }
   }
 
   function cargar() {
@@ -123,9 +126,9 @@ footer{color:var(--pizarra);font-size:13px;margin-top:14px}
     app.innerHTML = '<p style="text-align:center;margin-top:80px;color:var(--pizarra)">Cargando el panel…</p>'
     fetch(API + '/api/metricas/resumen', { headers: { authorization: 'Bearer ' + clave }, cache: 'no-store' })
       .then(function (r) { if (r.status === 401) throw { estado: 401 }; if (!r.ok) throw { estado: r.status }; return r.json() })
-      .then(function (d) { try { localStorage.setItem('zumi:admin', clave) } catch (e) {} ; mostrar(d) })
+      .then(function (d) { try { sessionStorage.setItem('zumi:admin', clave) } catch (e) {} ; mostrar(d) })
       .catch(function (e) {
-        if (e && e.estado === 401) { try { localStorage.removeItem('zumi:admin') } catch (x) {} ; clave = ''; return entrar('Esa clave no es correcta.') }
+        if (e && e.estado === 401) { try { sessionStorage.removeItem('zumi:admin') } catch (x) {} ; clave = ''; return entrar('Esa clave no es correcta.') }
         entrar('No pude conectar con el servidor. Puede estar despertando: intenta de nuevo en 30 segundos.')
       })
   }

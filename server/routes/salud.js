@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { Router } from 'express'
 import { dbDisponible, urlBase } from '../db/pool.js'
 
@@ -26,7 +27,7 @@ saludRouter.get('/', async (req, res) => {
       }
     })(),
     // Cuántos saltos de proxy trae la petición (sin mostrar direcciones): sirve para fijar TRUST_PROXY.
-    red: { saltos: String(req.get('x-forwarded-for') ?? '').split(',').filter((x) => x.trim()).length, cf: Boolean(req.get('cf-connecting-ip')), trueClient: Boolean(req.get('true-client-ip')), trust: req.app.get('trust proxy') },
+    red: { huella: createHash('sha256').update(`${process.env.HASH_SECRET ?? ''}|${req.ip}`).digest('hex').slice(0, 6), saltos: String(req.get('x-forwarded-for') ?? '').split(',').filter((x) => x.trim()).length, cf: Boolean(req.get('cf-connecting-ip')), trueClient: Boolean(req.get('true-client-ip')), trust: req.app.get('trust proxy') },
     hora: new Date().toISOString(),
   })
 })

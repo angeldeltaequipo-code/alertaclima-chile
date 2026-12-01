@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://alertaclima-api.onrender.com http://localhost:3000; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Soporte ZUMI · Bandeja de Angel</title>
 <meta name="theme-color" content="#0f1d2e">
 <link rel="icon" href="/app/icono.svg" type="image/svg+xml">
@@ -68,9 +70,10 @@ form.responder textarea{flex:1;resize:none;border:1px solid var(--linea);border-
 <div id="raiz"></div>
 <script>
 ;(function () {
-  var API = (function () { try { return localStorage.getItem('zumi:api') } catch (e) { return null } })() || 'https://alertaclima-api.onrender.com'
+  var API = (function () { try { var a = localStorage.getItem('zumi:api'); return /^(https:\/\/alertaclima-api\.onrender\.com|http:\/\/localhost:3000)$/.test(a || '') ? a : null } catch (e) { return null } })() || 'https://alertaclima-api.onrender.com'
   var raiz = document.getElementById('raiz')
-  var clave = ''; try { clave = localStorage.getItem('zumi:admin') || '' } catch (e) {}
+  try { localStorage.removeItem('zumi:admin') } catch (e) {}
+  var clave = ''; try { clave = sessionStorage.getItem('zumi:admin') || '' } catch (e) {}
   var convs = [], actual = location.hash.slice(1) || null, ultimo = 0, conocidos = {}, primera = true
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
   var cuando = function (iso) {
@@ -96,7 +99,7 @@ form.responder textarea{flex:1;resize:none;border:1px solid var(--linea);border-
     raiz.querySelector('form').addEventListener('submit', function (e) {
       e.preventDefault()
       clave = raiz.querySelector('#clave').value.trim()
-      api('').then(function (d) { try { localStorage.setItem('zumi:admin', clave) } catch (x) {} ; convs = d.conversaciones; montar() })
+      api('').then(function (d) { try { sessionStorage.setItem('zumi:admin', clave) } catch (x) {} ; convs = d.conversaciones; montar() })
         .catch(function (x) { pantallaEntrar(x.estado === 401 ? 'Esa clave no es correcta.' : 'El servidor no respondió. Si estaba dormido, espera 30 segundos y vuelve a intentar.') })
     })
   }
@@ -145,7 +148,7 @@ form.responder textarea{flex:1;resize:none;border:1px solid var(--linea);border-
       document.title = (sin ? '(' + sin + ') ' : '') + 'Soporte ZUMI · Bandeja de Angel'
       pintarLista()
       if (actual) traer()
-    }).catch(function (e) { if (e.estado === 401) { try { localStorage.removeItem('zumi:admin') } catch (x) {} ; pantallaEntrar('La clave cambió. Vuelve a entrar.') } })
+    }).catch(function (e) { if (e.estado === 401) { try { sessionStorage.removeItem('zumi:admin') } catch (x) {} ; pantallaEntrar('La clave cambió. Vuelve a entrar.') } })
   }
   function abrir(id) {
     actual = id; ultimo = 0

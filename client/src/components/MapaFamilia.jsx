@@ -83,7 +83,15 @@ export default function MapaFamilia({ miembros = [], lugares = [], elegido = nul
         el.classList.toggle('sos', x.estado?.v === 'ayuda' && Date.now() - x.estado.t < 24 * 3600e3)
         el.classList.toggle('elegido', elegido === x.id)
         el.setAttribute('aria-label', `${x.yo ? 'Tú' : x.nombre}${enVivo ? ', en vivo' : ''}`)
-        el.innerHTML = `<b>${(x.yo ? 'Tú' : x.nombre).slice(0, x.yo ? 2 : 1).toUpperCase()}</b>${x.vel ? `<i>${x.vel}</i>` : ''}`
+        // con textContent: lo que manda otro teléfono de la familia nunca se interpreta como HTML
+        const b = document.createElement('b')
+        b.textContent = String(x.yo ? 'Tú' : (x.nombre ?? '?')).slice(0, x.yo ? 2 : 1).toUpperCase()
+        el.replaceChildren(b)
+        if (x.vel) {
+          const i = document.createElement('i')
+          i.textContent = String(x.vel).slice(0, 12)
+          el.append(i)
+        }
         mk.setLngLat([x.lng, x.lat])
       }
       for (const [id, mk] of marcas.current) if (!vivos.has(id)) (mk.remove(), marcas.current.delete(id))
