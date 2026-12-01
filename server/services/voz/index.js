@@ -22,16 +22,16 @@ export const proveedorVoz = () => (process.env.VOZ_ACTIVA === 'false' ? null : g
 export const vozActiva = () => proveedorVoz() !== null
 
 // ---------- Voz con IA de Google (Gemini): humana, expresiva, con el estilo de ZUMI ----------
-// GEMINI_API_KEY (aistudio.google.com), ZUMI_VOZ (voz prediseñada; por defecto Zephyr, la elegida para ZUMI) y GEMINI_TTS_MODELO.
+// GEMINI_API_KEY (aistudio.google.com), ZUMI_VOZ (voz prediseñada; por defecto Puck, la elegida para ZUMI) y GEMINI_TTS_MODELO.
 export const ESTILO_ZUMI =
   process.env.ZUMI_ESTILO_VOZ ??
-  'Personaje animado: un panda rojo joven, súper extrovertido, juguetón y con mucha energía, tierno y cariñoso. Habla en español latino, rápido y sonriendo, con entusiasmo y chispa, como el héroe alegre de una película animada.'
+  'Personaje de dibujos animados: un panda rojo chico (un niño de unos diez años), súper extrovertido, juguetón y con mucha energía, tierno y travieso. Voz de caricatura juvenil, nada de voz de mujer adulta. Habla en español latino, rápido y sonriendo, con entusiasmo y chispa, como el héroe alegre de una película animada.'
 const MODELOS_GEMINI = () => (process.env.GEMINI_TTS_MODELO ? [process.env.GEMINI_TTS_MODELO] : ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview'])
 
 /** Texto + estilo → WAV (16 bits, mono). Usa la API de «interactions» de Gemini. */
 // Voces de Gemini que se pueden probar (para elegir la de ZUMI); la que usa la app es VOZ_ZUMI().
-export const VOZ_ZUMI = () => process.env.ZUMI_VOZ || 'Zephyr'
-export const VOCES_PRUEBA = ['Fenrir', 'Puck', 'Leda', 'Sadachbia', 'Laomedeia', 'Zephyr', 'Aoede']
+export const VOZ_ZUMI = () => process.env.ZUMI_VOZ || 'Puck'
+export const VOCES_PRUEBA = ['Fenrir', 'Puck', 'Leda', 'Sadachbia', 'Laomedeia', 'Zephyr', 'Aoede', 'Achird', 'Zubenelgenubi']
 
 /** Qué modelo generó la última frase (diagnóstico: distintos modelos suenan distinto). */
 export let ultimoModelo = null

@@ -1,3 +1,4 @@
+import { lugarRouter } from './routes/lugar.js'
 import { calleRouter } from './routes/calle.js'
 import { soporteRouter } from './routes/soporte.js'
 import { metricasRouter } from './routes/metricas.js'
@@ -57,6 +58,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
   app.use('/api/familia', familiaRouter())
   app.use('/api/comunidad', comunidadRouter())
   app.use('/api/voz', vozRouter())
+  app.use('/api/lugar', lugarRouter())
   app.use('/api/planes', planesRouter())
   app.use('/api/pagos', pagosRouter())
   app.use('/api/admin/planes', adminPlanesRouter())

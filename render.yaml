@@ -40,8 +40,8 @@ services:
         sync: false
       - key: GEMINI_API_KEY # Clave de Google AI Studio: voz humana de ZUMI (y su conversación si no hay clave de Claude).
         sync: false
-      - key: ZUMI_VOZ # Voz única de ZUMI en Gemini (elegida: Zephyr).
-        value: Zephyr
+      - key: ZUMI_VOZ # Voz única de ZUMI en Gemini (elegida: Puck, de caricatura juvenil; antes Zephyr).
+        value: Puck
       - key: REDDIT_CLIENT_ID # App gratuita de Reddit (tipo script) para leer r/chile desde el servidor. Opcional.
         sync: false
       - key: REDDIT_CLIENT_SECRET
