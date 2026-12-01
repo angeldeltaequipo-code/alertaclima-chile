@@ -251,7 +251,7 @@ export function guiaPestana(vista, c) {
 
 /** Cuando ZUMI preguntó algo y no hubo respuesta: enseña cómo responderle (una vez por sesión). */
 export const ensenarMicrofono = (hayMicrofono) =>
-  hayMicrofono ? 'Si quieres responderme, mantén apretado el micrófono verde y háblame.' : 'Si quieres responderme, toca «Hablar con ZUMI».'
+  hayMicrofono ? 'Si quieres responderme, mantén apretado el botón ZUMI de abajo y háblame, como un audio de WhatsApp.' : 'Si quieres responderme, toca «Hablar con ZUMI».'
 
 /** El saludo del día espera tu respuesta (Bien / Preocupado): un recordatorio y, si no, se despide. */
 export const insistirSaludo = () => 'Tócame «Bien» o «Preocupado» abajo. O dime «ahora no», sin problema.'

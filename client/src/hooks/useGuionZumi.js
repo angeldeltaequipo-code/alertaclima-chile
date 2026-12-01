@@ -114,7 +114,8 @@ export function useGuionZumi({ datos, quien, animo, visible, pausa, conversando,
         for (const u of a.usadas ?? []) mem.current.dichos.add(u)
         if (!s.aperturaEn) {
           s.aperturaEn = Date.now()
-          setDicho(a.frases.join(' '))
+          // en el globo, una frase a la vez (todo junto tapaba a ZUMI); el resto llega mientras habla
+          setDicho(typeof a.frases[0] === 'string' ? a.frases[0] : (a.frases[0]?.texto ?? null))
           setTextoApertura(a.frases.join(' '))
           p.onGesto?.(a.gesto)
         }

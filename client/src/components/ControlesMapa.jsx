@@ -1,5 +1,53 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { LUGARES, leerPasaporte } from '../services/viajes'
+import { callar, hablar } from '../services/narrador'
+
+// Lo que ZUMI explica en voz (🔊) para que se entienda qué hay en cada botón
+const EXPLICA_VIAJE =
+  'Con «Viajar», te llevo volando por el mapa a lugares famosos de Chile, como Rapa Nui o Torres del Paine. Allí te cuento el clima de ese momento y un dato curioso, y te hago una pregunta. Si aciertas, ganas un sello en tu pasaporte.'
+const EXPLICA_QUE_VER =
+  'En «Qué ver» eliges qué aparece sobre el mapa: temblores, volcanes, nubes, zonas seguras para evacuar, cámaras en vivo y ríos cercanos. También puedes cambiar a foto satelital o ver las montañas en 3D.'
+
+function Parlante({ texto, etiqueta, claro = false, chico = false }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        callar()
+        hablar([texto], { prioridad: 'respuesta' }).catch(() => {})
+      }}
+      aria-label={etiqueta}
+      className={`grid ${chico ? 'size-10' : 'size-11'} shrink-0 place-items-center rounded-full active:scale-95 ${claro ? 'bg-black/10 text-black' : 'bg-white/15 text-current'}`}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+      </svg>
+    </button>
+  )
+}
+
+/** Tarjeta grande de arriba del mapa: dice qué hay adentro y lo explica en voz. */
+function Tarjeta({ onClick, titulo, sub, icono, clase, explica, etiquetaExplica, insignia }) {
+  return (
+    <div className={`relative flex min-h-[64px] items-center rounded-2xl shadow-lg ${clase}`}>
+      <button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch py-2 pr-0.5 pl-1.5 text-left active:scale-[0.98]">
+        {icono}
+        <span className="min-w-0">
+          <span className="flex items-center gap-1 text-[15.5px] leading-tight font-black whitespace-nowrap">
+            {titulo}
+            {insignia}
+          </span>
+          <span className="mt-0.5 block truncate text-[12.5px] leading-tight font-semibold opacity-80">{sub}</span>
+        </span>
+      </button>
+      <span className="pr-1">
+        <Parlante texto={explica} etiqueta={etiquetaExplica} claro={clase.includes('boton-viajar')} chico />
+      </span>
+    </div>
+  )
+}
 
 // Íconos de cada capa (trazos de 24×24).
 const ICONOS = {
@@ -72,6 +120,82 @@ function Interruptor({ activo, color }) {
  * - «Capas»: abre una hoja con todas las capas explicadas en una frase, con interruptores.
  * - Al lado, una fila de accesos rápidos que se desliza sola, despacio (se detiene al tocarla).
  */
+/** Antes de despegar: qué es «Viajar», cómo se juega, cuántos sellos llevas y a dónde quieres ir. */
+function HojaViaje({ onCerrar, onEmpezar }) {
+  const sellos = leerPasaporte()
+  const hechos = LUGARES.filter((l) => sellos[l.id]).length
+  const siguiente = LUGARES.find((l) => !sellos[l.id]) ?? LUGARES[0]
+  const PASOS = [
+    ['✈️', 'Volamos juntos', 'El mapa vuela en 3D hasta un lugar famoso de Chile.'],
+    ['🌤️', 'Te cuento el lugar', 'El clima de ese momento allí y un dato curioso.'],
+    ['❓', 'Una pregunta', 'Si aciertas, ganas el sello del lugar en tu pasaporte.'],
+  ]
+  return (
+    <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-black/45" onClick={onCerrar}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="t-hoja-viaje"
+        onClick={(e) => e.stopPropagation()}
+        className="hoja-capas safe-bottom max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] px-4 pt-3 pb-5 shadow-2xl"
+      >
+        <div className="mx-auto mb-2 h-1.5 w-12 rounded-full bg-current/20" aria-hidden="true" />
+        <div className="flex items-center gap-3">
+          <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-12 rounded-full" />
+          <h2 id="t-hoja-viaje" className="flex-1 text-[22px] leading-tight font-bold">
+            Viajar con ZUMI
+          </h2>
+          <Parlante texto={EXPLICA_VIAJE} etiqueta="Escuchar cómo se juega" />
+          <button type="button" onClick={onCerrar} className="grid size-11 place-items-center rounded-full text-[26px]" aria-label="Cerrar">
+            ×
+          </button>
+        </div>
+
+        <ol className="mt-4 space-y-2">
+          {PASOS.map(([e, t, d]) => (
+            <li key={t} className="flex items-start gap-3 rounded-2xl bg-current/[0.06] p-3">
+              <span className="text-[26px] leading-none" aria-hidden="true">
+                {e}
+              </span>
+              <span>
+                <span className="block text-[17px] font-bold">{t}</span>
+                <span className="block text-[15px] leading-snug text-texto-2">{d}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+
+        <p className="mt-4 text-[16px] font-bold">
+          Tu pasaporte: {hechos} de {LUGARES.length} sellos
+        </p>
+        <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-current/10" aria-hidden="true">
+          <div className="h-full rounded-full bg-[#ffc93c]" style={{ width: `${(hechos / LUGARES.length) * 100}%` }} />
+        </div>
+
+        <p className="mt-4 mb-1.5 text-[15px] font-bold text-texto-2">O elige a dónde ir</p>
+        <ul className="grid grid-cols-2 gap-2">
+          {LUGARES.map((l) => (
+            <li key={l.id}>
+              <button type="button" onClick={() => onEmpezar(l.id)} className="flex min-h-14 w-full items-center gap-2 rounded-2xl border border-current/15 px-3 py-2 text-left text-[15px] leading-tight font-semibold active:scale-[0.98]">
+                <span className="flex-1">{l.nombre}</span>
+                {sellos[l.id] && (
+                  <span className="text-[13px] font-black text-[#16a34a]" aria-label="ya tienes este sello">
+                    ✓
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <button type="button" onClick={() => onEmpezar(siguiente.id)} className="boton-viajar mt-4 min-h-14 w-full rounded-2xl text-[18px] font-black">
+          Empezar el viaje: {siguiente.nombre}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function ControlesMapa({
   base,
   onBase,
@@ -97,6 +221,7 @@ export default function ControlesMapa({
   const fila = useRef(null)
   const pausa = useRef(0)
   const [hoja, setHoja] = useState(false)
+  const [hojaViaje, setHojaViaje] = useState(false)
 
   useEffect(() => {
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -149,33 +274,41 @@ export default function ControlesMapa({
           <span className="mono rounded-full bg-black px-2 py-0.5 text-[10px] tracking-[0.1em] text-white">RUTA</span>
         </button>
       )}
-      <div className={`absolute ${onRuta ? 'top-[4.1rem] right-3' : 'top-3 right-[4.25rem]'} left-3 z-[500] flex items-center gap-2`}>
-        {onViajar && (
-          <button
-            type="button"
-            onClick={onViajar}
-            aria-label="Viaja con ZUMI por Chile"
-            className="boton-viajar flex min-h-10 shrink-0 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[14px] font-black shadow-lg active:scale-[0.97]"
-          >
-            <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-8 rounded-full" />
-            Viajar
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setHoja(true)}
-          aria-haspopup="dialog"
-          aria-label={`Capas del mapa${activas ? `, ${activas} activas` : ''}`}
-          className="relative flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-senal px-3 text-[14px] font-bold text-sobre-senal shadow-lg"
-        >
-          <Icono id="capas" color="currentColor" />
-          Qué ver
-          {activas > 0 && (
-            <span className="grid min-w-5 place-items-center rounded-full bg-sobre-senal px-1 text-[12px] leading-5 text-senal tabular-nums" aria-hidden="true">
-              {activas}
-            </span>
+      <div className={`absolute ${onRuta ? 'top-[4.1rem] right-3' : 'top-3 right-[4.25rem]'} left-3 z-[500] flex flex-col gap-1.5`}>
+        {/* Dos tarjetas que dicen qué hay adentro (y lo explican en voz con 🔊) */}
+        <div className={`grid gap-2 ${onViajar ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {onViajar && (
+            <Tarjeta
+              onClick={() => setHojaViaje(true)}
+              titulo="Viajar"
+              sub="Por Chile"
+              clase="boton-viajar"
+              icono={<img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-8 shrink-0 rounded-full" />}
+              explica={EXPLICA_VIAJE}
+              etiquetaExplica="Escuchar qué es Viajar"
+            />
           )}
-        </button>
+          <Tarjeta
+            onClick={() => setHoja(true)}
+            titulo="Qué ver"
+            sub={activas ? `${activas} ${activas === 1 ? 'encendida' : 'encendidas'}` : 'Lluvia, temblores…'}
+            clase="bg-senal text-sobre-senal"
+            icono={
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sobre-senal/15">
+                <Icono id="capas" color="currentColor" />
+              </span>
+            }
+            insignia={
+              activas > 0 && (
+                <span className="grid min-w-5 place-items-center rounded-full bg-sobre-senal px-1 text-[12px] leading-5 text-senal tabular-nums" aria-hidden="true">
+                  {activas}
+                </span>
+              )
+            }
+            explica={EXPLICA_QUE_VER}
+            etiquetaExplica="Escuchar qué es Qué ver"
+          />
+        </div>
         <div
           ref={fila}
           onPointerDown={detener}
@@ -199,6 +332,22 @@ export default function ControlesMapa({
         </p>
       )}
 
+      {hojaViaje &&
+        createPortal(
+          <HojaViaje
+            onCerrar={() => {
+              callar()
+              setHojaViaje(false)
+            }}
+            onEmpezar={(id) => {
+              callar()
+              setHojaViaje(false)
+              onViajar?.(id)
+            }}
+          />,
+          document.querySelector('.con-cosmos') ?? document.body,
+        )}
+
       {hoja &&
         createPortal(
         <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-black/45" onClick={() => setHoja(false)}>
@@ -217,6 +366,13 @@ export default function ControlesMapa({
               <button type="button" onClick={() => setHoja(false)} className="grid size-11 place-items-center rounded-full text-[26px]" aria-label="Cerrar">
                 ×
               </button>
+            </div>
+
+            <div className="mt-1 flex items-start gap-2">
+              <p className="flex-1 text-[15.5px] leading-snug text-texto-2">
+                Elige qué aparece sobre el mapa. Toca cada opción para encenderla o apagarla.
+              </p>
+              <Parlante texto={EXPLICA_QUE_VER} etiqueta="Escuchar la explicación" />
             </div>
 
             <p className="mt-3 mb-1.5 text-[13px] font-black tracking-[0.12em] text-texto-2 uppercase">Tipo de mapa</p>

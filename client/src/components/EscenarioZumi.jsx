@@ -3,7 +3,7 @@
 // de una conversación por voz. El clima de ahora va encima, para leerlo de un vistazo.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ZumiCine from './ZumiCine'
-import ZumiMarioneta from './ZumiMarioneta'
+import Zumi3D from './Zumi3D'
 import ZumiCharm from './ZumiCharm'
 import ZumiLooks from './ZumiLooks'
 import SaludoZumi, { yaSaludo } from './SaludoZumi'
@@ -251,10 +251,12 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   }, [])
   const bajar = () => raiz.current?.closest('#vista-ahora')?.scrollTo({ top: (alto || 600) - 8, behavior: 'smooth' })
 
-  // Cine (ZUMI en video, el protagonista) por defecto; también Charm (dibujado) y Looks. Se recuerda la elección.
+  // Dos opciones, simples: ZUMI (sus videos, el protagonista) o Vestir (probarle ropa). Se recuerda la elección.
+  // «En vivo» (3D) y «Dibujo» quedan en el código pero ocultos.
   const [presencia, setPresencia] = useState(() => {
     try {
-      return localStorage.getItem('ac:presencia-ahora') ?? 'cine'
+      const v = localStorage.getItem('ac:presencia-ahora') ?? 'cine'
+      return v === 'looks' ? 'looks' : 'cine' // solo dos opciones: ZUMI (video) o Vestir
     } catch {
       return 'cine'
     }
@@ -401,7 +403,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   const consejo = consejoDelDia(datos)
   const ahora = datos.ahora
   // El globo dice lo mismo que ZUMI: lo que escuchas es lo que lees
-  const globo = (grabando ? (oido ? `«${oido}»` : 'Te escucho… habla y suelta cuando termines.') : null) ?? reaccion ?? guion.dicho ?? (urgente ? `${NIVELES[urgente.nivel].etiqueta}: ${urgente.amenaza}. Tócame y te explico qué hacer.` : frases[k % frases.length])
+  const globo = (grabando ? (oido ? `«${oido}»` : 'Te escucho… habla y suelta cuando termines.') : null) ?? reaccion ?? (guion.dicho || null) ?? (urgente ? `${NIVELES[urgente.nivel].etiqueta}: ${urgente.amenaza}. Tócame y te explico qué hacer.` : frases[k % frases.length])
 
   return (
     <section
@@ -431,9 +433,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           {/* ZUMI a pantalla completa, cara a cara: la cámara se acerca y los controles van sobre el video */}
           <div ref={respiro} className="zumi-respira absolute inset-0">
             {presencia === 'vivo' ? (
-              // ZUMI en vivo: su marioneta por capas (cuerpo, cabeza, mandíbula, bocas y ojos reales), sin videos:
-              // la boca sigue cada sílaba de su voz, parpadea, mira y mueve la cabeza en tiempo real.
-              <ZumiMarioneta escena={escena} estado={suena && !pelicula ? 'hablando' : 'reposo'} gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} peliculas={false} vivo className="escenario-zumi-lienzo" />
+              // ZUMI en vivo: el personaje en 3D, en tiempo real (sin videos). La boca sigue cada sílaba de su voz,
+              // parpadea, te mira y reacciona cuando lo tocas. Si el teléfono no puede con 3D, vuelve al video.
+              <Zumi3D escena={escena} hablando={suena && !pelicula} gesto={gesto} onFallo={() => cambiarPresencia('cine')} className="escenario-zumi-lienzo" />
             ) : (
               <ZumiCine escena={escena} estado={suena && !pelicula ? 'hablando' : 'reposo'} gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} zoom={1.1} zona={0.66} className="escenario-zumi-lienzo" />
             )}
@@ -490,10 +492,8 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       {/* Cómo ver a ZUMI: Charm (vivo, dibujado en tiempo real) o Cine (videos) */}
       <div role="group" aria-label="Cómo ver a ZUMI" className="vidrio absolute top-3 left-[3.6rem] z-10 flex rounded-full p-1 text-[12.5px] font-semibold">
         {[
-          ['vivo', 'En vivo'],
-          ['cine', 'Video'],
-          ['charm', 'Dibujo'],
-          ['looks', 'Ropa'],
+          ['cine', 'ZUMI'],
+          ['looks', 'Vestir'],
         ].map(([v, t]) => (
           <button key={v} type="button" aria-pressed={presencia === v} onClick={() => cambiarPresencia(v)} className={`min-h-9 rounded-full px-3 ${presencia === v ? 'bg-white text-black' : 'text-white/80'}`}>
             {t}
@@ -531,28 +531,12 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           guion.setDicho(null)
           setK((x) => (x + 1) % frases.length)
         }}
-        className={`globo-escenario absolute top-[3.7rem] left-[28%] z-[2] rounded-3xl rounded-bl-md px-3.5 py-2 text-left text-[15px] leading-snug ${SRZ ? 'right-[4.6rem]' : 'right-3'}`}
+        className="globo-escenario absolute top-[3.6rem] right-3 left-3 z-[2] mx-auto max-w-md rounded-3xl px-3.5 py-2 text-left text-[15px] leading-snug"
         aria-live="polite"
       >
-        <span key={globo} className="globo-texto block">{globo}</span>
+        <span key={globo} className="globo-texto line-clamp-3">{globo}</span>
       </button>}
-      {!charm && presencia !== 'looks' && !conversando && SRZ && (
-        <button
-          type="button"
-          onPointerDown={empezarAudio}
-          onPointerUp={soltarAudio}
-          onPointerLeave={soltarAudio}
-          onPointerCancel={soltarAudio}
-          onContextMenu={(e) => e.preventDefault()}
-          aria-label="Responder a ZUMI con un audio (mantén apretado)"
-          className={`boton-audio absolute top-[3.7rem] right-3 z-[3] grid size-[3.25rem] touch-none place-items-center rounded-full select-none ${grabando ? 'grabando' : ''}`}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="11" rx="3" />
-            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-          </svg>
-        </button>
-      )}
+      {/* Para hablarle: el botón ZUMI de abajo (mantener apretado). Sin micrófono repetido aquí arriba. */}
 
       {/* Telemetría y acciones, sobre el video */}
       <div ref={hudRef} className={`portada-acciones hud-zumi ${charm ? 'relative' : 'absolute inset-x-0 bottom-0'} z-[3] px-4 pb-1 text-white`}>

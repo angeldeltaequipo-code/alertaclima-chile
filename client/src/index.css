@@ -1097,7 +1097,7 @@ body {
 .globo-escenario::after {
   content: '';
   position: absolute;
-  left: 10px;
+  left: calc(50% - 9px); /* el piquito apunta a ZUMI, al centro */
   bottom: -9px;
   width: 18px;
   height: 18px;

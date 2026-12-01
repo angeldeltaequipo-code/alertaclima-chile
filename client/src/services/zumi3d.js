@@ -5,6 +5,7 @@
 // Las medidas (en metros del modelo, mirando de frente hacia +Z) salen de la vista frontal y lateral.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
 export const PUNTOS = {
   ojoIzq: [-0.044, 0.271],
@@ -105,7 +106,7 @@ function pegarALaCara(malla, objeto, x, y, sobre = 0.004) {
  * Carga a ZUMI. Devuelve { raiz, huesos, cara, mixer? } listo para animar con `animarZumi3D`.
  */
 export async function cargarZumi3D(url) {
-  const gltf = await new GLTFLoader().loadAsync(url)
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)
   let original
   gltf.scene.traverse((o) => {
     if (o.isMesh && !original) original = o
@@ -250,6 +251,16 @@ export function aperturaDeVoz(analizador, buf) {
   return Math.min(1, Math.max(0, (rms - 0.015) * 6))
 }
 
+// Cómo se ve cada vocal en la boca de dibujo animado (ancho y alto relativos)
+const FORMAS = {
+  a: { ancho: 1, alto: 1 },
+  e: { ancho: 1.15, alto: 0.6 },
+  i: { ancho: 1.2, alto: 0.38 },
+  o: { ancho: 0.62, alto: 1.05 },
+  m: { ancho: 0.9, alto: 0.3 },
+  reposo: { ancho: 0.8, alto: 0 },
+}
+
 const E = new THREE.Euler()
 const Q = new THREE.Quaternion()
 function girar(z, nombre, x = 0, y = 0, zz = 0) {
@@ -260,7 +271,7 @@ function girar(z, nombre, x = 0, y = 0, zz = 0) {
 
 /**
  * Anima un cuadro. `estado`: { t, boca (0–1), mirar {x,y} (-1..1), gesto, gestoT, parpadeo (0–1) }.
- * Gestos: 'saludo', 'salto', 'risa', 'cosquillas', 'sorpresa', 'si', 'no', 'pulgar'.
+ * Gestos: 'saludo', 'salto', 'risa', 'cosquillas', 'sorpresa', 'si', 'no', 'pulgar', 'curioso', 'pensar', 'calma'.
  */
 export function animarZumi3D(z, e) {
   const t = e.t
@@ -307,6 +318,20 @@ export function animarZumi3D(z, e) {
     cabX += Math.sin(k * 18) * 0.2 * env
   } else if (g === 'no') {
     cabY += Math.sin(k * 18) * 0.35 * env
+  } else if (g === 'curioso') {
+    cabZ += env * 0.28
+    cabX -= env * 0.08
+    orejas = env * 0.35
+    cejas = env * 0.7
+  } else if (g === 'pensar') {
+    cabZ -= env * 0.2
+    cabX -= env * 0.18
+    cabY += env * 0.2
+    levX = -env * 0.25
+  } else if (g === 'calma') {
+    espX += env * 0.05
+    cabX += env * 0.12
+    z.huesos.espalda.scale.y += env * 0.02
   } else if (g === 'pulgar') {
     levX = -env * 0.35
     cabZ += env * 0.12
@@ -324,12 +349,18 @@ export function animarZumi3D(z, e) {
   girar(z, 'cola', 0, Math.sin(t * 1.6) * 0.35 + (g === 'risa' ? Math.sin(k * 30) * 0.3 * env : 0), Math.sin(t * 1.1) * 0.1)
 
   // cara
+  // forma de la boca según la vocal que suena (a, e, i, o, m/reposo) y abertura según la energía
   const ab = Math.max(0, Math.min(1, e.boca ?? 0))
-  z.boca.visible = ab > 0.04
-  z.boca.scale.y = 0.0001 + ab * 0.036
-  z.boca.scale.x = PUNTOS.anchoBoca / 2 * (0.75 + ab * 0.35)
+  const f = FORMAS[e.forma] ?? FORMAS.a
+  const objX = (PUNTOS.anchoBoca / 2) * f.ancho * (0.85 + ab * 0.2)
+  const objY = 0.0001 + ab * 0.036 * f.alto
+  z.formaX = (z.formaX ?? objX) + (objX - (z.formaX ?? objX)) * 0.45
+  z.formaY = (z.formaY ?? objY) + (objY - (z.formaY ?? objY)) * 0.5
+  z.boca.visible = z.formaY > 0.0015
+  z.boca.scale.y = z.formaY
+  z.boca.scale.x = z.formaX
   z.malla.morphTargetInfluences[0] = cejas
-  z.malla.morphTargetInfluences[1] = ab
+  z.malla.morphTargetInfluences[1] = ab * Math.min(1, f.alto + 0.2)
   const p = Math.max(0, Math.min(1, e.parpadeo ?? 0))
   for (const tapa of z.parpados) {
     tapa.visible = p > 0.03

@@ -671,7 +671,7 @@ export default function App() {
               guardar('mapa:3d', v)
               setRelieve3d(v)
             }}
-            onViajar={viaje || rutaMapa ? null : () => setViaje(LUGARES.find((l) => !sellos[l.id]) ?? LUGARES[0])}
+            onViajar={viaje || rutaMapa ? null : (id) => setViaje(lugarPorId(id) ?? LUGARES.find((l) => !sellos[l.id]) ?? LUGARES[0])}
             onRuta={viaje || rutaAbierta ? null : () => (setViaje(null), setRutaAbierta(true))}
             base={baseMapa}
             onBase={setBaseMapa}
