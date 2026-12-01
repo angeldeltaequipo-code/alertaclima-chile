@@ -1,3 +1,4 @@
+import { distanciaKm as distanciaSismo } from './services/riesgos'
 import Cosmos from './components/Cosmos'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { lazySeguro } from './services/cargaSegura'
@@ -89,6 +90,7 @@ const DetalleAlertas = lazySeguro(() => import('./components/DetalleAlertas'))
 const Bienvenida = lazySeguro(() => import('./components/Bienvenida'))
 const SelectorComuna = lazySeguro(() => import('./components/SelectorComuna'))
 const PuertaCuenta = lazySeguro(() => import('./components/PuertaCuenta'))
+const TrasSismo = lazySeguro(() => import('./components/TrasSismo'))
 const PantallaSOS = lazySeguro(() => import('./components/SOS').then((m) => ({ default: m.PantallaSOS })))
 const Cargando = () => <div className="grid h-full min-h-40 place-items-center text-texto-2">Cargando…</div>
 
@@ -274,8 +276,9 @@ export default function App() {
     return () => window.removeEventListener('ac:sos', f)
   }, [comuna])
   // Al tocar el aviso de un sismo fuerte: se abre Riesgos, donde está el sismo y qué hacer
+  const [trasSismo, setTrasSismo] = useState(false)
   useEffect(() => {
-    const ver = () => setVista('riesgos')
+    const ver = () => (setVista('riesgos'), setTrasSismo(true))
     if (new URLSearchParams(location.search).get('ver') === 'sismos') ver()
     window.addEventListener('ac:ver-sismos', ver)
     return () => window.removeEventListener('ac:ver-sismos', ver)
@@ -407,6 +410,17 @@ export default function App() {
   // Punto de búsqueda de ríos: la localidad de la comuna elegida, o la ubicación de la persona
   // (por defecto, la ubicación solo si está dentro o cerca de la comuna que está mirando).
   const puntoComuna = comuna ? clima.datos?.punto ?? { lat: comuna.centro[0], lng: comuna.centro[1] } : null
+  // Con la app abierta: si hubo un sismo fuerte cerca hace poco, ZUMI pregunta «¿Estás bien?» (una vez por sismo)
+  useEffect(() => {
+    if (!puntoComuna) return
+    const radio = (m) => (m >= 7.5 ? 1000 : m >= 7 ? 700 : m >= 6.5 ? 450 : m >= 6 ? 300 : m >= 5.5 ? 200 : 120)
+    const q = (riesgos.datos?.sismos ?? []).find(
+      (x) => x.magnitud >= 5 && Date.now() - new Date(x.hora).getTime() < 30 * 60e3 && distanciaSismo(puntoComuna, x) <= radio(x.magnitud),
+    )
+    if (!q || leer(`sismo:visto:${q.id}`, false)) return
+    guardar(`sismo:visto:${q.id}`, true)
+    setTrasSismo(true)
+  }, [riesgos.datos, puntoComuna?.lat]) // eslint-disable-line react-hooks/exhaustive-deps
   const ubicacionEnComuna =
     ubicacion && comuna?.bbox &&
     ubicacion.lat >= comuna.bbox[0][0] - 0.05 && ubicacion.lat <= comuna.bbox[1][0] + 0.05 &&
@@ -964,6 +978,15 @@ export default function App() {
               },
             }}
             onCerrar={() => setPlanes(null)}
+          />
+        </Suspense>
+      )}
+      {trasSismo && !sos && (
+        <Suspense fallback={null}>
+          <TrasSismo
+            sismo={(riesgos.datos?.sismos ?? []).filter((q) => q.magnitud >= 5).reduce((a, b) => (new Date(b.hora) > new Date(a?.hora ?? 0) ? b : a), null)}
+            onCerrar={() => setTrasSismo(false)}
+            onSOS={() => (setTrasSismo(false), comuna && setSos(true))}
           />
         </Suspense>
       )}
