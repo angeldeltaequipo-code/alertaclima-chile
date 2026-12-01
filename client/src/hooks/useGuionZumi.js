@@ -234,6 +234,7 @@ export function useGuionZumi({ datos, quien, animo, visible, pausa, conversando,
   const respondio = useCallback(() => {
     estado.current.pregunta = null
     estado.current.ensenoMic = true
+    estado.current.abierto = true // ya están conversando: el saludo de apertura sobra
     estado.current.ultimoToque = Date.now()
     programar(ritmo() + 8000)
     // eslint-disable-next-line react-hooks/exhaustive-deps

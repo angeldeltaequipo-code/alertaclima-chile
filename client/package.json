@@ -11,6 +11,7 @@
     "evaluar:zumi": "node scripts/evaluar-zumi.mjs"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^7.0.1",
     "@capacitor-firebase/messaging": "^8.5.2",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.0",

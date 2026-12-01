@@ -1899,3 +1899,8 @@ body {
 .nav-centro.activa { transform: scale(1.06); box-shadow: 0 6px 18px rgb(0 0 0 / 0.4), 0 0 0 3px var(--texto); }
 button:active .nav-centro { transform: scale(0.94); }
 .nav-centro-mic { background: #22c55e; color: #fff; box-shadow: 0 0 0 2px var(--fondo, #000); }
+/* Grabando con el botón ZUMI de abajo (como un audio de WhatsApp) */
+.nav-centro.grabando { transform: scale(1.18); box-shadow: 0 0 0 6px rgb(34 197 94 / 0.45), 0 0 0 14px rgb(34 197 94 / 0.18); animation: nav-grabando 1.1s ease-in-out infinite; }
+@keyframes nav-grabando { 50% { box-shadow: 0 0 0 9px rgb(34 197 94 / 0.35), 0 0 0 20px rgb(34 197 94 / 0.1); } }
+.nav-grabando { background: rgb(12 18 30 / 0.94); color: #fff; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); border: 1px solid rgb(255 255 255 / 0.12); }
+@media (prefers-reduced-motion: reduce) { .nav-centro.grabando { animation: none; } }

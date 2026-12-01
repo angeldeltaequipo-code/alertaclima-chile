@@ -519,6 +519,7 @@ export default function App() {
                       datos={{ ...datosZumi, nombre: cuenta.usuario?.nombre }}
                       hoy={hoy}
                       puedeLlamar={puedeLlamarZumi}
+                      conCuenta={cuenta.estado === 'con-sesion'}
                       onLlamar={() => {
                         setZumi({ modo: 'llamada' })
                         import('./services/metricas').then((m) => m.evento('llamada')).catch(() => {})
@@ -824,11 +825,14 @@ export default function App() {
       <Navegacion
         vista={vista}
         onCambiar={(v) => {
-          // Tocar a ZUMI (al medio) estando ya con él: se abre la llamada y le hablas
-          if (v === 'ahora' && vista === 'ahora' && comuna) {
-            setZumi(puedeLlamarZumi ? { modo: 'llamada' } : true)
-            import('./services/metricas').then((m) => m.evento('llamada')).catch(() => {})
-          } else setVista(v)
+          // Tocar a ZUMI estando con él: te recuerda que lo mantengas apretado para hablarle
+          if (v === 'ahora' && vista === 'ahora') window.dispatchEvent(new CustomEvent('ac:zumi-pista'))
+          else setVista(v)
+        }}
+        onVoz={(texto) => {
+          // Le hablaste manteniendo apretado: ZUMI responde en su portada, con su voz
+          setVista('ahora')
+          setTimeout(() => window.dispatchEvent(new CustomEvent('ac:voz-zumi', { detail: { texto } })), 120)
         }}
       />
 

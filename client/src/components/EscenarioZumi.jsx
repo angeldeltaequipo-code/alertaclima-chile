@@ -10,6 +10,7 @@ import { abrirFuncion } from './Funciones'
 import { alCambiarNarrador, escenasReporte, nombrePreferido, paraVoz, hablar, callar, msDesdeUltimaVoz } from '../services/narrador'
 import { useGuionZumi } from '../hooks/useGuionZumi'
 import { sonar } from '../services/sonidosZumi'
+import { preguntarZumi } from '../services/zumiCerebro'
 import { precargarFrases } from '../services/vozZumi'
 import { PELICULAS, RUTA_CINE, consejoDelDia, marcarVista } from '../services/cine'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
@@ -70,7 +71,7 @@ const CHARLA_ANIMO = {
   sueno: [['Aaah… ya es tarde. Yo vigilo el cielo mientras duermes.', 'saludo'], ['Buenas noches. Si pasa algo, te aviso.', 'saludo']],
 }
 
-export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreguntar, onPelicula, puedeLlamar = true }) {
+export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreguntar, onPelicula, puedeLlamar = true, conCuenta = false }) {
   const escena = escenaDeZumi(datos)
   const animo = animoDeZumi(datos, escena)
   const principal = datos.alertas?.alertas && alertaPrincipal(datos.alertas.alertas)
@@ -286,10 +287,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       setGrabando(false)
       setOido('')
       const t = dicho.current.trim()
-      if (t) {
-        guionRef.current?.respondio()
-        onPreguntar?.(t, true, preguntaRef.current)
-      }
+      if (t) responderVozRef.current(t)
     }
     r.onerror = () => {}
     rec.current = r
@@ -326,6 +324,52 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   })
   const guionRef = useRef(null)
   guionRef.current = guion
+
+  // ---- Le hablas manteniendo apretado (botón ZUMI de abajo o el micrófono verde): ZUMI responde aquí mismo,
+  // con su voz, como si te contestara un audio de WhatsApp. Recuerda lo último que conversaron.
+  const charla = useRef([])
+  const [pensandoVoz, setPensandoVoz] = useState(false)
+  const responderVoz = async (texto) => {
+    const q = String(texto ?? '').trim()
+    if (!q) return
+    guionRef.current?.respondio()
+    setReaccion(`«${q}»`)
+    setGesto(`pensar:${Date.now()}`)
+    setPensandoVoz(true)
+    const historial = [...(preguntaRef.current ? [{ rol: 'zumi', texto: preguntaRef.current }] : []), ...charla.current].slice(-6)
+    let r
+    try {
+      r = await preguntarZumi(q, { ...datos, nombre: quien }, historial, { conCuenta })
+    } catch {
+      r = { texto: 'Uy, no te escuché bien. ¿Me lo repites?' }
+    }
+    setPensandoVoz(false)
+    let dicho = String(r?.texto ?? '').trim() || 'Mmm, no sé eso todavía. ¿Me lo preguntas de otra forma?'
+    // la conversación sigue: si no terminó preguntando, ZUMI pregunta algo corto
+    if (!/\?\s*$/.test(dicho) && !/evacu|tsunami|incendio|terremoto|emergencia|133|132|131/i.test(dicho + q)) dicho += ' ¿Algo más?'
+    charla.current = [...charla.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: dicho }].slice(-6)
+    setPregunta(/\?\s*$/.test(dicho) ? dicho : null)
+    setReaccion(null)
+    const frases = dicho.split(/(?<=[.!?…])\s+(?=[¿¡A-ZÁÉÍÓÚÑ0-9«])/).filter(Boolean)
+    guionRef.current?.decir(frases, { gesto: 'saludo', prioridad: 'respuesta' })
+  }
+  const responderVozRef = useRef(responderVoz)
+  responderVozRef.current = responderVoz
+  useEffect(() => {
+    const voz = (e) => responderVozRef.current(e.detail?.texto)
+    const pista = () => {
+      const f = 'Mantén apretado el botón de abajo y háblame, como un audio de WhatsApp.'
+      setReaccion(f)
+      setGesto(`senalar:${Date.now()}`)
+      if (msDesdeUltimaVoz() > 0) hablar([f], { prioridad: 'respuesta' }).catch(() => {})
+    }
+    window.addEventListener('ac:voz-zumi', voz)
+    window.addEventListener('ac:zumi-pista', pista)
+    return () => {
+      window.removeEventListener('ac:voz-zumi', voz)
+      window.removeEventListener('ac:zumi-pista', pista)
+    }
+  }, [])
 
   const cambiarPresencia = (v) => {
     setPresencia(v)
