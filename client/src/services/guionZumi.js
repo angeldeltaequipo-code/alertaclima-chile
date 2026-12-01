@@ -174,6 +174,17 @@ function lineasVenta(c) {
   ]
   if (!n.familia) l.unshift('¿Tus hijos o nietos ya me tienen? Invítalos en «Mi familia»: si pasa algo, sabrán al tiro que estás bien.')
   if (n.avisos === false) l.unshift('Si me das permiso de avisarte, te aviso de las alertas aunque tengas el teléfono guardado en el bolsillo.')
+  // con el cobro activo: crear la cuenta regala 3 meses de ZUMI Familia
+  if (n.cobro && !n.conCuenta && !n.yaOfrecioHoy && (n.precios?.bienvenidaDias ?? 0) > 0) {
+    const meses = Math.round(n.precios.bienvenidaDias / 30)
+    l.splice(1, 0, `Si creas tu cuenta en Ajustes, te regalo ${meses} meses de ZUMI Familia: conversamos todo lo que quieras y cuido a tu familia completa.`)
+  }
+  // el regalo de bienvenida se acaba: aviso con tiempo y con el precio real (una vez al día como máximo)
+  if (n.cobro && n.regaloDias != null && n.regaloDias <= 10 && !n.yaOfrecioHoy) {
+    const p = n.precios?.planes ?? {}
+    const cuando = n.regaloDias <= 1 ? 'Mañana se termina' : `En ${n.regaloDias} días se termina`
+    if (p.zumi?.mensual) l.unshift(`${cuando} tu regalo de ZUMI Familia. Las alertas, el SOS y tu familia siguen gratis siempre. Si quieres seguir conversando conmigo sin límite, ZUMI+ cuesta ${PLATA(p.zumi.mensual)} al mes.`)
+  }
   // el plan pagado: solo si el cobro está activo, la persona está en gratis, y una vez al día como máximo
   if (n.cobro && n.plan === 'gratis' && !n.yaOfrecioHoy) {
     const p = n.precios?.planes ?? {}

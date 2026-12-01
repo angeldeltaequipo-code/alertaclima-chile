@@ -482,6 +482,8 @@ export default function App() {
     negocio: {
       cobro: plan.cobro,
       plan: plan.plan,
+      regaloDias: plan.regalo?.dias ?? null,
+      conCuenta: Boolean(cuenta.usuario),
       precios: plan.precios,
       avisos: notif.soporte === 'ok' ? Boolean(notif.activas) : null,
       familia: Boolean(leerGrupoFamilia()),

@@ -356,7 +356,7 @@ function TuPlan({ plan, onCerrar }) {
   const [confirmar, setConfirmar] = useState(false)
   const m = plan.mio ?? {}
   const vence = m.venceEn ? new Date(m.venceEn).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }) : null
-  const estado = { prueba: 'En prueba gratis', activa: 'Activo', cancelada: 'Cancelado (sigue vigente hasta el final del periodo)', problema_pago: 'Hay un problema con el pago' }[m.estado] ?? 'Activo'
+  const estado = { bienvenida: 'Regalo de bienvenida: 3 meses gratis', prueba: 'En prueba gratis', activa: 'Activo', cancelada: 'Cancelado (sigue vigente hasta el final del periodo)', problema_pago: 'Hay un problema con el pago' }[m.estado] ?? 'Activo'
   return (
     <>
       <h2 id="t-planes" className="text-[28px] leading-tight font-bold">Tienes el plan {plan.plan === 'zumi' ? 'ZUMI+' : 'Familia'}</h2>
@@ -368,7 +368,7 @@ function TuPlan({ plan, onCerrar }) {
         </div>
         {vence && (
           <div className="flex justify-between gap-3">
-            <dt className="text-texto-2">{m.estado === 'cancelada' ? 'Vigente hasta' : 'Próxima renovación'}</dt>
+            <dt className="text-texto-2">{m.estado === 'cancelada' ? 'Vigente hasta' : m.estado === 'bienvenida' ? 'Gratis hasta' : 'Próxima renovación'}</dt>
             <dd className="text-right font-bold">{vence}</dd>
           </div>
         )}

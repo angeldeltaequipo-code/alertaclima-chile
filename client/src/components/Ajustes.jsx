@@ -225,9 +225,13 @@ export default function Ajustes({ tema, setTema, letra, setLetra, ahorro, notif,
               {plan.pago ? '💛' : '🎁'}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[18px] font-bold">{plan.familia ? 'Plan Familia' : plan.plan === 'zumi' ? 'Plan ZUMI+' : 'Plan gratis'}</span>
+              <span className="block text-[18px] font-bold">{plan.regalo ? 'Plan Familia de regalo' : plan.familia ? 'Plan Familia' : plan.plan === 'zumi' ? 'Plan ZUMI+' : 'Plan gratis'}</span>
               <span className="block text-[15px] text-texto-2">
-                {plan.pago ? 'Ver detalles, renovación o cancelar' : 'Conversa con ZUMI cuando quieras desde $3.990 al mes'}
+                {plan.regalo
+                  ? `Gratis hasta el ${plan.regalo.venceEn.toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })} (quedan ${plan.regalo.dias} días). Después, desde $3.990 al mes.`
+                  : plan.pago
+                    ? 'Ver detalles, renovación o cancelar'
+                    : 'Conversa con ZUMI cuando quieras desde $3.990 al mes'}
               </span>
             </span>
             <span aria-hidden="true" className="text-[22px]">›</span>

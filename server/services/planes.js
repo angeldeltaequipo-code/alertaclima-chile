@@ -8,7 +8,9 @@
 // Cobro:
 // - Web: suscripción de Flow.cl (pesos chilenos, tarjetas, cobro automático). FLOW_API_KEY y FLOW_SECRET_KEY.
 // - App de iPhone / Android: compras dentro de la app, unificadas por RevenueCat (webhook).
-// - Cortesía: el equipo regala el plan (pruebas, prensa, municipios).
+// - Cortesía: el equipo regala el plan (pruebas, prensa).
+// - Bienvenida (apagada por defecto): con BIENVENIDA_DIAS > 0, cada persona tiene ZUMI Familia gratis esos
+//   días desde que crea su cuenta (para una promoción). Después pasa a Gratis, salvo que elija un plan.
 //
 // Todo queda apagado mientras COBRO_ACTIVO no sea "true": nadie ve límites ni precios.
 import { createHmac, timingSafeEqual } from 'node:crypto'
@@ -27,7 +29,7 @@ export const precios = () => {
   const zumi = { mensual: entero(process.env.PRECIO_ZUMI_MENSUAL_CLP, 3990), anual: entero(process.env.PRECIO_ZUMI_ANUAL_CLP, 34990) }
   const familia = { mensual: entero(process.env.PRECIO_MENSUAL_CLP, 5990), anual: entero(process.env.PRECIO_ANUAL_CLP, 49990) }
   // mensual/anual sueltos = plan Familia (compatibilidad con versiones anteriores de la app)
-  return { ...familia, planes: { zumi, familia }, pruebaDias: entero(process.env.PRUEBA_DIAS, 7), moneda: 'CLP' }
+  return { ...familia, planes: { zumi, familia }, pruebaDias: entero(process.env.PRUEBA_DIAS, 7), bienvenidaDias: bienvenidaDias(), moneda: 'CLP' }
 }
 /** Plan de un producto o identificador («zumi_plus_mensual», «alertaclima_familia_anual»…). */
 export const planDeProducto = (id) => (/zumi/i.test(String(id ?? '')) ? 'zumi' : 'familia')
@@ -35,6 +37,8 @@ export const planDeProducto = (id) => (/zumi/i.test(String(id ?? '')) ? 'zumi' :
 export const limitesDe = (plan) => (cobroActivo() ? LIMITES[plan] ?? LIMITES.gratis : LIMITES.familia)
 
 const VIGENTES = ['prueba', 'activa', 'cancelada', 'problema_pago']
+/** Días de ZUMI Familia de regalo desde que se crea la cuenta (0 = sin regalo). */
+export const bienvenidaDias = () => entero(process.env.BIENVENIDA_DIAS, 0)
 
 /** Plan vigente de una persona: { plan, estado, origen, periodo, venceEn } (gratis si no hay). */
 export async function planDe(db, usuarioId) {
@@ -46,8 +50,16 @@ export async function planDe(db, usuarioId) {
     [usuarioId, VIGENTES],
   )
   const s = rows[0]
-  if (!s) return { plan: 'gratis', estado: null }
-  return { plan: s.plan, estado: s.estado, origen: s.origen, periodo: s.periodo, venceEn: s.vence_en, id: String(s.id) }
+  if (s) return { plan: s.plan, estado: s.estado, origen: s.origen, periodo: s.periodo, venceEn: s.vence_en, id: String(s.id) }
+  // sin suscripción: los primeros meses desde que creó su cuenta, ZUMI Familia de regalo
+  const dias = bienvenidaDias()
+  if (dias > 0) {
+    const { rows: u } = await db.query('SELECT creado_en FROM usuarios WHERE id = $1', [usuarioId])
+    const desde = u[0]?.creado_en ? new Date(u[0].creado_en) : null
+    const vence = desde ? new Date(desde.getTime() + dias * 864e5) : null
+    if (vence && vence > new Date()) return { plan: 'familia', estado: 'bienvenida', origen: 'bienvenida', periodo: null, venceEn: vence }
+  }
+  return { plan: 'gratis', estado: null }
 }
 
 /** Crea o actualiza una suscripción por (origen, externo_id) y anota el evento si cambió de estado. */
