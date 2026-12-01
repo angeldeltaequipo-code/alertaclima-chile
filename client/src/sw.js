@@ -12,7 +12,12 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 // ---- Sin conexión ----
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
+// Las páginas sueltas (ZUMI 3D, privacidad, términos) se abren tal cual; todo lo demás es la app.
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('index.html'), {
+    denylist: [/\/zumi3d\.html/, /\/privacidad\.html/, /\/terminos\.html/],
+  }),
+)
 
 // Límites comunales: cambian casi nunca.
 registerRoute(
