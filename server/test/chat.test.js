@@ -138,3 +138,15 @@ test('reportes exigen cuenta cuando el inicio de sesión está activo; borrar la
   assert.equal(rows[0].n, 0)
   assert.equal((await pedir('/cuenta/yo', { sesion: s })).status, 401)
 })
+
+test('fotos del chat: solo JPEG/WebP reales, sin EXIF y de hasta 600 KB', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { prepararFotoChat } = await import('../services/chat.js')
+  const jpg = readFileSync(new URL('./fixtures/con-exif.jpg', import.meta.url))
+  const { foto, tipo } = prepararFotoChat(jpg)
+  assert.equal(tipo, 'image/jpeg')
+  assert.ok(!foto.includes(Buffer.from('Exif')), 'quita el EXIF (ubicación de la casa)')
+  assert.equal(prepararFotoChat(readFileSync(new URL('./fixtures/con-exif.webp', import.meta.url))).tipo, 'image/webp')
+  assert.throws(() => prepararFotoChat(Buffer.from('<html>hola</html>')), /JPEG o WebP/)
+  assert.throws(() => prepararFotoChat(Buffer.alloc(601 * 1024, 1)), /600 KB/)
+})

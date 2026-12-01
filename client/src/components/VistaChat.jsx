@@ -2,7 +2,7 @@ import EstoyBien from './EstoyBien'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import BotonGoogle from './BotonGoogle'
 import { useChat } from '../hooks/useChat'
-import { LARGO_MAXIMO } from '../services/chat'
+import { LARGO_MAXIMO, achicarFoto, urlFoto } from '../services/chat'
 import { hhmm } from '../services/formato'
 import { guardar, leer } from '../services/almacen'
 
@@ -50,8 +50,9 @@ function Reglas({ onCerrar }) {
       <p className="font-bold">Antes de escribir</p>
       <ul className="mt-1 space-y-0.5 text-texto-2">
         <li>• Cuenta lo que ves tú, con lugar y hora. Nada de rumores ni cadenas.</li>
-        <li>• Respeto siempre. Los mensajes con 3 denuncias se ocultan.</li>
-        <li>• Solo texto: sin enlaces ni fotos. Las groserías se tapan solas.</li>
+        <li>• Respeto siempre. Los mensajes con 3 denuncias se ocultan, y las fotos con 2.</li>
+        <li>• Sin enlaces. Puedes mandar fotos de lo que pasa (un árbol caído, una calle inundada): nada de personas sin permiso ni contenido ofensivo. Las fotos se borran solas a los 7 días.</li>
+        <li>• Las groserías se tapan solas.</li>
         <li>• No publiques teléfonos, RUT ni direcciones exactas: se ocultan para protegerte. Para avisar a tu familia usa el botón SOS.</li>
         <li>
           • Emergencias: <strong className="text-texto">133</strong> Carabineros · <strong className="text-texto">132</strong> Bomberos ·{' '}
@@ -75,6 +76,37 @@ function colorNombre(id) {
 }
 
 const escaparRegex = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Foto de un mensaje: se carga con la sesión y se abre en grande al tocarla. */
+function FotoMensaje({ id }) {
+  const [url, setUrl] = useState(null)
+  const [falla, setFalla] = useState(false)
+  const [grande, setGrande] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    urlFoto(id).then((u) => vivo && setUrl(u), () => vivo && setFalla(true))
+    return () => {
+      vivo = false
+    }
+  }, [id])
+  if (falla) return <span className="mt-1 block text-[13px] text-texto-2 italic">Foto no disponible</span>
+  if (!url) return <span className="mt-1 block h-40 w-56 max-w-full animate-pulse rounded-2xl bg-superficie-2" aria-label="Cargando foto" />
+  return (
+    <>
+      <button type="button" onClick={() => setGrande(true)} className="mt-1 block" aria-label="Ver la foto en grande">
+        <img src={url} alt="Foto enviada al chat" className="max-h-64 max-w-full rounded-2xl object-cover" />
+      </button>
+      {grande && (
+        <div role="dialog" aria-label="Foto" className="fixed inset-0 z-50 grid place-items-center bg-black/90 p-3" onClick={() => setGrande(false)}>
+          <img src={url} alt="Foto enviada al chat" className="max-h-full max-w-full rounded-xl object-contain" />
+          <button type="button" className="absolute top-4 right-4 grid size-12 place-items-center rounded-full bg-white/15 text-[22px] text-white" aria-label="Cerrar la foto">
+            ×
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
 
 function Mensaje({ m, propio, miNombre, onDenunciar, onBorrar }) {
   const [menu, setMenu] = useState(false)
@@ -104,6 +136,8 @@ function Mensaje({ m, propio, miNombre, onDenunciar, onBorrar }) {
           {propio && <span className="ml-1 rounded bg-superficie-2 px-1 text-[10px] font-bold text-texto-2 uppercase align-middle">tú</span>}
           <span className="text-texto-2">: </span>
           <span>{m.texto}</span>
+          {m.foto === true && <FotoMensaje id={m.id} />}
+          {m.foto === 'vencida' && <span className="mt-1 block text-[13px] text-texto-2 italic">📷 Foto vencida (se borran a los 7 días)</span>}
         </p>
         <button
           type="button"
@@ -145,6 +179,8 @@ function Mensaje({ m, propio, miNombre, onDenunciar, onBorrar }) {
 export default function VistaChat({ cuenta, comuna, enLinea, visible }) {
   const chat = useChat({ cut: comuna?.cut, token: cuenta.token, activo: visible && cuenta.estado === 'con-sesion', enLinea })
   const [texto, setTexto] = useState('')
+  const [foto, setFoto] = useState(null) // { blob, url } lista para enviar
+  const elegirArchivo = useRef(null)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState(null)
   const [reglas, setReglas] = useState(() => !leer('chat:reglas-vistas', false))
@@ -207,6 +243,7 @@ export default function VistaChat({ cuenta, comuna, enLinea, visible }) {
   const enviar = async (e) => {
     e.preventDefault()
     const t = texto.trim()
+    if (foto) return enviarConFoto(t)
     if (!t || enviando) return
     setEnviando(true)
     setError(null)
@@ -223,6 +260,42 @@ export default function VistaChat({ cuenta, comuna, enLinea, visible }) {
     } finally {
       setEnviando(false)
     }
+  }
+
+  // ---- Fotos: se elige (cámara o galería), se achica en el teléfono y se ve antes de enviar ----
+  const enviarConFoto = async (t) => {
+    if (enviando) return
+    setEnviando(true)
+    setError(null)
+    alFondo.current = true
+    setAviso(null)
+    try {
+      const r = await chat.enviarFoto(foto.blob, t)
+      quitarFoto()
+      setTexto('')
+      setEspera(r.lento || 4)
+      if (r.aviso.datosOcultos) setAviso('Ocultamos un teléfono, RUT o correo para protegerte.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setEnviando(false)
+    }
+  }
+  const elegirFoto = async (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setError(null)
+    try {
+      const blob = await achicarFoto(f)
+      setFoto({ blob, url: URL.createObjectURL(blob) })
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+  const quitarFoto = () => {
+    if (foto?.url) URL.revokeObjectURL(foto.url)
+    setFoto(null)
   }
 
   const yo = cuenta.usuario?.id
@@ -320,7 +393,29 @@ export default function VistaChat({ cuenta, comuna, enLinea, visible }) {
             {error}
           </p>
         )}
+        {foto && (
+          <div className="mb-2 flex items-center gap-3 px-1">
+            <img src={foto.url} alt="Foto lista para enviar" className="size-16 rounded-xl object-cover" />
+            <p className="min-w-0 flex-1 text-[14px] text-texto-2">Foto lista. Escribe un pie si quieres y envíala.</p>
+            <button type="button" onClick={quitarFoto} className="min-h-10 rounded-full bg-superficie-2 px-3 text-[14px] font-bold">
+              Quitar
+            </button>
+          </div>
+        )}
         <div className="flex items-end gap-2">
+          <input ref={elegirArchivo} type="file" accept="image/*" className="hidden" onChange={elegirFoto} />
+          <button
+            type="button"
+            onClick={() => elegirArchivo.current?.click()}
+            disabled={!enLinea || enviando}
+            aria-label="Enviar una foto"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-superficie-2 text-texto disabled:opacity-50"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+          </button>
           <label htmlFor="chat-texto" className="sr-only">
             Mensaje para los vecinos de {comuna.nombre}
           </label>
@@ -337,13 +432,13 @@ export default function VistaChat({ cuenta, comuna, enLinea, visible }) {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) enviar(e)
             }}
-            placeholder={enLinea ? '¿Qué está pasando en tu sector?' : 'Sin conexión'}
+            placeholder={!enLinea ? 'Sin conexión' : foto ? 'Pie de foto (opcional)' : '¿Qué está pasando en tu sector?'}
             disabled={!enLinea}
             className="max-h-[120px] min-h-12 flex-1 resize-none rounded-3xl border-2 border-borde bg-superficie px-4 py-2.5 text-[16px] text-texto placeholder:text-texto-2"
           />
           <button
             type="submit"
-            disabled={!texto.trim() || enviando || !enLinea || espera > 0}
+            disabled={(!texto.trim() && !foto) || enviando || !enLinea || espera > 0}
             aria-label={espera ? `Podrás enviar en ${espera} segundos` : 'Enviar mensaje'}
             className="grid size-12 shrink-0 place-items-center rounded-full bg-senal text-[17px] font-bold text-sobre-senal tabular-nums disabled:opacity-50"
           >

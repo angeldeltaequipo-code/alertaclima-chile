@@ -59,6 +59,13 @@ export function useChat({ cut, token, activo, enLinea }) {
     return { mensaje: m, aviso, lento: l }
   }
 
+  const enviarFoto = async (blob, texto) => {
+    const { mensaje: m, aviso, lento: l } = await C.enviarFoto(cut, blob, texto)
+    setLento(l)
+    setMensajes((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))
+    return { mensaje: m, aviso, lento: l }
+  }
+
   const denunciar = async (id) => {
     const r = await C.denunciarMensaje(id)
     if (r.oculto) setMensajes((prev) => prev.filter((x) => x.id !== id))
@@ -70,5 +77,5 @@ export function useChat({ cut, token, activo, enLinea }) {
     setMensajes((prev) => prev.filter((x) => x.id !== id))
   }
 
-  return { mensajes, estado, error, hayMas, presentes, lento, cargarAnteriores, enviar, denunciar, borrar }
+  return { mensajes, estado, error, hayMas, presentes, lento, cargarAnteriores, enviar, enviarFoto, denunciar, borrar }
 }

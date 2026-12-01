@@ -2,7 +2,9 @@
 //
 // Reglas pensadas para una emergencia:
 // - Solo personas con cuenta (Google). Se muestra nombre e inicial.
-// - Sin enlaces ni fotos: evita estafas, cadenas falsas e imágenes sin moderar.
+// - Sin enlaces: evita estafas y cadenas falsas.
+// - Fotos: solo JPEG o WebP de hasta 600 KB, sin metadatos (EXIF puede traer la ubicación de la casa),
+//   máximo 6 por hora por persona, se ocultan con 2 denuncias (no 3) y se borran solas a los 7 días.
 // - Groserías tapadas y datos personales (teléfono, RUT, correo) ocultos: ver filtroChat.js.
 // - Máximo 1 mensaje cada 4 segundos y 15 cada 5 minutos por persona; sin repetir el mismo texto.
 // - Modo lento automático: si una comuna se llena de mensajes (emergencia), el intervalo sube a 10 s.
@@ -10,6 +12,9 @@
 //   ocultar mensajes y bloquear cuentas.
 import { ErrorValidacion } from './reportes.js'
 import { filtrarMensaje } from './filtroChat.js'
+import { limpiarJpeg, limpiarWebp, tipoImagen } from './fotos.js'
+
+export const REGLAS_FOTOS_CHAT = { maxBytes: 600 * 1024, porHora: 6, denunciasParaOcultar: 2, dias: 7 }
 
 export const REGLAS_CHAT = { largo: 500, cada: 4000, cadaLento: 10000, lentoDesde: 25, ventana: 5 * 60 * 1000, porVentana: 15, denunciasParaOcultar: 3, pagina: 50 }
 
@@ -55,7 +60,8 @@ function revisarRitmo(usuarioId, cut, texto, ahora = Date.now()) {
   for (const m of [envios, ultimos, porComuna]) if (m.size > 20000) m.delete(m.keys().next().value)
 }
 
-const SELECT = `SELECT m.id, m.comuna_cut, m.texto, m.creado_en, m.oculto, u.id AS usuario_id, u.nombre, u.foto_url
+const SELECT = `SELECT m.id, m.comuna_cut, m.texto, m.creado_en, m.oculto, u.id AS usuario_id, u.nombre, u.foto_url,
+  (m.foto IS NOT NULL AND m.creado_en > now() - INTERVAL '7 days') AS con_foto, m.foto_tipo IS NOT NULL AS tuvo_foto
   FROM chat_mensajes m JOIN usuarios u ON u.id = m.usuario_id`
 
 export const aPublico = (m) => ({
@@ -64,7 +70,27 @@ export const aPublico = (m) => ({
   texto: m.texto,
   hora: m.creado_en,
   autor: { id: String(m.usuario_id), nombre: m.nombre, foto: m.foto_url },
+  // foto: true si se puede ver; «vencida» si ya pasaron los 7 días
+  ...(m.con_foto ? { foto: true } : m.tuvo_foto ? { foto: 'vencida' } : {}),
 })
+
+/** Valida una foto del chat: tipo real por sus bytes, tamaño y sin metadatos. Devuelve { foto, tipo }. */
+export function prepararFotoChat(buf) {
+  if (!Buffer.isBuffer(buf) || !buf.length) throw new ErrorValidacion('Falta la foto')
+  if (buf.length > REGLAS_FOTOS_CHAT.maxBytes) throw new ErrorValidacion('La foto es muy pesada (máximo 600 KB)', 413)
+  const tipo = tipoImagen(buf)
+  if (!tipo) throw new ErrorValidacion('Solo se aceptan fotos JPEG o WebP')
+  return { foto: tipo === 'image/jpeg' ? limpiarJpeg(buf) : limpiarWebp(buf), tipo }
+}
+
+const fotosEnviadas = new Map() // usuario -> [horas]
+function revisarRitmoFotos(usuarioId, ahora = Date.now()) {
+  const l = (fotosEnviadas.get(usuarioId) ?? []).filter((t) => ahora - t < 3600e3)
+  if (l.length >= REGLAS_FOTOS_CHAT.porHora) throw new ErrorValidacion('Enviaste muchas fotos. Espera un rato para mandar otra.', 429)
+  l.push(ahora)
+  fotosEnviadas.set(usuarioId, l)
+  if (fotosEnviadas.size > 20000) fotosEnviadas.delete(fotosEnviadas.keys().next().value)
+}
 
 const cutValido = (cut) => {
   if (typeof cut !== 'string' || !/^\d{5}$/.test(cut)) throw new ErrorValidacion('Comuna inválida')
@@ -88,18 +114,25 @@ export async function listarMensajes(db, cut, antes) {
   return rows.reverse().map(aPublico)
 }
 
-export async function publicarMensaje(db, cut, usuario, texto) {
+export async function publicarMensaje(db, cut, usuario, texto, foto = null) {
   cutValido(cut)
-  const filtro = filtrarMensaje(limpiarTexto(texto))
+  // con foto el texto es opcional (un pie de foto)
+  const conTexto = !foto || (typeof texto === 'string' && texto.trim())
+  const filtro = conTexto ? filtrarMensaje(limpiarTexto(texto)) : { texto: '', datosOcultos: false, censurado: false }
   const limpio = filtro.texto
-  revisarRitmo(String(usuario.id), cut, limpio)
+  const f = foto ? prepararFotoChat(foto) : null
+  revisarRitmo(String(usuario.id), cut, limpio || `foto:${Date.now()}`)
+  if (f) revisarRitmoFotos(String(usuario.id))
   const { rows: c } = await db.query('SELECT 1 FROM comunas WHERE cut = $1', [cut])
   if (!c.length) throw new ErrorValidacion('Comuna inválida')
   const { rows } = await db.query(
-    `WITH n AS (INSERT INTO chat_mensajes (comuna_cut, usuario_id, texto) VALUES ($1, $2, $3) RETURNING *)
-     SELECT n.id, n.comuna_cut, n.texto, n.creado_en, n.oculto, u.id AS usuario_id, u.nombre, u.foto_url FROM n JOIN usuarios u ON u.id = n.usuario_id`,
-    [cut, usuario.id, limpio],
+    `WITH n AS (INSERT INTO chat_mensajes (comuna_cut, usuario_id, texto, foto, foto_tipo) VALUES ($1, $2, $3, $4, $5) RETURNING *)
+     SELECT n.id, n.comuna_cut, n.texto, n.creado_en, n.oculto, u.id AS usuario_id, u.nombre, u.foto_url,
+       n.foto IS NOT NULL AS con_foto, n.foto_tipo IS NOT NULL AS tuvo_foto FROM n JOIN usuarios u ON u.id = n.usuario_id`,
+    [cut, usuario.id, limpio, f?.foto ?? null, f?.tipo ?? null],
   )
+  // de vez en cuando se borran las fotos vencidas (el mensaje queda)
+  if (f && Math.random() < 0.1) db.query(`UPDATE chat_mensajes SET foto = NULL WHERE foto IS NOT NULL AND creado_en < now() - INTERVAL '7 days'`).catch(() => {})
   return { mensaje: aPublico(rows[0]), datosOcultos: filtro.datosOcultos, censurado: filtro.censurado, lento: modoLento(cut) }
 }
 
@@ -109,7 +142,7 @@ export async function denunciarMensaje(pool, id, usuario) {
   const cliente = await pool.connect()
   try {
     await cliente.query('BEGIN')
-    const { rows } = await cliente.query('SELECT id, comuna_cut, usuario_id, oculto FROM chat_mensajes WHERE id = $1 FOR UPDATE', [id])
+    const { rows } = await cliente.query('SELECT id, comuna_cut, usuario_id, oculto, foto_tipo IS NOT NULL AS con_foto FROM chat_mensajes WHERE id = $1 FOR UPDATE', [id])
     const m = rows[0]
     if (!m) throw new ErrorValidacion('El mensaje ya no existe', 404)
     if (String(m.usuario_id) === String(usuario.id)) throw new ErrorValidacion('No puedes denunciar tu propio mensaje')
@@ -121,7 +154,7 @@ export async function denunciarMensaje(pool, id, usuario) {
            oculto = oculto OR denuncias + 1 >= $2,
            oculto_por = CASE WHEN NOT oculto AND denuncias + 1 >= $2 THEN 'denuncias' ELSE oculto_por END
          WHERE id = $1 RETURNING oculto`,
-        [id, REGLAS_CHAT.denunciasParaOcultar],
+        [id, m.con_foto ? REGLAS_FOTOS_CHAT.denunciasParaOcultar : REGLAS_CHAT.denunciasParaOcultar],
       )
       oculto = r2[0].oculto
     }
@@ -173,4 +206,22 @@ export async function bloquearUsuario(db, id, bloquear, motivo) {
     bloquear ? String(motivo ?? '').slice(0, 200) || null : null,
   ])
   if (!rowCount) throw new ErrorValidacion('El usuario no existe', 404)
+}
+
+/** La foto de un mensaje visible (y de menos de 7 días). null si no se puede ver. */
+export async function leerFotoChat(db, id) {
+  if (!/^\d+$/.test(String(id))) throw new ErrorValidacion('Mensaje inválido')
+  const { rows } = await db.query(
+    `SELECT m.foto, m.foto_tipo FROM chat_mensajes m JOIN usuarios u ON u.id = m.usuario_id
+     WHERE m.id = $1 AND NOT m.oculto AND NOT u.bloqueado AND m.foto IS NOT NULL AND m.creado_en > now() - INTERVAL '7 days'`,
+    [id],
+  )
+  return rows[0] ? { foto: rows[0].foto, tipo: rows[0].foto_tipo } : null
+}
+
+/** Administración: la foto de un mensaje aunque esté oculto (para revisar denuncias). */
+export async function leerFotoChatAdmin(db, id) {
+  if (!/^\d+$/.test(String(id))) throw new ErrorValidacion('Mensaje inválido')
+  const { rows } = await db.query('SELECT foto, foto_tipo FROM chat_mensajes WHERE id = $1 AND foto IS NOT NULL', [id])
+  return rows[0] ? { foto: rows[0].foto, tipo: rows[0].foto_tipo } : null
 }

@@ -44,6 +44,12 @@ export const bitacora = (clave) => pedir('/bitacora', clave)
 
 // ---- Moderación del chat ----
 export const chatDenunciados = (clave) => pedir('/chat/denunciados', clave)
+/** Foto de un mensaje denunciado (aunque esté oculto), como URL local. */
+export async function fotoChatAdmin(clave, id) {
+  const r = await fetch(`${API_URL}/api/admin/chat/mensajes/${id}/foto`, { headers: { authorization: `Bearer ${clave}` } })
+  if (!r.ok) throw new ErrorApi('Sin foto', r.status)
+  return URL.createObjectURL(await r.blob())
+}
 export const moderarMensaje = (clave, id, ocultar) => pedir(`/chat/mensajes/${id}`, clave, { method: 'POST', body: JSON.stringify({ ocultar }) })
 export const bloquearUsuario = (clave, id, bloquear, motivo) =>
   pedir(`/usuarios/${id}/bloqueo`, clave, { method: 'POST', body: JSON.stringify({ bloquear, motivo }) })

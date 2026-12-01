@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { bloquearUsuario, mensajesDenunciados, moderarMensaje } from '../services/chat.js'
+import { bloquearUsuario, leerFotoChatAdmin, mensajesDenunciados, moderarMensaje } from '../services/chat.js'
 import { pool } from '../db/pool.js'
 import { exigirAdmin } from '../services/autorizacion.js'
 import {
@@ -48,6 +48,15 @@ export function adminRouter({ avisarComunas = () => {}, emitir = () => {}, envia
   r.get('/chat/denunciados', async (req, res, next) => {
     try {
       res.json({ mensajes: await mensajesDenunciados(pool) })
+    } catch (e) {
+      next(e)
+    }
+  })
+  r.get('/chat/mensajes/:id/foto', async (req, res, next) => {
+    try {
+      const f = await leerFotoChatAdmin(pool, req.params.id)
+      if (!f) return res.status(404).json({ error: 'Sin foto' })
+      res.set({ 'Content-Type': f.tipo, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).send(f.foto)
     } catch (e) {
       next(e)
     }
