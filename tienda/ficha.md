@@ -27,7 +27,7 @@ Todo lo que pide Google Play Console, listo para copiar. Entre paréntesis va el
 
 ### Descripción completa (4000)
 
-ZUMI es un panda rojo que te avisa antes de que llueva, tiemble o se queme el cerro. Te cuenta el clima de tu comuna en palabras simples y te avisa cuando hay una alerta oficial donde vives tú o tu familia.
+ZUMI es un panda rojo que te cuida cuando llueve, tiembla o se quema el cerro. Y si pasa lo peor, su SOS te ayuda a pedir auxilio y a que tu familia sepa dónde estás. Te cuenta el clima de tu comuna en palabras simples y te avisa cuando hay una alerta oficial donde vives tú o tu familia.
 
 ALERTAS QUE SE ENTIENDEN
 Cuando SENAPRED publica una alerta en tu comuna, ZUMI te avisa al instante, aunque la app esté cerrada, y te explica qué hacer. También sismos, boletines de tsunami del SHOA y el nivel de los volcanes vigilados. Siempre con la fuente oficial.
@@ -131,7 +131,7 @@ Play Console → Configuración → Integridad de la app → Firma de apps → c
 
 **Subtítulo (30):** Alertas, familia y clima
 
-**Texto promocional (170):** ZUMI te avisa antes de que llueva, tiemble o se queme el cerro, y te explica el clima de tu comuna en palabras simples. Con tu familia en un mapa.
+**Texto promocional (170):** ZUMI te cuida cuando tiembla, llueve o hay incendio: alertas oficiales en simple, SOS con alarma de auxilio y tu familia en un mapa.
 
 **Palabras clave (100):** alerta,sismo,temblor,tsunami,lluvia,senapred,familia,gps,ruta,radar,volcan,incendio,chile
 

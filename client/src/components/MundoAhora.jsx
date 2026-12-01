@@ -1,11 +1,14 @@
-// «Tu mundo ahora»: lo que más importa, en tres señales tocables bajo ZUMI.
-//  1. Alertas oficiales en tu comuna  2. Lluvia en los próximos minutos  3. Tu familia
+// «Tu mundo ahora»: lo que más importa, en señales tocables bajo ZUMI.
+//  1. Alertas oficiales en tu comuna  2. Temblores cerca  3. Lluvia en los próximos minutos  4. Tu familia
+//  5. Emergencia: SOS y alarma de auxilio, a un toque
 import { useEffect, useState } from 'react'
 import { NIVELES, alertaPrincipal, nombreSimple } from '../services/alertas'
 import { lluviaPronto } from '../services/inteligencia'
 import { leerGrupo, ultimaFamilia } from '../services/familiaGPS'
 import { lugarDe } from '../services/familiaVida'
 import { abrirFuncion } from './Funciones'
+import { colorMagnitud, descripcionMagnitud, distanciaKm } from '../services/riesgos'
+import { hace } from '../services/reportes'
 
 function useFamilia() {
   const [l, setL] = useState(ultimaFamilia)
@@ -44,7 +47,7 @@ function Senal({ tono, icono, rotulo, texto, sub, onClick, vivo = false }) {
   )
 }
 
-export default function MundoAhora({ alertas, punto, onIr = () => {} }) {
+export default function MundoAhora({ alertas, punto, sismos = null, onIr = () => {} }) {
   const [lluvia, setLluvia] = useState(null)
   const familia = useFamilia()
   const grupo = leerGrupo()
@@ -102,11 +105,26 @@ export default function MundoAhora({ alertas, punto, onIr = () => {} }) {
           ? { tono: '#ff6fb1', texto: `${enLugar.m.nombre} está en ${enLugar.l.n}`, sub: 'Toca para ver el mapa' }
           : { tono: '#ff6fb1', texto: otros.length ? `Ves a ${enVivo} de ${otros.length} familiares` : 'Invita a los tuyos', sub: otros.length ? 'Toca para ver dónde están' : 'Solo tu familia ve dónde estás' }
 
+  // 2. Temblores: el más fuerte de las últimas 24 h a menos de 300 km; si no hay, que se sepa que ZUMI vigila
+  const num = (m) => Number(m).toFixed(1).replace('.', ',')
+  const cercanos = punto && sismos ? sismos.filter((x) => distanciaKm(punto, x) <= 300 && Date.now() - new Date(x.hora).getTime() < 24 * 3600e3) : []
+  const fuerte = cercanos.reduce((a, b) => (b.magnitud > (a?.magnitud ?? 0) ? b : a), null)
+  const sis = !sismos
+    ? { tono: '#9b9ea6', texto: 'Revisando los temblores…', sub: 'Centro Sismológico Nacional' }
+    : fuerte && fuerte.magnitud >= 3
+      ? {
+          tono: colorMagnitud(fuerte.magnitud),
+          texto: `Tembló ${num(fuerte.magnitud)} ${hace(new Date(fuerte.hora))}`,
+          sub: `${descripcionMagnitud(fuerte.magnitud).texto}, a ${Math.round(distanciaKm(punto, fuerte))} km de ti`,
+        }
+      : { tono: '#3ddc84', texto: 'Sin temblores fuertes cerca', sub: 'Vigilo los sismos de Chile las 24 horas' }
   return (
     <section aria-label="Tu mundo ahora" className="flex flex-col gap-2">
       <Senal tono={alerta.tono} icono="🛡️" rotulo="Alertas del Gobierno" texto={alerta.texto} sub={alerta.sub} onClick={() => onIr('riesgos')} vivo={alertas?.tipo === 'ok'} />
+      <Senal tono={sis.tono} icono="〰️" rotulo="Temblores" texto={sis.texto} sub={sis.sub} onClick={() => onIr('riesgos')} vivo={Boolean(fuerte)} />
       <Senal tono={ll.tono} icono="☔" rotulo="Lluvia" texto={ll.texto} sub={ll.sub} onClick={() => onIr('radar')} vivo={lluvia?.estado === 'empieza' || lluvia?.estado === 'lloviendo'} />
       <Senal tono={fam.tono} icono="👨‍👩‍👧" rotulo="Mi familia" texto={fam.texto} sub={fam.sub} onClick={() => abrirFuncion('familia')} vivo={enVivo > 0 || Boolean(sos)} />
+      <Senal tono="#ff5a5f" icono="🆘" rotulo="Emergencia" texto="SOS y alarma de auxilio" sub="Llama, avisa dónde estás o haz sonar el teléfono" onClick={() => window.dispatchEvent(new CustomEvent('ac:sos'))} />
     </section>
   )
 }

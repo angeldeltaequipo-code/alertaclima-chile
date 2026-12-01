@@ -1904,3 +1904,16 @@ button:active .nav-centro { transform: scale(0.94); }
 @keyframes nav-grabando { 50% { box-shadow: 0 0 0 9px rgb(34 197 94 / 0.35), 0 0 0 20px rgb(34 197 94 / 0.1); } }
 .nav-grabando { background: rgb(12 18 30 / 0.94); color: #fff; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); border: 1px solid rgb(255 255 255 / 0.12); }
 @media (prefers-reduced-motion: reduce) { .nav-centro.grabando { animation: none; } }
+
+/* Alarma de auxilio: parpadeo amarillo/blanco (se ve de lejos y en la oscuridad) */
+.alarma-auxilio {
+  background: #fde047;
+  color: #450a0a;
+  animation: alarma-parpadea 1s steps(1) infinite;
+}
+@keyframes alarma-parpadea {
+  50% { background: #ffffff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alarma-auxilio { animation-duration: 2s; }
+}

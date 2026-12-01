@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { encenderSirena } from '../services/sirena'
 import { NUMEROS, RESCATES, anotarRastro, contactos, enlaceSMS, enlaceWhatsApp, guardarContactos, mensajeSOS, rastro, ubicacionPrecisa } from '../services/sos'
 
 /** Botón SOS flotante: abre la pantalla de emergencia (no llama ni envía nada solo). */
@@ -53,7 +54,39 @@ function Contactos({ lista, onCambiar }) {
 }
 
 /** Pantalla de emergencia: llamar, enviar ubicación a contactos y consejos si estás atrapado. */
-export function PantallaSOS({ nombre, onCerrar }) {
+/** Alarma sonando: pantalla que parpadea (también la ven los rescatistas de noche) y un botón enorme para apagar. */
+function AlarmaSonando({ ubic, onApagar }) {
+  return (
+    <div className="alarma-auxilio fixed inset-0 z-[1300] flex flex-col items-center justify-center gap-5 px-6 text-center" role="alert">
+      <p className="text-[34px] leading-tight font-black">ALARMA DE AUXILIO</p>
+      <p className="text-[18px] leading-snug font-semibold">Suena «SOS» cada pocos segundos para que te escuchen. Golpea también paredes o tubos.</p>
+      {ubic && (
+        <p className="text-[15px] leading-snug tabular-nums opacity-90">
+          Mi ubicación: {ubic.lat.toFixed(5)}, {ubic.lng.toFixed(5)}
+        </p>
+      )}
+      <button type="button" onClick={onApagar} className="min-h-16 w-full max-w-xs rounded-full bg-black text-[22px] font-black text-white">
+        Apagar la alarma
+      </button>
+    </div>
+  )
+}
+
+export function PantallaSOS({ nombre, onCerrar, atrapado = false }) {
+  const [apagarAlarma, setApagarAlarma] = useState(null)
+  const alarma = async () => {
+    try {
+      const off = await encenderSirena()
+      setApagarAlarma(() => off)
+    } catch {
+      /* el teléfono no dejó sonar */
+    }
+  }
+  const detenerAlarma = () => {
+    apagarAlarma?.()
+    setApagarAlarma(null)
+  }
+  useEffect(() => () => apagarAlarma?.(), [apagarAlarma])
   const ref = useRef(null)
   const [lista, setLista] = useState(contactos)
   const [ubic, setUbic] = useState(null)
@@ -104,6 +137,7 @@ export function PantallaSOS({ nombre, onCerrar }) {
 
   return (
     <div className="fixed inset-0 z-[1250] overflow-x-hidden overflow-y-auto bg-[#450a0a]/95 text-white backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="t-sos" ref={ref} tabIndex={-1}>
+      {apagarAlarma && <AlarmaSonando ubic={ubic} onApagar={detenerAlarma} />}
       <div className="safe-top safe-bottom mx-auto max-w-md px-5 pt-5 pb-8">
         <div className="flex items-center justify-between">
           <h2 id="t-sos" className="text-[30px] font-bold">
@@ -114,7 +148,22 @@ export function PantallaSOS({ nombre, onCerrar }) {
           </button>
         </div>
 
-        <p className="mt-1 text-[16px] text-white/85">Si tu vida corre peligro, llama primero:</p>
+        {/* Atrapado o perdido: el teléfono pide auxilio con sonido para que los rescatistas te encuentren */}
+        <button
+          type="button"
+          onClick={alarma}
+          className={`mt-3 flex min-h-[4.5rem] w-full items-center gap-3 rounded-2xl bg-[#fde047] px-4 text-left text-[#450a0a] shadow-lg active:scale-[0.99] ${atrapado ? 'ring-4 ring-white' : ''}`}
+        >
+          <span className="text-[30px]" aria-hidden="true">
+            📢
+          </span>
+          <span>
+            <span className="block text-[20px] leading-tight font-black">Alarma de auxilio</span>
+            <span className="block text-[14px] leading-snug font-semibold">Si quedaste atrapado: suena fuerte para que te escuchen</span>
+          </span>
+        </button>
+
+        <p className="mt-4 text-[16px] text-white/85">Si tu vida corre peligro, llama primero:</p>
         <div className="mt-3 grid gap-2">
           {NUMEROS.map((n) => (
             <a
@@ -200,6 +249,7 @@ export function PantallaSOS({ nombre, onCerrar }) {
         <section className="mt-4 rounded-3xl bg-black/30 p-4 ring-1 ring-white/15">
           <h3 className="text-[19px] font-bold">Cómo te ayuda este botón</h3>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[15px] leading-snug text-white/90">
+            <li><strong>Alarma de auxilio</strong>: si quedas atrapado, el teléfono hace sonar «SOS» fuerte y repetido, la pantalla parpadea y no se apaga, para que los rescatistas te escuchen y te vean.</li>
             <li><strong>Llamar en un toque</strong> a Carabineros, Bomberos, SAMU o un rescate especial. Las llamadas a emergencias son gratis, aunque no tengas saldo.</li>
             <li><strong>Avisar a tu familia</strong>: arma un mensaje con tu ubicación exacta (y tus últimas posiciones) para enviar por SMS o WhatsApp. Tú decides cuándo se envía.</li>
             <li><strong>Sin internet</strong>: el SMS usa la red celular, así que muchas veces sale aunque no tengas datos móviles.</li>

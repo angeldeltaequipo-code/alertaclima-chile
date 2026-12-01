@@ -143,6 +143,8 @@ const DATOS = [
   'Si tiembla fuerte y estás en la costa, no esperes la alarma: sube a un lugar alto.',
   'En la mochila de emergencia: agua, linterna, radio a pilas, remedios y copia de tus documentos.',
   'Chile tiene unos 90 volcanes activos. Yo los vigilo por ti en Riesgos.',
+  'Chile es uno de los países con más sismos del mundo. Por eso vigilo los temblores todo el día, por ti.',
+  'Si quedas atrapado, golpea paredes o tubos y usa la alarma de auxilio de ZUMI: gritar cansa y gasta aire.',
   'Si tiembla, agáchate, cúbrete y afírmate. Lejos de las ventanas.',
   'Con calor extremo, cuida a los abuelitos, a las guaguas y a las mascotas.',
   'Con la estufa prendida, deja una ventana un poquito abierta.',
@@ -165,7 +167,9 @@ function lineasVenta(c) {
     '¿Sabías que te llevo a cualquier lugar? Escribe arriba del mapa una dirección o «farmacia», y te muestro el camino con el clima.',
     'Si tiembla fuerte, te digo al tiro qué hacer. Y con un botón le avisas a tu familia que estás bien.',
     'Vigilo los temblores, los volcanes y las alertas del Gobierno las veinticuatro horas, para que tú no tengas que estar pendiente.',
-    'Si me mantienes apretado abajo, me puedes hablar como en un audio de WhatsApp. ¡Pruébalo!',
+    'Me puedes pedir cosas con la voz: mantén apretado el botón ZUMI y dime «llévame a» y una dirección, o pregúntame si tembló.',
+    'Si alguna vez quedas atrapado, en «Emergencia» hay una alarma de auxilio: tu teléfono suena fuerte para que los rescatistas te escuchen.',
+    'Si alguien de tu familia tiene ZUMI y se pierde, en «Mi familia» ves dónde está, o el último lugar que compartió.',
     'Si te gusto, compárteme con tus amigos y vecinos. Mientras más vecinos me usen, mejores son los avisos del barrio.',
   ]
   if (!n.familia) l.unshift('¿Tus hijos o nietos ya me tienen? Invítalos en «Mi familia»: si pasa algo, sabrán al tiro que estás bien.')

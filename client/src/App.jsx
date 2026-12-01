@@ -43,7 +43,8 @@ import { usePlan } from './hooks/usePlan'
 const Planes = lazySeguro(() => import('./components/Planes'))
 import { BotonZumi } from './components/Zumi'
 import { leerGrupo as leerGrupoFamilia } from './services/familiaGPS'
-import { elegirTraje, modoNarrador } from './services/narrador'
+import { callar, elegirTraje, hablar, modoNarrador } from './services/narrador'
+import { entenderOrden } from './services/ordenesVoz'
 import { InvitacionNotificaciones } from './components/Notificaciones'
 import { NIVELES, alertaPrincipal } from './services/alertas'
 import { marcarVista, vibrar, yaVista } from './services/aviso'
@@ -253,6 +254,63 @@ export default function App() {
   const [camaraVisor, setCamaraVisor] = useState(null)
   const [zumi, setZumi] = useState(false)
   const [sos, setSos] = useState(false)
+  // Abrir el SOS desde cualquier pantalla (portada, voz)
+  useEffect(() => {
+    const f = (e) => comuna && setSos(e.detail === 'atrapado' ? 'atrapado' : true)
+    window.addEventListener('ac:sos', f)
+    return () => window.removeEventListener('ac:sos', f)
+  }, [comuna])
+  // Para pruebas automáticas: simula una orden dicha al botón ZUMI
+  useEffect(() => {
+    window.__zumiOrden = (t) => {
+      const o = entenderOrden(t)
+      return o && ejecutarOrdenRef.current(o) ? o.tipo : 'conversar'
+    }
+  }, [])
+  // El motor de funciones del botón ZUMI: hace lo que pediste por voz (ver services/ordenesVoz.js)
+  const ejecutarOrden = (o) => {
+    const decir = () => o.frase && hablar([o.frase], { prioridad: 'respuesta' }).catch(() => {})
+    switch (o.tipo) {
+      case 'callar':
+        callar()
+        return true
+      case 'sos':
+        if (!comuna) return false
+        setSos(o.atrapado ? 'atrapado' : true)
+        decir()
+        return true
+      case 'ruta':
+        // abre el buscador de ruta con lo que dijiste ya escrito (tú eliges el resultado correcto)
+        setViaje(null)
+        setConsultaRuta(o.destino)
+        setVista('radar')
+        setRutaAbierta(true)
+        decir()
+        return true
+      case 'vista':
+        setVista(o.vista)
+        decir()
+        return true
+      case 'alertas':
+        setVerAlertas(true)
+        decir()
+        return true
+      case 'viajar':
+        window.dispatchEvent(new CustomEvent('ac:viajar'))
+        decir()
+        return true
+      case 'familia':
+      case 'funcion':
+        setVista('ahora')
+        setTimeout(() => abrirFuncion(o.tipo === 'familia' ? 'familia' : o.funcion), 150)
+        decir()
+        return true
+      default:
+        return false
+    }
+  }
+  const ejecutarOrdenRef = useRef(ejecutarOrden)
+  ejecutarOrdenRef.current = ejecutarOrden
   const [narradoUnaVez, setNarradoUnaVez] = useState(false)
   useEffect(() => {
     // En la página de registro no se abre el reporte encima (taparía la bienvenida).
@@ -846,7 +904,10 @@ export default function App() {
           else setVista(v)
         }}
         onVoz={(texto) => {
-          // Le hablaste manteniendo apretado: ZUMI responde en su portada, con su voz
+          // Le hablaste manteniendo apretado. Si es una orden («llévame a…», «¿tembló?», «SOS»), la app la
+          // hace y ZUMI lo confirma con su voz; si no, ZUMI te responde en su portada.
+          const o = entenderOrden(texto)
+          if (o && ejecutarOrden(o)) return
           setVista('ahora')
           setTimeout(() => window.dispatchEvent(new CustomEvent('ac:voz-zumi', { detail: { texto } })), 120)
         }}
@@ -872,7 +933,7 @@ export default function App() {
           />
         </Suspense>
       )}
-      {sos && <Suspense fallback={null}><PantallaSOS nombre={cuenta.usuario?.nombre} onCerrar={() => setSos(false)} /></Suspense>}
+      {sos && <Suspense fallback={null}><PantallaSOS nombre={cuenta.usuario?.nombre} atrapado={sos === 'atrapado'} onCerrar={() => setSos(false)} /></Suspense>}
       {comuna && vista !== 'chat' && vista !== 'ahora' && !zumi && !avisoPendiente && !(vista === 'radar' && (viaje || evac || rios || fichaActual || camaraSel || sismoSel || volcanSel)) && <BotonZumi traje={traje} onAbrir={() => setZumi(true)} />}
       {zumi && comuna && (
         <Suspense fallback={<div className="fixed inset-0 z-[1150] grid place-items-center bg-[#050a18] text-white/80">Llamando a ZUMI…</div>}>

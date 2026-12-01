@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ZUMI · Clima, alertas y tu familia en Chile</title>
-<meta name="description" content="ZUMI te avisa antes de que llueva, tiemble o se queme el cerro. Alertas oficiales de SENAPRED, clima de tu comuna, tu familia en un mapa cifrado y viajes guiados, contados por un panda rojo. Gratis, en las 346 comunas de Chile.">
+<meta name="description" content="ZUMI te cuida cuando llueve, tiembla o se quema el cerro. Alertas oficiales de SENAPRED, clima de tu comuna, tu familia en un mapa cifrado y viajes guiados, contados por un panda rojo. Gratis, en las 346 comunas de Chile.">
 <meta name="theme-color" content="#0f1d2e">
 <link rel="canonical" href="https://zumichile.com/">
 <meta property="og:type" content="website">
@@ -486,6 +486,11 @@ footer a{color:#fff}
 .plan{position:relative}
 .ahorro{display:inline-block;margin-left:6px;background:#e3f4e8;color:#1e7a4c;font-size:12.5px;padding:2px 8px;border-radius:999px}
 @media (max-width:820px){.consin-grid{grid-template-columns:1fr}.consin.con img{width:86px;top:-34px}}
+
+.seguridad-lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.seguridad-lista li{background:rgb(255 255 255 / .07);border:1px solid rgb(255 255 255 / .14);border-radius:18px;padding:14px 16px}
+.seguridad-lista strong{display:block;font-size:18px;margin-bottom:4px}
+.seguridad-lista span{display:block;font-size:15.5px;line-height:1.45;opacity:.86}
 </style>
 </head>
 <body>
@@ -526,8 +531,8 @@ footer a{color:#fff}
 <section class="portada escenario">
   <div class="envoltura">
     <div>
-      <h1>ZUMI te avisa antes de que llueva, tiemble o se queme el cerro.</h1>
-      <p class="lead">ZUMI es tu asistente con inteligencia artificial. Lee por ti las alertas oficiales, los sismos y el clima de tu comuna, te los explica en palabras simples y te avisa en el bolsillo. Le hablas como a un amigo.</p>
+      <h1>ZUMI te cuida cuando llueve, tiembla o se quema el cerro.</h1>
+      <p class="lead">ZUMI es tu asistente con inteligencia artificial. Lee por ti las alertas oficiales, los sismos y el clima de tu comuna, te los explica en palabras simples y te avisa en el bolsillo. Y si un día pasa lo peor, su SOS te ayuda a pedir auxilio y a que tu familia sepa dónde estás. Le hablas como a un amigo.</p>
       <div class="acciones">
         <a class="btn btn-panda" href="/app/">Abrir ZUMI gratis</a>
         <a class="btn btn-borde" href="#instalar">Dejarla en mi pantalla</a>
@@ -689,10 +694,6 @@ footer a{color:#fff}
         <h3>Tu familia, a salvo</h3>
         <p>Ubicación cifrada en el teléfono, avisos de llegada al colegio y «Estoy bien» con un toque. Se invita por WhatsApp en tres pasos.</p>
       </li>
-      <li class="paso-h" data-demo="paseo" data-pose="celebrando" data-dice="¡Vamos! Esta es la Plaza de Armas de verdad, en 3D.">
-        <h3>Chile real en 3D, como un videojuego</h3>
-        <p>Vuela con ZUMI y su jetpack sobre la maqueta 3D real de Google en 11 ciudades de Chile. Sin tocar nada, te da una vuelta de cine.</p>
-      </li>
       <li class="paso-h" data-demo="llamada" data-pose="telefono" data-dice="Llámame cuando quieras. Te contesto con mi voz.">
         <h3>Llama a ZUMI</h3>
         <p>Pregúntale por voz si va a llover, qué hacer si tiembla o qué llevar al viaje. Te responde con su propia voz, como una llamada.</p>
@@ -701,20 +702,21 @@ footer a{color:#fff}
   </div>
 </section>
 
-<section class="ciudades3d oscuro" aria-labelledby="t-3d">
+<section class="ciudades3d oscuro seguridad" aria-labelledby="t-seguridad">
   <div class="envoltura ciudades3d-grid">
     <div>
-      <h2 id="t-3d">Vuela sobre Chile en 3D real.</h2>
-      <p class="lead">ZUMI con jetpack sobre 11 ciudades escaneadas por Google: edificios, plazas y cerros reales. Si no tocas nada, te da una vuelta de cine; si arrastras el dedo, vuelas tú. Y con la carrera de aros, juegas contra el reloj.</p>
-      <ul class="chips-3d">
-        <li>Santiago</li><li>Providencia</li><li>Las Condes</li><li>Valparaíso</li><li>Concepción</li><li>Antofagasta</li><li>Temuco</li><li>Puerto Montt</li><li>Puerto Varas</li><li>Copiapó</li><li>Los Ángeles</li>
-      </ul>
-      <p class="mini">Maqueta 3D: Google, vía Cesium.</p>
-      <div class="acciones"><a class="btn btn-panda" href="/app/">Volar con ZUMI</a></div>
+      <h2 id="t-seguridad">Hecha para el día que más importa.</h2>
+      <p class="lead">Chile es uno de los países con más sismos del mundo. Cuando tiembla fuerte, se corta la luz o alguien de tu familia no contesta, ZUMI está en tu teléfono para ayudarte a pedir auxilio y a encontrar a los tuyos.</p>
+      <div class="acciones"><a class="btn btn-panda" href="/app/">Tener a ZUMI gratis</a></div>
+      <p class="mini">El SOS no reemplaza al 131, 132 ni 133: te ayuda a llamarlos en un toque.</p>
     </div>
-    <div class="video-ancho">
-      <video src="video/paseo.mp4" poster="video/paseo.jpg" muted loop playsinline autoplay preload="none" aria-label="ZUMI recorriendo Santiago en 3D"></video>
-    </div>
+    <ul class="seguridad-lista">
+      <li><strong>Alarma de auxilio</strong><span>Si quedas atrapado, tu teléfono hace sonar «SOS» fuerte y repetido, y la pantalla parpadea para que los rescatistas te escuchen y te vean.</span></li>
+      <li><strong>Avisa dónde estás</strong><span>Arma un mensaje con tu ubicación exacta y tus últimas posiciones para enviarlo por SMS, que muchas veces sale aunque no tengas datos.</span></li>
+      <li><strong>Encuentra a tu familia</strong><span>Si tu hijo o tu mamá tienen ZUMI, ves en el mapa dónde están o el último lugar que compartieron. Cifrado: nadie más lo ve.</span></li>
+      <li><strong>Llama en un toque</strong><span>Carabineros, Bomberos, SAMU, CONAF, PDI y rescate de montaña, mar y aire. Las llamadas de emergencia son gratis.</span></li>
+      <li><strong>Pídeselo con la voz</strong><span>Mantén apretado el botón ZUMI y di «SOS», «¿tembló?» o «llévame a Concordia 58, Linares». La app lo hace por ti.</span></li>
+    </ul>
   </div>
 </section>
 
@@ -827,6 +829,7 @@ footer a{color:#fff}
           <li>Clima, sismos, tsunamis, volcanes y alertas en un solo lugar.</li>
           <li>ZUMI te explica en simple qué pasa y qué hacer, hablándote.</li>
           <li>Ves a tu familia en el mapa y te avisa cuando llegan.</li>
+          <li>Si quedas atrapado, tu teléfono pide auxilio con sonido y tu familia sabe dónde estás.</li>
         </ul>
         <a class="btn btn-panda" href="/app/">Quiero a ZUMI gratis</a>
       </div>
