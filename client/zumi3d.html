@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#8fd0ea" />
+    <title>ZUMI en 3D</title>
+    <style>
+      :root {
+        --cielo-a: #bfe6f5;
+        --cielo-b: #7cc3df;
+        --tinta: #1d2a33;
+        --boton: #ffffff;
+        --acento: #e0662a;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: var(--cielo-b); color: var(--tinta);
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+      #escena { position: fixed; inset: 0; background: radial-gradient(120% 80% at 50% 30%, var(--cielo-a), var(--cielo-b)); }
+      canvas { display: block; width: 100%; height: 100%; }
+      #globo { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 18px); transform: translateX(-50%);
+        max-width: min(88vw, 420px); background: #fff; border-radius: 22px; padding: 12px 18px; font-size: 19px; line-height: 1.35;
+        box-shadow: 0 6px 20px rgba(20, 50, 70, 0.18); text-align: center; transition: opacity 0.25s; }
+      #globo:empty { opacity: 0; }
+      #cargando { position: fixed; inset: 0; display: grid; place-items: center; font-size: 20px; }
+      #botones { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 16px);
+        width: min(100% - 32px, 420px); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      button { touch-action: none; border: 0; border-radius: 999px; background: var(--boton); color: var(--tinta); font: inherit; font-size: 17px; font-weight: 650;
+        padding: 14px 18px; box-shadow: 0 4px 14px rgba(20, 50, 70, 0.18); min-height: 56px; }
+      button:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+      #hablar { background: var(--acento); color: #fff; grid-column: 1 / -1; order: -1; font-size: 19px; min-height: 62px; }
+      #hablar.grabando { background: #c62f2f; }
+      #ayuda { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 158px); transform: translateX(-50%); font-size: 15px;
+        color: rgba(29, 42, 51, 0.75); white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <div id="escena"></div>
+    <div id="cargando">Despertando a ZUMI…</div>
+    <div id="globo"></div>
+    <div id="ayuda">Tócale la cabeza, la guatita o las orejas</div>
+    <div id="botones">
+      <button id="saluda" type="button">Saluda</button>
+      <button id="hablar" type="button">Mantén y háblale</button>
+      <button id="cuenta" type="button">Cuéntame algo</button>
+    </div>
+    <script type="module" src="/src/prueba3d.js"></script>
+  </body>
+</html>

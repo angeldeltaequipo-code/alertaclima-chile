@@ -45,6 +45,8 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
+      // zumi3d.html: página de prueba de ZUMI en 3D (estilo Talking Tom)
+      input: { main: 'index.html', zumi3d: 'zumi3d.html' },
       output: {
         manualChunks(id) {
           if (id.includes('leaflet')) return 'mapa'
