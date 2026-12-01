@@ -129,7 +129,7 @@ const metros = (a, b) => {
   return 2 * R * Math.asin(Math.sqrt(h))
 }
 const distancia = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('es-CL', { maximumFractionDigits: m < 10000 ? 1 : 0 })} km`)
-const conDistancia = (sub, d, cerca) => (cerca ? [sub, distancia(metros(cerca, d))].filter(Boolean).join(' · ') : sub)
+const conDistancia = (sub, d, cerca) => (cerca ? [distancia(metros(cerca, d)), sub].filter(Boolean).join(' · ') : sub) // la distancia primero: nunca se corta
 
 /** ¿Pidió «lo más cercano» de un tipo? («farmacia», «bencinera cerca», «hospital más cercano») */
 export function categoriaCercana(texto) {
