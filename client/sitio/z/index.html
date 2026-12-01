@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Instala ZUMI</title>
+<meta name="description" content="ZUMI: alertas oficiales, temblores, lluvia y mapas de tu comuna, con un panda rojo que te lo explica.">
+<meta name="theme-color" content="#0f1d2e">
+<link rel="icon" href="/app/icono.svg" type="image/svg+xml">
+<!--
+  Dirección fija de los QR impresos (flyers, carteles, pancartas): zumichile.com/z/
+  Cada tienda aliada tiene su propio QR: zumichile.com/z/?a=CODIGO. El código se guarda en el teléfono
+  para que, al instalar y abrir ZUMI, la persona quede asociada a la tienda que la recomendó.
+  Cuando ZUMI esté en Google Play, este mismo QR lleva a Android directo a la tienda (con el código):
+  los QR ya impresos siguen sirviendo.
+-->
+<style>
+@font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(/fuentes/archivo.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:'Archivo',system-ui,sans-serif;background:#0f1d2e;color:#fff;display:grid;place-items:center;padding:24px 16px}
+main{max-width:420px;width:100%;text-align:center}
+img.zumi{width:132px;height:132px;border-radius:50%;background:#16283d}
+h1{font-size:34px;line-height:1.05;margin:16px 0 8px;font-variation-settings:'wdth' 80}
+p{font-size:18px;line-height:1.45;color:#cfdbe6;margin:0 0 20px}
+.btn{display:block;width:100%;padding:18px;border-radius:999px;background:#ffd23f;color:#14202c;font-weight:800;font-size:20px;text-decoration:none;margin-bottom:12px}
+.btn.sec{background:#ffffff1f;color:#fff}
+.aliado{display:inline-block;margin:0 0 18px;padding:8px 14px;border-radius:999px;background:#ffffff14;font-size:15px;color:#ffd23f}
+ol{text-align:left;font-size:17px;line-height:1.5;color:#cfdbe6;padding-left:22px}
+</style>
+</head>
+<body>
+<main>
+  <img class="zumi" src="/app/zumi/zumi-portal-256.webp" alt="ZUMI, un panda rojo">
+  <h1>Instala ZUMI</h1>
+  <p>Alertas oficiales, temblores, lluvia y mapas de tu comuna. Un panda rojo te lo explica con su voz.</p>
+  <p id="aliado" class="aliado" hidden></p>
+  <a id="abrir" class="btn" href="/app/">Abrir ZUMI</a>
+  <div id="pasos" hidden>
+    <p style="margin-top:8px">Para tenerla como app en tu teléfono:</p>
+    <ol id="lista"></ol>
+  </div>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search)
+  var codigo = (q.get('a') || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16)
+  try {
+    // primera tienda que recomendó gana (no se pisa con otro QR después)
+    if (codigo && !localStorage.getItem('ac:afiliado')) localStorage.setItem('ac:afiliado', JSON.stringify({ codigo: codigo, t: Date.now() }))
+  } catch (e) {}
+  if (codigo) {
+    var a = document.getElementById('aliado')
+    a.textContent = 'Te lo recomendó un comercio aliado de ZUMI'
+    a.hidden = false
+  }
+  // Google Play: se activa cuando la app esté publicada (cambia PLAY a true)
+  var PLAY = false
+  var ua = navigator.userAgent
+  var android = /Android/i.test(ua)
+  var iphone = /iPhone|iPad|iPod/i.test(ua)
+  var abrir = document.getElementById('abrir')
+  if (PLAY && android) {
+    abrir.textContent = 'Instalar desde Google Play'
+    abrir.href = 'https://play.google.com/store/apps/details?id=cl.alertaclima.app' + (codigo ? '&referrer=' + encodeURIComponent('afiliado=' + codigo) : '')
+  } else {
+    abrir.href = '/app/' + (codigo ? '?a=' + encodeURIComponent(codigo) : '')
+    var pasos = iphone
+      ? ['Toca «Abrir ZUMI».', 'Toca el botón Compartir (el cuadrado con una flecha).', 'Elige «Agregar a inicio».']
+      : ['Toca «Abrir ZUMI».', 'Toca el menú del navegador (los tres puntos).', 'Elige «Instalar app» o «Agregar a la pantalla principal».']
+    var ol = document.getElementById('lista')
+    pasos.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ol.appendChild(li) })
+    document.getElementById('pasos').hidden = false
+  }
+})()
+</script>
+</body>
+</html>
