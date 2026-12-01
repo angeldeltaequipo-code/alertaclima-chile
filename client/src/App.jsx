@@ -1,5 +1,5 @@
 import Cosmos from './components/Cosmos'
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { lazySeguro } from './services/cargaSegura'
 import AvisoAlerta from './components/AvisoAlerta' // fijo: el aviso de emergencia nunca espera una descarga
 import BandaEstado from './components/BandaEstado'
@@ -299,7 +299,7 @@ export default function App() {
   const [aviso, setAviso] = useState(null)
 
   // …/app/?perfil (desde el botón «Entrar con Google» del sitio) abre directo tu cuenta en Ajustes
-  const [vista, setVistaState] = useState(() => (new URLSearchParams(location.search).has('perfil') ? 'ajustes' : leer('vista', 'ahora')))
+  const [vista, setVistaState] = useState(() => (new URLSearchParams(location.search).has('perfil') ? 'ajustes' : 'ahora')) // al abrir, siempre ZUMI primero
   const [mapaMontado, setMapaMontado] = useState(vista === 'radar')
   // Pestañas ya abiertas: se montan la primera vez que se visitan y quedan vivas después.
   const [visitadas, setVisitadas] = useState(() => new Set([vista]))
@@ -416,12 +416,30 @@ export default function App() {
     ahora: condicionesActuales(clima.datos?.ahora, obs),
     horas: clima.datos?.horas,
     dias: clima.datos?.dias,
+    elevacion: clima.datos?.elevacion ?? null,
     alertas: alertas.estado,
     reportes: rep.reportes,
     sismos: riesgos.datos?.sismos,
     comunidad: comunidad.datos ? resumenParaZumi(comunidadItems, comunidad.datos.tendencias) : null,
   }
   const traje = elegirTraje({ ...datosZumi, hoy: clima.datos?.dias?.[0], vista })
+
+  // La primera vez en la sesión que entras a Mapa, Riesgos, Chat o Ajustes, ZUMI te cuenta qué hay ahí
+  // (por iniciativa propia: nunca encima de otra voz). Usa el guion, igual que la portada.
+  const guiasDichas = useRef(new Set())
+  const datosZumiRef = useRef(datosZumi)
+  datosZumiRef.current = datosZumi
+  useEffect(() => {
+    if (vista === 'ahora' || guiasDichas.current.has(vista)) return
+    const t = setTimeout(async () => {
+      const { contextoGuion, guiaPestana } = await import('./services/guionZumi')
+      const f = guiaPestana(vista, contextoGuion(datosZumiRef.current))
+      if (!f) return
+      const { hablar } = await import('./services/narrador')
+      if (await hablar([f], { prioridad: 'ambiente' })) guiasDichas.current.add(vista)
+    }, 1200)
+    return () => clearTimeout(t)
+  }, [vista])
   // Música de fondo: sigue el clima (y calla si hay alerta oficial)
   const escenaMusica = clima.datos ? escenaDeZumi(datosZumi) : null
   const vientoFuerte = Math.max(datosZumi.ahora?.viento ?? 0, (datosZumi.ahora?.rafagas ?? 0) * 0.7) >= 40

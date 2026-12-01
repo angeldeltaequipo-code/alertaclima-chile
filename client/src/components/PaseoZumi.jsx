@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom'
 import { CIUDADES_3D, paseoParaComuna, lugaresCerca, fotosCerca, climaAqui, avanzar, narracion, ladoDe, rumboHacia } from '../services/paseo'
 import { resolverDestino } from '../services/ruta'
 import { distanciaKm } from '../services/familiaGPS'
-import { hablar, callar } from '../services/narrador'
+import { hablar, callar, ocupar } from '../services/narrador'
 import { Mundo } from '../services/mundo/motor'
 import { API_URL } from '../services/reportes'
 import { ALCANCE, objetivos as armarObjetivos, progreso, guardarProgreso, sonidoLogro, sonidoTurbo } from '../services/paseoJuego'
@@ -33,6 +33,8 @@ const leerVoz = () => {
 }
 
 export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
+  // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
+  useEffect(() => ocupar('paseo'), [])
   const lugar = lugarPedido ?? paseoParaComuna(comuna)
   const caja = useRef(null)
   const mapa = useRef(null)

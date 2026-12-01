@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { NIVELES } from '../services/alertas'
 import { hhmm } from '../services/formato'
 import { AvatarZumi } from './Zumi'
-import { NOMBRE, alCambiarNarrador, callar, guionAlerta, hablar, leerAlertasEnVoz, nombrePreferido, vozDisponible } from '../services/narrador'
+import { NOMBRE, alCambiarNarrador, callar, guionAlerta, hablar, leerAlertasEnVoz, nombrePreferido, vozDisponible, ocupar } from '../services/narrador'
 
 /** Aviso a pantalla completa cuando llega una alerta oficial nueva (o sube de nivel). */
 export default function AvisoAlerta({ alerta, comuna, nombre, onVerDetalle, onEntendido }) {
+  // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
+  useEffect(() => ocupar('aviso'), [])
   const n = NIVELES[alerta.nivel]
   const boton = useRef(null)
   const [hablando, setHablando] = useState(false)
@@ -14,7 +16,7 @@ export default function AvisoAlerta({ alerta, comuna, nombre, onVerDetalle, onEn
     boton.current?.focus()
     const quitar = alCambiarNarrador((e) => setHablando(e.hablando))
     // ZUMI lee la alerta en voz alta (si la persona no lo desactivó).
-    if (leerAlertasEnVoz() && vozDisponible()) hablar(guion())
+    if (leerAlertasEnVoz() && vozDisponible()) hablar(guion(), { prioridad: 'urgente' })
     return () => {
       quitar()
       callar()
@@ -43,7 +45,7 @@ export default function AvisoAlerta({ alerta, comuna, nombre, onVerDetalle, onEn
           <AvatarZumi tam={48} hablando={hablando} />
           <p className="flex-1 text-[15px] leading-snug font-bold">{hablando ? `${NOMBRE} te está leyendo la alerta…` : `${NOMBRE} tiene un aviso importante para ti.`}</p>
           {vozDisponible() && (
-            <button type="button" onClick={() => (hablando ? callar() : hablar(guion()))} className="min-h-10 shrink-0 rounded-full border-2 border-current px-3 text-[14px] font-bold">
+            <button type="button" onClick={() => (hablando ? callar() : hablar(guion(), { prioridad: 'urgente' }))} className="min-h-10 shrink-0 rounded-full border-2 border-current px-3 text-[14px] font-bold">
               {hablando ? 'Callar' : 'Escuchar'}
             </button>
           )}

@@ -3,13 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { calcularRuta, distanciaCorta, distanciaDicha, flecha, horaCL, prepararNavegacion, ubicarEnRuta } from '../services/ruta'
-import { callar, hablar } from '../services/narrador'
+import { callar, hablar, ocupar } from '../services/narrador'
 import { NARRADOR } from '../services/viajes'
 import { compartirViaje, leerGrupo } from '../services/familiaGPS'
 
 const minus = (t) => t.charAt(0).toLowerCase() + t.slice(1)
 
 export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onNuevaRuta, onSalir, simular = false }) {
+  // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
+  useEffect(() => ocupar('navegacion'), [])
   const [nav, setNav] = useState(() => prepararNavegacion(ruta))
   const [pos, setPos] = useState(null) // { lat, lng, vel, rumbo, precision }
   const [prog, setProg] = useState({ avance: 0, i: 0, d: 0 })

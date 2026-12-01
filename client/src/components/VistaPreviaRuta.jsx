@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import IconoClima from './IconoClima'
 import { comunaCercana, duracion, horaCL, muestrear } from '../services/ruta'
-import { callar, hablar } from '../services/narrador'
+import { callar, hablar, ocupar } from '../services/narrador'
 import { NARRADOR } from '../services/viajes'
 
 const COLOR = ['#3ddc84', '#ffc53d', '#ff5a5f']
@@ -52,6 +52,8 @@ function fraseDe(c, k, n, origen, destino) {
 }
 
 export default function VistaPreviaRuta({ ruta, cond, origen, destino, onIr, onSalir }) {
+  // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
+  useEffect(() => ocupar('recorrido'), [])
   const { acum, totalKm } = useMemo(() => muestrear(ruta.coords), [ruta])
   const n = cond.length
   // Duración del vuelo: unos 4 segundos por punto del viaje (entre 22 y 55 segundos).

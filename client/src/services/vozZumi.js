@@ -4,7 +4,7 @@
 import { API_URL } from './reportes'
 
 // Versión de la voz única de ZUMI: al cambiarla, el navegador no reutiliza audios de la voz anterior.
-const VOZ = 'zephyr'
+const VOZ = 'puck'
 import { guardar } from './almacen'
 
 // ZUMI tiene una sola voz: ya no se puede cambiar por la del teléfono.

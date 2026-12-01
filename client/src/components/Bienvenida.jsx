@@ -2,7 +2,7 @@
 // 1) ZUMI te saluda. 2) ¿Dónde vives? (ubicación o búsqueda instantánea). 3) ¿Cómo te llamo?
 // La cuenta de Google es opcional: se ofrece al final y cuando hace falta (chat, reportes).
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { alCambiarNarrador, callar, guardarNombre, hablar, nombrePreferido } from '../services/narrador'
+import { alCambiarNarrador, callar, guardarNombre, hablar, nombrePreferido, ocupar } from '../services/narrador'
 import { buscarComunas, comunaEnPunto, comunaPorCut } from '../services/comunas'
 import BotonGoogle from './BotonGoogle'
 import ZumiCine from './ZumiCine'
@@ -126,6 +126,8 @@ const PREGUNTAS = [
 ]
 
 export default function Bienvenida({ onElegir, onBuscar, cuenta }) {
+  // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
+  useEffect(() => ocupar('bienvenida'), [])
   const [paso, setPaso] = useState(0) // 0 hola · 1 comuna · 2 nombre
   const [elegida, setElegida] = useState(null) // { cut, punto }
   const [texto, setTexto] = useState('')

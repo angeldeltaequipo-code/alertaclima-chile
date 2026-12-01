@@ -1894,3 +1894,8 @@ body {
    Sus textos y botones ya vienen grandes. */
 :root[data-letra='grande'] .escala-letra .portada-zumi { zoom: calc(1 / 1.1); }
 :root[data-letra='muy'] .escala-letra .portada-zumi { zoom: calc(1 / 1.24); }
+
+/* ZUMI al medio de la barra: su cara en un botón redondo que sobresale */
+.nav-centro { background: #1b2340; box-shadow: 0 6px 18px rgb(0 0 0 / 0.4), 0 0 0 2.5px rgb(255 255 255 / 0.35); transition: transform 0.15s, box-shadow 0.2s; }
+.nav-centro.activa { transform: scale(1.06); box-shadow: 0 6px 18px rgb(0 0 0 / 0.4), 0 0 0 3px var(--texto); }
+button:active .nav-centro { transform: scale(0.94); }

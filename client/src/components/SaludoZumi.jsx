@@ -1,7 +1,8 @@
 // ZUMI te recibe: la primera vez del día que abres la app, te saluda con tu informe, te pregunta cómo
 // estás y te da opciones grandes y simples (pensado para cualquier edad). Si los avisos están apagados,
 // ZUMI explica por qué conviene activarlos y los activa con un toque.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { hablar } from '../services/narrador'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
 
 const K = 'ac:saludo-dia'
@@ -38,11 +39,14 @@ function informe({ quien, datos }) {
   return `¡${hola}${quien ? `, ${quien}` : ''}! ${clima} ${alerta}`.replace(/\s+/g, ' ').trim()
 }
 
-export default function SaludoZumi({ datos, quien, onPreguntar, onEscuchar, onGesto, onCerrar, onFamilia }) {
+export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEscuchar, onGesto, onCerrar, onFamilia }) {
   const [paso, setPaso] = useState(() => (yaSaludo() ? null : 'hola'))
   const [error, setError] = useState(null)
+  const textoRef = useRef({})
   useEffect(() => {
     if (paso) onGesto?.(paso)
+    // El saludo («hola») lo dice el director al abrir; cada respuesta tuya ZUMI la contesta en voz alta
+    if (paso && paso !== 'hola') hablar([textoRef.current[paso]], { prioridad: 'respuesta' }).catch(() => {})
   }, [paso]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!paso) return null
 
@@ -72,12 +76,14 @@ export default function SaludoZumi({ datos, quien, onPreguntar, onEscuchar, onGe
   }
 
   const TEXTO = {
-    hola: `${informe({ quien, datos })} ¿Cómo estás hoy?`,
+    // lo mismo que ZUMI dice en voz alta al abrir (lo arma el guion)
+    hola: textoHola ?? `${informe({ quien, datos })} ¿Cómo estás hoy?`,
     bien: '¡Me alegra mucho! ¿Te digo qué ponerte hoy? También puedo cuidar a tu familia: te aviso si hay alerta donde están ellos.',
     preocupado: 'Te entiendo. Estoy aquí contigo. ¿Qué te preocupa?',
     avisos: '¿Me dejas avisarte aunque tengas el teléfono en el bolsillo? Solo cuando sea importante: alertas de SENAPRED, sismos fuertes o tsunami.',
     listo: '¡Listo! Desde ahora te aviso al tiro si pasa algo en tu comuna.',
   }
+  textoRef.current = TEXTO
   const OPCIONES = {
     hola: [
       ['Bien', () => setPaso('bien')],

@@ -7,7 +7,9 @@ import ZumiCharm from './ZumiCharm'
 import ZumiLooks from './ZumiLooks'
 import SaludoZumi, { yaSaludo } from './SaludoZumi'
 import { abrirFuncion } from './Funciones'
-import { alCambiarNarrador, escenasReporte, nombrePreferido, paraVoz, hablar, callar, vozSilenciada } from '../services/narrador'
+import { alCambiarNarrador, escenasReporte, nombrePreferido, paraVoz, hablar, callar, msDesdeUltimaVoz } from '../services/narrador'
+import { useGuionZumi } from '../hooks/useGuionZumi'
+import { sonar } from '../services/sonidosZumi'
 import { precargarFrases } from '../services/vozZumi'
 import { PELICULAS, RUTA_CINE, consejoDelDia, marcarVista } from '../services/cine'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
@@ -148,28 +150,10 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     return () => window.removeEventListener('ac:pelicula-portada', f)
   }, [])
 
-  // Si te fuiste un rato y vuelves, ZUMI se alegra de verte.
-  useEffect(() => {
-    let fuera = 0
-    const f = () => {
-      if (document.hidden) fuera = Date.now()
-      else if (fuera && Date.now() - fuera > 90_000) {
-        setReaccion(['¡Volviste! Te estaba esperando.', '¡Hola de nuevo! Sigo atento al cielo por ti.', '¡Qué bueno verte otra vez!'][Math.floor(Math.random() * 3)])
-        setGesto(`saludo:${Date.now()}`)
-      }
-    }
-    document.addEventListener('visibilitychange', f)
-    return () => document.removeEventListener('visibilitychange', f)
-  }, [])
   // Saludo conversado del día (ZUMI pregunta cómo estás): mientras dura, el globo de frases se calla
   const [conversando, setConversando] = useState(() => !yaSaludo())
 
-  // El globo avanza solo; con alerta se queda en lo importante.
-  useEffect(() => {
-    if (reaccion) return
-    const t = setTimeout(() => setK((x) => (x + 1) % frases.length), k === 0 ? 3500 : 6500)
-    return () => clearTimeout(t)
-  }, [k, frases.length, reaccion])
+  // El globo ya no rota solo: muestra lo que ZUMI está diciendo (el guion). Tocarlo pasa al reporte del día.
   useEffect(() => {
     if (!reaccion) return
     const t = setTimeout(() => setReaccion(null), 3200)
@@ -184,8 +168,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       const clave = `${r.estado}:${r.minutos}`
       if (avisado === clave) return
       avisado = clave
-      setReaccion(r.estado === 'empieza' ? `¡Ojo! Empieza a llover en ${r.minutos} minutos. Lluvia ${r.intensidad}: lleva paraguas.` : `Está lloviendo${r.minutos ? ` y para en unos ${r.minutos} minutos` : ''}. ¡Abrígate!`)
-      setGesto(`senalar:${Date.now()}`)
+      const f = r.estado === 'empieza' ? `¡Ojo! Empieza a llover en ${r.minutos} minutos. Lluvia ${r.intensidad}: lleva paraguas.` : `Está lloviendo${r.minutos ? ` y para en unos ${r.minutos} minutos` : ''}. ¡Abrígate!`
+      // aviso útil: espera a que ZUMI termine su frase y lo dice (no se corta)
+      guionRef.current?.decir([f], { gesto: `senalar:${Date.now()}`, prioridad: 'respuesta', esperar: true })
     }
     window.addEventListener('ac:lluvia-pronto', f)
     return () => window.removeEventListener('ac:lluvia-pronto', f)
@@ -220,14 +205,24 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     // con alerta, ZUMI no festeja: tranquiliza
     setGesto(`${escena === 'alerta' ? 'calma' : g}:${Date.now()}`)
     navigator.vibrate?.(12)
+    // Si está callado, lo dice en voz alta; si está hablando, solo se ríe (no se corta a sí mismo)
+    if (msDesdeUltimaVoz() > 0 && !urgente) hablar([texto], { prioridad: 'respuesta' }).catch(() => {})
+    else sonar(escena === 'alerta' ? 'oh' : 'risa')
   }
 
   // Mientras ZUMI está en pantalla, el botón flotante sobra; aparece cuando bajas y él queda atrás.
   const raiz = useRef(null)
+  const aLaVista = useRef(false)
   useEffect(() => {
     const el = raiz.current
     if (!el || !('IntersectionObserver' in window)) return
-    const io = new IntersectionObserver(([e]) => window.dispatchEvent(new CustomEvent('zumi-escenario', { detail: e.isIntersecting && e.intersectionRatio > 0.25 })), { threshold: [0, 0.25, 0.5] })
+    const io = new IntersectionObserver(
+      ([e]) => {
+        aLaVista.current = e.isIntersecting && e.intersectionRatio > 0.25
+        window.dispatchEvent(new CustomEvent('zumi-escenario', { detail: aLaVista.current }))
+      },
+      { threshold: [0, 0.25, 0.5] },
+    )
     io.observe(el)
     return () => {
       io.disconnect()
@@ -291,7 +286,10 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       setGrabando(false)
       setOido('')
       const t = dicho.current.trim()
-      if (t) onPreguntar?.(t, true, preguntaRef.current)
+      if (t) {
+        guionRef.current?.respondio()
+        onPreguntar?.(t, true, preguntaRef.current)
+      }
     }
     r.onerror = () => {}
     rec.current = r
@@ -306,73 +304,29 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   }
   const soltarAudio = () => rec.current?.stop()
 
-  // ---- ZUMI conversa solo: cada tanto te hace una pregunta en voz alta (después de que tocaste la app) ----
-  const PREGUNTAS_ZUMI = useMemo(() => {
-    const man = datos.dias?.[1]
-    const l = [
-      '¿Vas a salir hoy? Dime para dónde y te digo qué ponerte.',
-      '¿Cómo estás? Cuéntame, te escucho.',
-      '¿Quieres que te cuente cómo viene mañana?',
-      '¿Tu familia vive en otra comuna? Dime cuál y te cuento cómo está el clima allá.',
-      '¿Tienes tu mochila de emergencia lista? Si quieres te ayudo a armarla.',
-      '¿Sabes qué hacer si tiembla? Pregúntame y te explico.',
-      '¿Tienes algún viaje pronto? Dime a dónde y te digo cómo estará el camino.',
-    ]
-    if (man?.lluvia >= 1) l.unshift('Ojo, mañana viene lluvia. ¿Tienes que salir temprano?')
-    if ((datos.dias?.[0]?.max ?? 0) >= 30) l.unshift('Hoy va a hacer harto calor. ¿Vas a estar al sol?')
-    return l
-  }, [datos.dias])
-  const toco = useRef(false)
-  useEffect(() => {
-    const f = () => (toco.current = true)
-    window.addEventListener('pointerdown', f, { once: true })
-    return () => window.removeEventListener('pointerdown', f)
-  }, [])
-  useEffect(() => {
-    if (charm || conversando || pelicula || urgente || grabando) return
-    let i = 0
-    let t = setTimeout(function otra() {
-      if (toco.current && !document.hidden && window.scrollY < 200) {
-        const q = PREGUNTAS_ZUMI[i++ % PREGUNTAS_ZUMI.length]
-        setPregunta(q)
-        setGesto(`${['curioso', 'senalar', 'saludo'][Math.floor(Math.random() * 3)]}:${Date.now()}`)
-        if (!vozSilenciada()) hablar([paraVoz ? paraVoz(q) : q]).catch(() => {})
-      }
-      t = setTimeout(otra, 32000 + Math.random() * 14000)
-    }, 14000)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [charm, conversando, pelicula, urgente, grabando, PREGUNTAS_ZUMI])
-
-  // Sus escenas pasan solas en el escenario, cada tanto (sin voz, con subtítulos), mientras nadie conversa.
-  useEffect(() => {
-    if (charm || conversando || pelicula || urgente) return
-    const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
-    if (calma) return
-    // Solo escenas que calzan con el clima de hoy (nunca «se viene la lluvia» con 28°) y nunca las que asustan
-    const llueve = (datos.horas ?? []).slice(0, 24).some((h) => (h.lluvia ?? 0) >= 0.5) || (datos.dias?.[1]?.lluvia ?? 0) >= 1
-    const calor = (datos.dias?.[0]?.max ?? 0) >= 27
-    const ids = ['hola', 'sismo', 'mochila', 'iglesia', ...(llueve ? ['lluvia'] : []), ...(calor ? ['calor'] : [])].filter((id) => PELICULAS[id])
-    const t = setTimeout(() => {
-      if (document.hidden || window.scrollY > 200) return
-      const vistas = (() => {
-        try {
-          return JSON.parse(sessionStorage.getItem('ac:escenas') ?? '[]')
-        } catch {
-          return []
-        }
-      })()
-      const quedan = ids.filter((id) => !vistas.includes(id))
-      const id = (quedan.length ? quedan : ids)[Math.floor(Math.random() * (quedan.length || ids.length))]
-      try {
-        sessionStorage.setItem('ac:escenas', JSON.stringify(quedan.length ? [...vistas, id] : [id]))
-      } catch {
-        /* sin almacenamiento */
-      }
+  // ---- ZUMI conversa solo: el director (useGuionZumi) decide cuándo habla, pregunta, hace sonidos o
+  // muestra una escena. Un solo reloj para todo: nada se pisa y ZUMI nunca se corta a sí mismo.
+  const guion = useGuionZumi({
+    datos: { ...datos, nombreComuna: datos.comuna?.nombre ?? datos.nombreComuna },
+    quien,
+    animo,
+    visible: () => aLaVista.current,
+    pausa: Boolean(pelicula || grabando),
+    conversando,
+    onCerrarSaludo: () => setConversando(false),
+    onGesto: (g) => setGesto(String(g).includes(':') ? g : `${g}:${Date.now()}`),
+    onPregunta: (q) => setPregunta(q),
+    onEscena: (id) => {
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return
+      marcarVista(id)
       setPelicula(id)
-    }, 9000 + Math.random() * 8000)
-    return () => clearTimeout(t)
-  }, [charm, conversando, pelicula, urgente, datos.dias, datos.horas])
+    },
+    hayMicrofono: Boolean(SRZ),
+    escenas: PELICULAS,
+  })
+  const guionRef = useRef(null)
+  guionRef.current = guion
+
   const cambiarPresencia = (v) => {
     setPresencia(v)
     try {
@@ -401,7 +355,8 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
 
   const consejo = consejoDelDia(datos)
   const ahora = datos.ahora
-  const globo = (grabando ? (oido ? `«${oido}»` : 'Te escucho… habla y suelta cuando termines.') : null) ?? reaccion ?? (urgente ?  `${NIVELES[urgente.nivel].etiqueta}: ${urgente.amenaza}. Tócame y te explico qué hacer.` : (pregunta ?? frases[k % frases.length]))
+  // El globo dice lo mismo que ZUMI: lo que escuchas es lo que lees
+  const globo = (grabando ? (oido ? `«${oido}»` : 'Te escucho… habla y suelta cuando termines.') : null) ?? reaccion ?? guion.dicho ?? (urgente ? `${NIVELES[urgente.nivel].etiqueta}: ${urgente.amenaza}. Tócame y te explico qué hacer.` : frases[k % frases.length])
 
   return (
     <section
@@ -517,7 +472,13 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       {/* Lo que dice ZUMI */}
       {!charm && presencia !== 'looks' && !conversando && <button
         type="button"
-        onClick={() => (urgente ? onLlamar() : reaccion ? setReaccion(null) : pregunta ? setPregunta(null) : setK((x) => (x + 1) % frases.length))}
+        onClick={() => {
+          if (urgente) return onLlamar()
+          if (reaccion) return setReaccion(null)
+          // tocar el globo pasa al reporte del día, frase por frase
+          guion.setDicho(null)
+          setK((x) => (x + 1) % frases.length)
+        }}
         className={`globo-escenario absolute top-[3.7rem] left-[28%] z-[2] rounded-3xl rounded-bl-md px-3.5 py-2 text-left text-[15px] leading-snug ${SRZ ? 'right-[4.6rem]' : 'right-3'}`}
         aria-live="polite"
       >
@@ -547,6 +508,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           <SaludoZumi
             datos={datos}
             quien={quien}
+            textoHola={guion.textoApertura}
             onPreguntar={onPreguntar}
             onEscuchar={onEscuchar}
             onGesto={(paso) => setGesto(`${{ hola: 'saludo', bien: 'celebra', preocupado: 'explica', avisos: 'explica', listo: 'celebra' }[paso] ?? 'saludo'}:${Date.now()}`)}

@@ -35,14 +35,14 @@ const ICONOS = {
 }
 
 const PESTANAS = [
-  { id: 'ahora', etiqueta: 'Ahora' },
-  { id: 'radar', etiqueta: 'Mapa' },
   { id: 'riesgos', etiqueta: 'Riesgos' },
+  { id: 'radar', etiqueta: 'Mapa' },
+  { id: 'ahora', etiqueta: 'ZUMI', centro: true },
   { id: 'chat', etiqueta: 'Chat' },
   { id: 'ajustes', etiqueta: 'Ajustes' },
 ]
 
-/** Barra inferior con cuatro destinos: al alcance del pulgar. */
+/** Barra inferior con cinco destinos al alcance del pulgar; ZUMI (la portada) al medio. */
 export default function Navegacion({ vista, onCambiar }) {
   return (
     <nav className="barra-nav safe-bottom relative z-[2] border-t border-linea" aria-label="Secciones">
@@ -59,10 +59,17 @@ export default function Navegacion({ vista, onCambiar }) {
                   activa ? 'text-texto' : 'text-texto-2'
                 }`}
               >
-                <span className={`indicador-nav absolute top-0 h-[2px] w-8 rounded-b-full bg-texto ${activa ? 'opacity-100' : 'scale-x-0 opacity-0'}`} aria-hidden="true" />
-                <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" className={activa ? '' : 'opacity-80'} style={{ strokeWidth: activa ? 2 : 1.6 }}>
-                  {ICONOS[p.id]}
-                </svg>
+                {!p.centro && <span className={`indicador-nav absolute top-0 h-[2px] w-8 rounded-b-full bg-texto ${activa ? 'opacity-100' : 'scale-x-0 opacity-0'}`} aria-hidden="true" />}
+                {p.centro ? (
+                  // ZUMI al medio, más grande: es la portada y lo primero que ves al abrir
+                  <span className={`nav-centro -mt-6 block size-14 overflow-hidden rounded-full ${activa ? 'activa' : ''}`}>
+                    <img src={`${import.meta.env.BASE_URL}zumi/zumi-portal-256.webp`} alt="" width="56" height="56" className="size-full object-cover" />
+                  </span>
+                ) : (
+                  <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" className={activa ? '' : 'opacity-80'} style={{ strokeWidth: activa ? 2 : 1.6 }}>
+                    {ICONOS[p.id]}
+                  </svg>
+                )}
                 {p.etiqueta}
               </button>
             </li>

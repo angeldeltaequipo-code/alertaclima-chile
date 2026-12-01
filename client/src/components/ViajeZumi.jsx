@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LUGARES, NARRADOR, climaEn, leerPasaporte, sellar } from '../services/viajes'
 import { describir } from '../services/clima'
-import { alCambiarNarrador, callar, hablar, nombrePreferido } from '../services/narrador'
+import { alCambiarNarrador, callar, hablar, nombrePreferido, ocupar } from '../services/narrador'
 
 const grados = (v) => `${Math.round(v)}°`
 
@@ -30,6 +30,8 @@ function Burbuja({ hablando, size = 64 }) {
 }
 
 export default function ViajeZumi({ lugar, onCambiar, onCerrar }) {
+  // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
+  useEffect(() => ocupar('viaje'), [])
   const [clima, setClima] = useState(null)
   const [hablando, setHablando] = useState(false)
   const [respuesta, setRespuesta] = useState(null) // índice elegido

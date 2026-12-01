@@ -1,0 +1,266 @@
+// El guion de ZUMI: TODO lo que dice por iniciativa propia, desde que abres la app hasta que la cierras.
+// Este archivo solo decide QUÉ decir (frases, gesto, sonido); el director (hooks/useGuionZumi) decide
+// CUÁNDO, y el narrador se encarga de que nunca se corte a sí mismo.
+//
+// Momentos:
+//   1. Apertura      al abrir: saludo con la hora y tu nombre, el clima en una frase, un consejo, un dato de
+//                    tu comuna (historia, nombre, cultura) y una pregunta
+//   2. Conversación  mientras miras a ZUMI: un turno cada 20–40 s, siguiendo una ronda fija
+//                    (clima → sonido → pregunta → sonido → tu lugar → ropa → sonido → pronóstico → pregunta →
+//                     sonido → tu lugar → dato útil → sonido → escena)
+//   3. Retorno       si sales y vuelves después de un rato: te saluda y te dice si cambió el tiempo
+//   4. Pestañas      la primera vez que entras a Mapa, Riesgos, Chat o Ajustes: qué puedes hacer ahí
+//   5. Alerta        con alerta Amarilla o mayor solo habla de eso (y con calma)
+//   6. Noche         después de las 23 h baja el ritmo, bosteza y te desea buenas noches
+// Todas las frases son cortas (una idea cada una), terminan en pregunta cuando conversa, y se repiten lo
+// menos posible en la misma sesión. Las frases con números se guardan en el servidor una sola vez.
+import { NIVELES, alertaPrincipal } from './alertas'
+import { queHacer } from './queHacer'
+
+const r = Math.round
+const minus = (t) => String(t ?? '').toLowerCase()
+const azar = (l) => l[Math.floor(Math.random() * l.length)]
+
+/** Todo lo que el guion necesita saber del momento, ya masticado. */
+export function contextoGuion(datos, { quien = '', hora = new Date().getHours(), animo = null, historia = [], propios = [] } = {}) {
+  const ahora = datos.ahora ?? null
+  const horas = datos.horas ?? []
+  const dias = datos.dias ?? []
+  const p = datos.alertas?.alertas ? alertaPrincipal(datos.alertas.alertas) : null
+  const gravedad = p ? (NIVELES[p.nivel]?.gravedad ?? 0) : 0
+  const lluviaProx = horas.slice(0, 6).find((h) => (h.lluvia ?? 0) >= 0.3)
+  return {
+    quien,
+    hora,
+    animo,
+    lugar: datos.comuna?.nombre ?? datos.nombreComuna ?? 'tu comuna',
+    t: ahora?.temperatura != null ? r(ahora.temperatura) : null,
+    sens: ahora?.sensacion != null ? r(ahora.sensacion) : null,
+    cielo: minus(ahora?.texto),
+    uv: ahora?.uv ?? dias[0]?.uv ?? null,
+    rafagas: ahora?.rafagas != null ? r(ahora.rafagas) : null,
+    hoy: dias[0] ?? null,
+    manana: dias[1] ?? null,
+    horas,
+    lloviendo: (ahora?.lluvia ?? 0) >= 0.2 || /lluv|llovizna|chubasco|tormenta/.test(minus(ahora?.texto)),
+    lluviaProx,
+    alerta: p,
+    gravedad,
+    urgente: gravedad >= 2 ? p : null,
+    noche: hora >= 23 || hora < 6,
+    historia, // historia y cultura de la comuna (Wikipedia)
+    propios, // región, altura, puesta de sol
+  }
+}
+
+const saludoHora = (h) => (h >= 6 && h < 12 ? 'Buenos días' : h >= 12 && h < 20 ? 'Buenas tardes' : 'Buenas noches')
+const conNombre = (c) => (c.quien ? `, ${c.quien}` : '')
+const estaCielo = (c) => (!c.cielo ? '' : /^(lluvia|llovizna|chubasco|tormenta|nieve|niebla|neblina)/.test(c.cielo) ? ` con ${c.cielo}` : ` y está ${c.cielo}`)
+
+// ---------------------------------------------------------------- Ropa (según temperatura, lluvia, sol y viento)
+export function consejoRopa(c) {
+  const t = c.t
+  if (t == null) return null
+  if (c.lloviendo || c.lluviaProx) return 'Si sales, lleva paraguas o capa, y zapatos cerrados que no se mojen.'
+  const minNoche = c.hoy?.min != null ? r(c.hoy.min) : null
+  if (t >= 30) return 'Con este calor: ropa clara y liviana, gorro, y una botella de agua siempre a mano.'
+  if (t >= 24) return c.uv >= 7 && !c.noche ? 'Polera liviana está perfecto. Y bloqueador, que el sol pega fuerte.' : 'Polera liviana está perfecto para hoy.'
+  if (t >= 15) return minNoche != null && minNoche <= 10 ? `Ahora está rico, pero en la noche baja a ${minNoche}°: lleva un chaleco.` : 'Hoy anda bien una polera con un chaleco liviano, por si refresca.'
+  if (t >= 8) return (c.rafagas ?? 0) >= 35 ? 'Chaqueta cortaviento y algo abrigado: está fresco y sopla harto.' : 'Una chaqueta y algo abrigado: está fresquito.'
+  return 'Ropa bien abrigada: parka, gorro y guantes si sales.'
+}
+
+// ---------------------------------------------------------------- Comentarios del clima de ahora
+function lineasClima(c) {
+  const t = c.t
+  if (t == null) return []
+  const l = []
+  if (c.animo === 'calor') {
+    l.push(`Sigue el calor: ya vamos en ${t}°.`, `Uf, ${t}° en ${c.lugar}. Está para estar a la sombrita.`)
+    if (c.sens != null && c.sens - t >= 2) l.push(`Hay ${t}°, pero se siente como ${c.sens}°.`)
+    if (c.alerta && /calor/i.test(c.alerta.amenaza)) l.push(`Sigue la alerta preventiva por calor. ${queHacer('calor')}.`)
+  } else if (c.animo === 'frio') {
+    l.push(`Hace frío: ${t}°. Si sales, abrígate bien.`, `${t}° nomás. Yo ya me puse mi gorrito.`)
+    if (c.sens != null && t - c.sens >= 2) l.push(`Hay ${t}°, pero con el viento se siente como ${c.sens}°.`)
+  } else if (c.lloviendo) {
+    l.push(`Sigue lloviendo en ${c.lugar}. Ojo con las calles mojadas.`, 'Me encanta el ruido de la lluvia. Pero ojo si tienes que salir.')
+  } else if (c.animo === 'viento') {
+    l.push(`Está soplando harto: ráfagas de ${c.rafagas} kilómetros por hora.`, 'Uy, cómo corre el viento. Cuidado con lo que vuela.')
+  } else {
+    l.push(`Ahora hay ${t}°${estaCielo(c)}.`, t >= 18 ? `Está agradable en ${c.lugar}: ${t}°.` : `Está fresquito en ${c.lugar}: ${t}°.`)
+  }
+  if (c.lluviaProx && !c.lloviendo) l.unshift(`Ojo: viene lluvia a las ${c.lluviaProx.hora.getHours()} horas.`)
+  return l
+}
+
+// ---------------------------------------------------------------- Lo que viene (hoy más tarde, esta noche, mañana)
+function lineasPronostico(c) {
+  const l = []
+  const h = c.hora
+  const futuras = c.horas.filter((x) => x.hora?.getHours && x.hora > new Date())
+  if (h < 15 && c.hoy?.max != null && c.t != null && r(c.hoy.max) - c.t >= 3) l.push(`En la tarde va a llegar a ${r(c.hoy.max)}°.`)
+  if (h >= 15 && h < 22) {
+    const noche = futuras.find((x) => x.hora.getHours() === 23)
+    if (noche?.temperatura != null) l.push(`Esta noche baja a ${r(noche.temperatura)}°.`)
+  }
+  const m = c.manana
+  if (m) {
+    const lluvia = (m.lluvia ?? 0) >= 1 ? ', con lluvia' : ''
+    l.push(`Mañana: máxima de ${r(m.max)}° y mínima de ${r(m.min)}°${lluvia}.`)
+    if (c.t != null && m.max - (c.hoy?.max ?? m.max) >= 4) l.push('Mañana va a hacer más calor que hoy.')
+    if (c.t != null && (c.hoy?.max ?? m.max) - m.max >= 4) l.push('Mañana refresca harto: ten a mano algo para abrigarte.')
+  }
+  return l
+}
+
+// ---------------------------------------------------------------- Preguntas (ZUMI pregunta y espera tu audio)
+function lineasPregunta(c) {
+  const h = c.hora
+  const l = []
+  if (c.animo === 'calor') l.push('¿Estás tomando harta agua?', '¿Tienes ventilador o algo para refrescarte en la casa?')
+  if (c.animo === 'frio') l.push('¿Tienes cómo calefaccionarte bien en la casa?', '¿Te tomaste algo calentito hoy?')
+  if (c.lloviendo || c.lluviaProx) l.push('¿Tienes que salir con esta lluvia?')
+  if (c.manana?.lluvia >= 1) l.push('Mañana viene lluvia. ¿Tienes que salir temprano?')
+  if (c.noche) l.push('¿Ya te vas a dormir?')
+  else if (h < 11) l.push('¿Ya tomaste desayuno?', '¿Qué vas a hacer hoy?')
+  else if (h < 15) l.push('¿Ya almorzaste?')
+  else if (h < 20) l.push('¿Cómo va tu día?')
+  else l.push('¿Cómo estuvo tu día?')
+  l.push(
+    '¿Vas a salir hoy? Dime para dónde y te digo qué ponerte.',
+    '¿Tu familia vive en otra comuna? Dime cuál y te cuento cómo está allá.',
+    '¿Tienes tu mochila de emergencia lista?',
+    '¿Sabes qué hacer si tiembla?',
+    '¿Tienes algún viaje pronto? Dime a dónde y te digo cómo estará el camino.',
+  )
+  return l
+}
+
+// ---------------------------------------------------------------- Datos útiles de Chile (verificables)
+const DATOS = [
+  'Los números de emergencia: ambulancia 131, Bomberos 132 y Carabineros 133.',
+  'Si tiembla fuerte y estás en la costa, no esperes la alarma: sube a un lugar alto.',
+  'En la mochila de emergencia: agua, linterna, radio a pilas, remedios y copia de tus documentos.',
+  'Chile tiene unos 90 volcanes activos. Yo los vigilo por ti en Riesgos.',
+  'Si tiembla, agáchate, cúbrete y afírmate. Lejos de las ventanas.',
+  'Con calor extremo, cuida a los abuelitos, a las guaguas y a las mascotas.',
+  'Con la estufa prendida, deja una ventana un poquito abierta.',
+]
+
+// ---------------------------------------------------------------- Tu lugar: historia, cultura y geografía de la comuna
+const datoLugar = (c, d) => (d.startsWith(c.lugar) || /^(Estás|Hoy)/.test(d) ? d : `Un dato de ${c.lugar}: ${d}`)
+function lineasLugar(c) {
+  return [...c.historia.map((d) => datoLugar(c, d)), ...c.propios]
+}
+
+// ---------------------------------------------------------------- Sonidos (sin palabras: gesto + sonido + globo)
+function sonidoDelMomento(c) {
+  if (c.urgente) return { sonido: null, globo: null, gesto: 'calma' }
+  if (c.noche) return azar([{ sonido: 'bostezo', globo: 'Aaaah… (bosteza)', gesto: 'pensar' }, { sonido: 'tararea', globo: '♪ Mm-mm-mmm ♪', gesto: 'curioso' }])
+  if (c.animo === 'calor') return azar([{ sonido: 'uf', globo: '¡Uf! (se abanica)', gesto: 'curioso' }, { sonido: 'tararea', globo: '♪ Mm-mm-mmm ♪', gesto: 'curioso' }])
+  if (c.animo === 'frio') return azar([{ sonido: 'brrr', globo: '¡Brrr!', gesto: 'curioso' }, { sonido: 'tararea', globo: '♪ Mm-mm-mmm ♪', gesto: 'saludo' }])
+  if (c.lloviendo || c.lluviaProx) return { sonido: 'olfatea', globo: 'Snif, snif… huele a lluvia.', gesto: 'curioso' }
+  return azar([
+    { sonido: 'tararea', globo: '♪ Mm-mm-mmm ♪', gesto: 'curioso' },
+    { sonido: 'risa', globo: 'Jiji.', gesto: 'celebrar' },
+    { sonido: 'oh', globo: '¿Oh? (mira por la ventana)', gesto: 'senalar' },
+    { sonido: 'olfatea', globo: 'Snif, snif…', gesto: 'curioso' },
+  ])
+}
+
+// ---------------------------------------------------------------- Escenas (películas) que calzan con el día
+export function escenasDelDia(c, disponibles) {
+  const llueve = c.lloviendo || c.lluviaProx || (c.manana?.lluvia ?? 0) >= 1
+  const calor = (c.hoy?.max ?? 0) >= 27
+  return ['hola', 'sismo', 'mochila', 'iglesia', ...(llueve ? ['lluvia'] : []), ...(calor ? ['calor'] : [])].filter((id) => disponibles[id])
+}
+
+// ================================================================ Momentos
+
+/** 1. Al abrir la app. */
+export function apertura(c) {
+  if (c.urgente) {
+    const q = queHacer(c.urgente.amenaza)
+    return {
+      frases: [`${saludoHora(c.hora)}${conNombre(c)}. Soy ZUMI y tengo un aviso importante.`, `Hay ${NIVELES[c.urgente.nivel].etiqueta} por ${minus(c.urgente.amenaza)} en ${c.lugar}.`, ...(q ? [`${q}.`] : []), 'Toca «Hablar con ZUMI» y te explico qué hacer.'],
+      gesto: 'calma',
+    }
+  }
+  const f = [`¡${saludoHora(c.hora)}${conNombre(c)}!`]
+  if (c.t != null) f.push(`En ${c.lugar} hay ${c.t}°${estaCielo(c)}.`)
+  if (c.alerta) {
+    const q = queHacer(c.alerta.amenaza)
+    f.push(`Hay alerta preventiva por ${minus(c.alerta.amenaza)}${q && !c.noche ? `: ${q.charAt(0).toLowerCase()}${q.slice(1)}` : ''}.`)
+  } else {
+    const ropa = consejoRopa(c)
+    if (ropa && !c.noche) f.push(ropa)
+  }
+  // Desde el primer momento, algo de su lugar: historia, nombre o cultura de la comuna
+  const lugar = lineasLugar(c)[0]
+  if (lugar) f.push(lugar)
+  f.push(c.noche ? '¿Todavía despierto? Yo sigo vigilando el cielo.' : c.hora < 12 ? '¿Cómo amaneciste?' : '¿Cómo estás?')
+  return { frases: f, gesto: 'saludo', pregunta: f[f.length - 1], usadas: lugar ? [lugar] : [] }
+}
+
+/** 3. Al volver a la app después de un rato. `antes` es la temperatura de cuando te fuiste. */
+export function retorno(c, antes) {
+  const f = [azar(['¡Volviste!', '¡Hola de nuevo!', '¡Qué bueno verte otra vez!'])]
+  if (c.t != null && antes != null && Math.abs(c.t - antes) >= 2) f.push(c.t > antes ? `Subió la temperatura: ahora hay ${c.t}°.` : `Bajó la temperatura: ahora hay ${c.t}°.`)
+  else if (c.lluviaProx && !c.lloviendo) f.push(`Ojo: viene lluvia a las ${c.lluviaProx.hora.getHours()} horas.`)
+  else f.push('Todo tranquilo por aquí.')
+  return { frases: f, gesto: 'saludo', sonido: 'oh' }
+}
+
+/** 4. La primera vez que entras a cada pestaña en la sesión. */
+export function guiaPestana(vista, c) {
+  if (vista === 'radar') return 'Este es el mapa de tu comuna. Escribe arriba a dónde vas y te llevo.'
+  if (vista === 'riesgos') return c.alerta ? `Aquí vigilo sismos, volcanes y alertas. Hoy hay ${NIVELES[c.alerta.nivel].etiqueta.toLowerCase()} por ${minus(c.alerta.amenaza)}.` : 'Aquí vigilo sismos, volcanes y alertas oficiales. Hoy está todo tranquilo.'
+  if (vista === 'chat') return 'Aquí conversas con tus vecinos. Sé amable, ¿ya?'
+  if (vista === 'ajustes') return 'Aquí cambias la letra, mi voz y los avisos.'
+  return null
+}
+
+/** Cuando ZUMI preguntó algo y no hubo respuesta: enseña cómo responderle (una vez por sesión). */
+export const ensenarMicrofono = (hayMicrofono) =>
+  hayMicrofono ? 'Si quieres responderme, mantén apretado el micrófono verde y háblame.' : 'Si quieres responderme, toca «Hablar con ZUMI».'
+
+/** El saludo del día espera tu respuesta (Bien / Preocupado): un recordatorio y, si no, se despide. */
+export const insistirSaludo = () => 'Tócame «Bien» o «Preocupado» abajo. O dime «ahora no», sin problema.'
+export const soltarSaludo = () => 'Bueno, te dejo tranquilo. Si me necesitas, aquí estoy.'
+
+/** La ronda de conversación (2). */
+export const RONDA = ['clima', 'sonido', 'pregunta', 'sonido', 'lugar', 'ropa', 'sonido', 'pronostico', 'pregunta', 'sonido', 'lugar', 'dato', 'sonido', 'escena']
+
+/**
+ * El siguiente turno de la conversación. `memoria` = { paso, dichos:Set } (se modifica).
+ * Devuelve { tipo, frases, gesto, sonido, globo, pregunta, escena }.
+ */
+export function siguienteTurno(c, memoria, { escenas = {} } = {}) {
+  if (c.urgente) {
+    const q = queHacer(c.urgente.amenaza)
+    memoria.paso = (memoria.paso ?? 0) + 1
+    if (memoria.paso % 2) return { tipo: 'sonido', ...sonidoDelMomento(c), frases: [] }
+    return { tipo: 'alerta', frases: [`Sigue la ${NIVELES[c.urgente.nivel].etiqueta.toLowerCase()} por ${minus(c.urgente.amenaza)}.${q ? ` ${q}.` : ''} Estoy atento.`], gesto: 'calma' }
+  }
+  for (let intento = 0; intento < RONDA.length; intento++) {
+    const tipo = RONDA[(memoria.paso ?? 0) % RONDA.length]
+    memoria.paso = (memoria.paso ?? 0) + 1
+    if (tipo === 'sonido') return { tipo, ...sonidoDelMomento(c), frases: [] }
+    if (tipo === 'escena') {
+      const ids = escenasDelDia(c, escenas).filter((id) => !memoria.dichos.has(`escena:${id}`))
+      if (!ids.length || c.noche) continue
+      const id = azar(ids)
+      memoria.dichos.add(`escena:${id}`)
+      return { tipo, escena: id, frases: [] }
+    }
+    const lista = tipo === 'clima' ? lineasClima(c) : tipo === 'ropa' ? [consejoRopa(c)].filter(Boolean) : tipo === 'pronostico' ? lineasPronostico(c) : tipo === 'pregunta' ? lineasPregunta(c) : tipo === 'lugar' ? lineasLugar(c) : DATOS
+    const nuevas = lista.filter((x) => !memoria.dichos.has(x))
+    if (!nuevas.length) continue
+    const frase = tipo === 'pregunta' || tipo === 'dato' ? azar(nuevas) : nuevas[0] // lo del lugar va en orden: lo más interesante primero
+    memoria.dichos.add(frase)
+    const gesto = tipo === 'pregunta' ? azar(['curioso', 'saludo']) : tipo === 'dato' || tipo === 'lugar' ? 'senalar' : tipo === 'clima' && c.animo === 'calor' ? 'verano' : tipo === 'clima' && c.animo === 'frio' ? 'invierno' : 'senalar'
+    return { tipo, frases: [frase], gesto, pregunta: tipo === 'pregunta' ? frase : null }
+  }
+  // Se acabó lo nuevo: sigue con sonidos y gestos (ZUMI nunca se queda quieto)
+  return { tipo: 'sonido', ...sonidoDelMomento(c), frases: [] }
+}

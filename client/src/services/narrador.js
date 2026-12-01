@@ -145,7 +145,52 @@ function reproducirFrase(f, dicho) {
   })
 }
 
-export async function hablar(frases, { silencio = vozSilenciada() } = {}) {
+// ---- Turnos: ZUMI nunca se corta a sí mismo ----
+// «ambiente»: lo que dice por iniciativa propia (saludo, comentarios, preguntas). Nunca interrumpe: si ya
+//   está hablando o hay una pantalla ocupada (llamada, paseo, ruta…), no dice nada.
+// «respuesta»: lo que la persona pidió (tocar un botón, preguntar). Corta lo de ambiente, pero espera a
+//   que termine una alerta.
+// «urgente»: alertas oficiales. Corta todo.
+const RANGO = { ambiente: 0, respuesta: 1, urgente: 2 }
+let enCurso = null // { prioridad, terminado, fin }
+let ultimaVoz = 0
+const ocupantes = new Set()
+/** Una pantalla que conversa por su cuenta (llamada, paseo, ruta…) pide que ZUMI no comente encima. */
+export function ocupar(nombre) {
+  ocupantes.add(nombre)
+  return () => ocupantes.delete(nombre)
+}
+export const ocupado = () => ocupantes.size > 0
+/** Milisegundos desde que ZUMI dejó de hablar por última vez (0 si está hablando). */
+export const msDesdeUltimaVoz = () => (estado.hablando ? 0 : Date.now() - ultimaVoz)
+const esperarMs = (ms) => new Promise((ok) => setTimeout(ok, ms))
+
+export async function hablar(frases, { silencio = vozSilenciada(), prioridad = 'respuesta', esperar = false } = {}) {
+  if (!frases?.length) return false
+  if (prioridad === 'ambiente' && (estado.hablando || ocupado())) return false
+  // Algo más importante está sonando (una alerta): se espera el turno en vez de cortarlo
+  if (estado.hablando && enCurso && RANGO[enCurso.prioridad] > RANGO[prioridad]) await enCurso.terminado
+  // «esperar»: termina tu frase y después sigo (p. ej. la respuesta después del «Mmm… a ver»)
+  else if (esperar && estado.hablando && enCurso) await Promise.race([enCurso.terminado, esperarMs(9000)])
+  if (prioridad === 'ambiente' && (estado.hablando || ocupado())) return false
+  let fin
+  const mio = { prioridad, terminado: new Promise((ok) => (fin = ok)), fin: () => fin() }
+  enCurso?.fin()
+  enCurso = mio
+  try {
+    return await decir(frases, silencio)
+  } finally {
+    mio.fin()
+    if (enCurso === mio) {
+      enCurso = null
+      ultimaVoz = Date.now()
+    }
+  }
+}
+
+let turno = 0
+async function decir(frases, silencio) {
+  const yo = ++turno
   // ZUMI tiene una sola voz (la del servidor). La voz del teléfono solo se usa si la app no tiene servidor.
   const s = silencio || (API_URL && usarVozPropia()) ? null : sintesis()
   sintesis()?.cancel()
@@ -159,7 +204,7 @@ export async function hablar(frases, { silencio = vozSilenciada() } = {}) {
   const pedidos = []
   const pedir = (i) => (pedidos[i] ??= i < frases.length && !frases[i]?.pelicula ? pedirFrase(paraVoz(textoDe(frases[i]))).catch(() => null) : Promise.resolve(null))
   for (let i = 0; i < frases.length; i++) {
-    if (estado.frases !== frases) return false // se interrumpió
+    if (turno !== yo) return false // se interrumpió
     estado = { ...estado, frase: i }
     avisar()
     // Película: ZUMI la actúa con su voz; si no se puede (sin escenario o sin sonido), la dice normal.
@@ -170,7 +215,7 @@ export async function hablar(frases, { silencio = vozSilenciada() } = {}) {
       const linea = paraVoz(textoDe(frases[i]))
       // «audioPropio»: la película no tiene diálogo (ruido real de un temblor): se oye tal cual
       const f = propia && !silencio && !frases[i].audioPropio ? await pedirFrase(linea).catch(() => null) : null
-      if (estado.frases !== frases) return false
+      if (turno !== yo) return false
       const hecho = await new Promise((ok) => {
         cortarPelicula = () => ok(true)
         // sin la voz de ZUMI disponible, la película usa su propio audio (mejor que quedar mudo)
@@ -182,7 +227,7 @@ export async function hablar(frases, { silencio = vozSilenciada() } = {}) {
         })
       })
       cortarPelicula = null
-      if (estado.frases !== frases) return false
+      if (turno !== yo) return false
       if (hecho) continue
       // No se pudo actuar: la dice con su voz de narrador
       if (propia) pedidos[i] = pedirFrase(paraVoz(textoDe(frases[i]))).catch(() => null)
@@ -190,9 +235,9 @@ export async function hablar(frases, { silencio = vozSilenciada() } = {}) {
     if (propia) {
       pedir(i + 1) // la siguiente frase se va preparando mientras ZUMI habla
       let f = await pedir(i)
-      if (estado.frases !== frases) return false
+      if (turno !== yo) return false
       if (!f) f = await pedirFrase(paraVoz(textoDe(frases[i]))).catch(() => null) // un reintento
-      if (estado.frases !== frases) return false
+      if (turno !== yo) return false
       if (f) {
         await reproducirFrase(f, paraVoz(textoDe(frases[i])))
         URL.revokeObjectURL(f.url)
@@ -229,7 +274,7 @@ export async function hablar(frases, { silencio = vozSilenciada() } = {}) {
       s.speak(u)
     })
   }
-  if (estado.frases === frases) {
+  if (turno === yo) {
     estado = { hablando: false, frase: -1, frases }
     avisar()
   }
@@ -237,6 +282,10 @@ export async function hablar(frases, { silencio = vozSilenciada() } = {}) {
 }
 
 export function callar() {
+  turno++
+  enCurso?.fin()
+  enCurso = null
+  ultimaVoz = Date.now()
   sintesis()?.cancel()
   cortarAudio?.()
   cortarPelicula?.()

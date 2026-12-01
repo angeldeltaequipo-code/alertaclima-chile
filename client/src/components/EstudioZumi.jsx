@@ -20,8 +20,7 @@ import {
   modoNarrador,
   nombrePreferido,
   vozDisponible,
-  vozSilenciada,
-} from '../services/narrador'
+  vozSilenciada, ocupar } from '../services/narrador'
 import { SUGERENCIAS, preguntarZumi } from '../services/zumiCerebro'
 import { PELICULAS, consejoDelDia, frasePelicula, peliculaPara, vistaHoy, yaVista } from '../services/cine'
 import { NIVELES, alertaPrincipal } from '../services/alertas'
@@ -204,6 +203,8 @@ function conPreguntaDeVuelta(texto, pregunta) {
 }
 
 export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'presentador', escenasIniciales, peliculaInicial = null, inicio = null, onCerrar }) {
+  // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
+  useEffect(() => ocupar('estudio'), [])
   const e = useNarrador()
   const ref = useRef(null)
   const [nombre, setNombre] = useState(nombrePreferido)
@@ -336,7 +337,8 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
     historial.current = [...historial.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: dicho }].slice(-6)
     setPensando(false)
     setUltima({ pregunta: q, ...r, texto: enTrozos(dicho).join(' ') })
-    hablar(enTrozos(dicho), { silencio })
+    // si alcanzó a decir «Mmm… a ver», termina esa frase y recién ahí responde (no se corta a sí mismo)
+    hablar(enTrozos(dicho), { silencio, esperar: true })
   }
 
   const SR = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
