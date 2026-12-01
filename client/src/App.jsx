@@ -46,6 +46,7 @@ import { leerGrupo as leerGrupoFamilia } from './services/familiaGPS'
 import { callar, elegirTraje, hablar, modoNarrador } from './services/narrador'
 import { entenderOrden } from './services/ordenesVoz'
 import { reanudarSegundoPlano } from './services/segundoPlano'
+import { enviarAliado, tomarAliadoDeLaDireccion } from './services/aliado'
 import { InvitacionNotificaciones } from './components/Notificaciones'
 import { NIVELES, alertaPrincipal } from './services/alertas'
 import { marcarVista, vibrar, yaVista } from './services/aviso'
@@ -131,6 +132,11 @@ export default function App() {
   const cuenta = useCuenta({ enLinea })
   // Plan Familia (SaaS): límites, precios y la pantalla de planes.
   const plan = usePlan({ enLinea, token: cuenta.token })
+  // Programa de aliados: el código del QR del almacén se guarda al llegar y se asigna al tener cuenta
+  useEffect(() => tomarAliadoDeLaDireccion(), [])
+  useEffect(() => {
+    if (cuenta.token) enviarAliado(cuenta.token)
+  }, [cuenta.token])
   // Al volver de Flow (?plan=gracias|cancelado|error) se abre la pantalla de planes con el resultado.
   const [planes, setPlanes] = useState(() => {
     const r = new URLSearchParams(location.search).get('plan')

@@ -57,3 +57,8 @@ export const bloquearUsuario = (clave, id, bloquear, motivo) =>
 // ---- Ingresos (plan Familia) ----
 export const metricasPlanes = (clave) => pedir('/planes/metricas', clave)
 export const regalarPlan = (clave, usuarioId, dias) => pedir('/planes/cortesia', clave, { method: 'POST', body: JSON.stringify({ usuarioId, dias }) })
+
+// Programa de aliados (almacenes y vendedores con su QR)
+export const listarAliados = (clave) => pedir('/aliados', clave)
+export const crearAliado = (clave, datos) => pedir('/aliados', clave, { method: 'POST', body: JSON.stringify(datos) })
+export const cambiarAliado = (clave, id, datos) => pedir(`/aliados/${id}`, clave, { method: 'PATCH', body: JSON.stringify(datos) })

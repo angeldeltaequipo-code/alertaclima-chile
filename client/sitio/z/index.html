@@ -52,6 +52,13 @@ ol{text-align:left;font-size:17px;line-height:1.5;color:#cfdbe6;padding-left:22p
     var a = document.getElementById('aliado')
     a.textContent = 'Te lo recomendó un comercio aliado de ZUMI'
     a.hidden = false
+    // cuenta el escaneo (sin guardar quién) y muestra el nombre del almacén
+    try {
+      fetch('https://alertaclima-api.onrender.com/api/aliados/visita', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ codigo: codigo }) })
+        .then(function (r) { return r.ok ? r.json() : null })
+        .then(function (d) { if (d && d.nombre) a.textContent = 'Te lo recomendó ' + d.nombre + ', aliado de ZUMI' })
+        .catch(function () {})
+    } catch (e) {}
   }
   // Google Play: se activa cuando la app esté publicada (cambia PLAY a true)
   var PLAY = false
