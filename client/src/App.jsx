@@ -46,7 +46,7 @@ import { leerGrupo as leerGrupoFamilia } from './services/familiaGPS'
 import { callar, elegirTraje, hablar, modoNarrador } from './services/narrador'
 import { entenderOrden } from './services/ordenesVoz'
 import { reanudarSegundoPlano } from './services/segundoPlano'
-import { enviarAliado, tomarAliadoDeLaDireccion } from './services/aliado'
+import { enviarAliado, tomarAliadoDeLaDireccion, tomarAliadoDeLaInstalacion } from './services/aliado'
 import { InvitacionNotificaciones } from './components/Notificaciones'
 import { NIVELES, alertaPrincipal } from './services/alertas'
 import { marcarVista, vibrar, yaVista } from './services/aviso'
@@ -133,7 +133,12 @@ export default function App() {
   // Plan Familia (SaaS): límites, precios y la pantalla de planes.
   const plan = usePlan({ enLinea, token: cuenta.token })
   // Programa de aliados: el código del QR del almacén se guarda al llegar y se asigna al tener cuenta
-  useEffect(() => tomarAliadoDeLaDireccion(), [])
+  useEffect(() => {
+    tomarAliadoDeLaDireccion()
+    tomarAliadoDeLaInstalacion().then(() => cuentaTokenRef.current && enviarAliado(cuentaTokenRef.current))
+  }, [])
+  const cuentaTokenRef = useRef(null)
+  cuentaTokenRef.current = cuenta.token
   useEffect(() => {
     if (cuenta.token) enviarAliado(cuenta.token)
   }, [cuenta.token])

@@ -30,6 +30,24 @@ export function tomarAliadoDeLaDireccion() {
   }
 }
 
+/**
+ * App de Android instalada desde Google Play por el QR de un almacén: Play entrega «afiliado=CODIGO»
+ * (el «referrer» de la instalación). Se lee una sola vez, en la primera apertura.
+ */
+export async function tomarAliadoDeLaInstalacion() {
+  try {
+    const { Capacitor } = await import('@capacitor/core')
+    if (Capacitor.getPlatform?.() !== 'android' || localStorage.getItem('ac:referrer-leido')) return
+    localStorage.setItem('ac:referrer-leido', '1')
+    const { InstallReferrer } = await import('@capgo/capacitor-install-referrer')
+    const { referrer } = await InstallReferrer.getReferrer()
+    const c = limpio(new URLSearchParams(decodeURIComponent(referrer ?? '')).get('afiliado'))
+    if (c.length >= 3 && !localStorage.getItem(CLAVE)) localStorage.setItem(CLAVE, JSON.stringify({ codigo: c, t: Date.now() }))
+  } catch {
+    /* sin Play o sin referrer */
+  }
+}
+
 /** Con la cuenta abierta: asigna el aliado en el servidor (una vez). */
 export async function enviarAliado(token) {
   const codigo = leerAliado()
