@@ -45,6 +45,7 @@ import { BotonZumi } from './components/Zumi'
 import { leerGrupo as leerGrupoFamilia } from './services/familiaGPS'
 import { callar, elegirTraje, hablar, modoNarrador } from './services/narrador'
 import { entenderOrden } from './services/ordenesVoz'
+import { reanudarSegundoPlano } from './services/segundoPlano'
 import { InvitacionNotificaciones } from './components/Notificaciones'
 import { NIVELES, alertaPrincipal } from './services/alertas'
 import { marcarVista, vibrar, yaVista } from './services/aviso'
@@ -214,6 +215,7 @@ export default function App() {
     if (leerGrupo()) {
       vigilarUbicacion()
       vigiaFamiliar()
+      reanudarSegundoPlano() // Android: si la persona lo activó, sigue compartiendo con la app cerrada
     }
     const alCrear = () => leerGrupo() && (vigilarUbicacion(), vigiaFamiliar())
     window.addEventListener('ac:familia-gps', alCrear)

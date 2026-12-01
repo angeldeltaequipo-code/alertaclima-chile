@@ -5,6 +5,7 @@
 // aparece al tocar. Los lugares seguros (Casa, Colegio, Trabajo) avisan llegadas y salidas, el teléfono
 // guarda el recorrido del día y la familia puede avisar «Estoy bien» o pedir ayuda con un toque.
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { activarSegundoPlano, desactivarSegundoPlano, segundoPlanoActivo, segundoPlanoDisponible } from '../services/segundoPlano'
 import {
   cambiarCompartir,
   cambiarTelefono,
@@ -371,6 +372,61 @@ function Actividad({ eventos, ahora }) {
   )
 }
 
+/**
+ * «Que te encuentren aunque ZUMI esté cerrada» (Android). Antes de pedir el permiso se explica en simple
+ * qué se comparte, con quién y cómo apagarlo (así lo pide Google y así debe ser).
+ */
+function SegundoPlano({ g }) {
+  const [activo, setActivo] = useState(segundoPlanoActivo)
+  const [explicar, setExplicar] = useState(false)
+  if (!segundoPlanoDisponible() || !g.compartir) return null
+  if (activo)
+    return (
+      <div className="flex min-h-14 items-center gap-3 rounded-[22px] border border-emerald-400/40 bg-emerald-400/10 px-4 py-3">
+        <span aria-hidden="true">🛡️</span>
+        <span className="flex-1 text-[15px] leading-snug">
+          <strong className="block">Te pueden encontrar aunque ZUMI esté cerrada</strong>
+          Verás un aviso fijo de ZUMI mientras esté activo.
+        </span>
+        <button type="button" onClick={() => desactivarSegundoPlano().then(() => setActivo(false))} className="min-h-11 rounded-full bg-white/10 px-3 text-[14px] font-bold">
+          Apagar
+        </button>
+      </div>
+    )
+  return (
+    <div className="rounded-[22px] border border-amber-300/40 bg-amber-300/10 px-4 py-3">
+      <p className="text-[16px] font-bold">Que tu familia te encuentre aunque ZUMI esté cerrada</p>
+      <p className="mt-1 text-[14.5px] leading-snug text-texto-2">Si te pierdes, te pasa algo o quedas atrapado, tu familia verá dónde estás o el último lugar donde estuviste.</p>
+      {explicar ? (
+        <>
+          <ul className="mt-2 space-y-1 text-[14.5px] leading-snug">
+            <li>• ZUMI usará tu ubicación <strong>también con la app cerrada o el teléfono bloqueado</strong>.</li>
+            <li>• Solo la ve tu familia, cifrada. Ni ZUMI puede verla.</li>
+            <li>• Se envía cada pocos minutos, cuidando la batería.</li>
+            <li>• Verás un aviso fijo de ZUMI mientras esté activo, y lo apagas cuando quieras aquí.</li>
+          </ul>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => activarSegundoPlano().then((ok) => setActivo(ok))}
+              className="min-h-12 flex-1 rounded-full bg-white text-[16px] font-bold text-black"
+            >
+              Activar
+            </button>
+            <button type="button" onClick={() => setExplicar(false)} className="min-h-12 rounded-full px-4 text-[15px] font-semibold">
+              Ahora no
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type="button" onClick={() => setExplicar(true)} className="mt-3 min-h-12 w-full rounded-full bg-white text-[16px] font-bold text-black">
+          Ver cómo funciona
+        </button>
+      )}
+    </div>
+  )
+}
+
 function AvisosFamilia() {
   const [permiso, setPermiso] = useState(() => ('Notification' in window ? Notification.permission : 'no'))
   if (permiso === 'no' || permiso === 'granted') return null
@@ -397,7 +453,10 @@ function Ajustes({ g }) {
         <div className="space-y-3 border-t border-linea px-4 pt-3 pb-4">
           <label className="flex min-h-12 items-center justify-between gap-3">
             <span className="text-[15px]">{g.compartir ? 'Compartiendo mi ubicación' : 'Mi ubicación está oculta'}</span>
-            <input type="checkbox" role="switch" checked={g.compartir} onChange={(e) => cambiarCompartir(e.target.checked)} className="size-6 accent-white" aria-label="Compartir mi ubicación con mi familia" />
+            <input type="checkbox" role="switch" checked={g.compartir} onChange={(e) => {
+                cambiarCompartir(e.target.checked)
+                if (!e.target.checked) desactivarSegundoPlano()
+              }} className="size-6 accent-white" aria-label="Compartir mi ubicación con mi familia" />
           </label>
           <form
             onSubmit={(e) => {
@@ -421,7 +480,7 @@ function Ajustes({ g }) {
           <p className="text-[12.5px] text-texto-2">Tu teléfono viaja cifrado y solo lo ve tu familia, para llamarte o escribirte con un toque.</p>
           <button
             type="button"
-            onClick={() => window.confirm('¿Salir de la familia? Dejarás de compartir y de ver sus ubicaciones.') && salirDeFamilia()}
+            onClick={() => window.confirm('¿Salir de la familia? Dejarás de compartir y de ver sus ubicaciones.') && (desactivarSegundoPlano(), salirDeFamilia())}
             className="min-h-11 w-full text-[15px] font-semibold text-peligro"
           >
             Salir de la familia
@@ -531,6 +590,7 @@ export default function GPSFamiliar({ invitacion = null, onInvitacionUsada = () 
       <EstoyBien />
       <Actividad eventos={eventos} ahora={ahora} />
       <Lugares lugares={lugares} yo={yo} />
+      <SegundoPlano g={g} />
       <AvisosFamilia />
       <button type="button" onClick={invitar} className="boton-linea w-full text-[16px] !text-texto">
         {copiado ? '¡Enlace copiado!' : '+ Invitar a alguien más'}

@@ -253,7 +253,7 @@ export function PantallaSOS({ nombre, onCerrar, atrapado = false }) {
             <li><strong>Llamar en un toque</strong> a Carabineros, Bomberos, SAMU o un rescate especial. Las llamadas a emergencias son gratis, aunque no tengas saldo.</li>
             <li><strong>Avisar a tu familia</strong>: arma un mensaje con tu ubicación exacta (y tus últimas posiciones) para enviar por SMS o WhatsApp. Tú decides cuándo se envía.</li>
             <li><strong>Sin internet</strong>: el SMS usa la red celular, así que muchas veces sale aunque no tengas datos móviles.</li>
-            <li><strong>Tu GPS familiar</strong> (en «Mi familia») les muestra dónde estás mientras tengas la app abierta.</li>
+            <li><strong>Tu GPS familiar</strong> (en «Mi familia») les muestra dónde estás mientras tengas la app abierta. En Android puedes activar que te encuentren aunque ZUMI esté cerrada.</li>
           </ol>
           <p className="mt-2 text-[13px] text-white/70">Al llamar, di primero: qué pasó, dónde estás (calle, número o algo cercano) y cuántas personas necesitan ayuda. No cuelgues hasta que te lo digan.</p>
         </section>
