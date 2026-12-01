@@ -17,7 +17,7 @@ Todo lo que pide Google Play Console, listo para copiar. Entre paréntesis va el
 
 **Nombre de la app (30):** ZUMI: alertas y clima Chile
 
-**Descripción breve (80):** Alertas oficiales, el clima de tu comuna y tu familia, con tu amigo ZUMI.
+**Descripción breve (80):** Alertas oficiales, sismos, SOS y tu familia en el mapa, con tu amigo ZUMI.
 
 **Categoría:** Clima. **Etiquetas:** Clima, Seguridad, Familia.
 
@@ -35,8 +35,8 @@ Cuando SENAPRED publica una alerta en tu comuna, ZUMI te avisa al instante, aunq
 ZUMI VIVE EN TU TELÉFONO
 Respira, parpadea y reacciona cuando lo tocas. Te cuenta hora a hora qué llevar, cambia con la lluvia, el frío y la noche, y tiene ocho looks para elegir.
 
-LLAMA A ZUMI
-Pregúntale por voz si va a llover, qué hacer si tiembla o qué llevar al viaje. Te responde al tiro, como en una llamada.
+HÁBLALE A ZUMI
+Mantén apretado el botón ZUMI y pídele lo que necesites: «llévame a Concordia 58, Linares», «¿tembló?», «¿dónde hay una farmacia cerca?» o «SOS». La app lo hace por ti. Y si le preguntas si va a llover o qué hacer si tiembla, te responde con su voz.
 
 EL MAPA VIVO DE CHILE
 Radar de lluvia animado, sismos, alertas, calidad del aire y reportes de tus vecinos en capas que prendes y apagas. Vías de evacuación y zonas seguras para llegar a pie.
@@ -44,14 +44,11 @@ Radar de lluvia animado, sismos, alertas, calidad del aire y reportes de tus vec
 VIAJA CON ZUMI
 Dile a dónde vas y mira el clima de cada tramo del camino a la hora en que vas a pasar: lluvia, nieve, viento o niebla. Te dice la mejor hora para salir y dónde descansar.
 
-VUELA SOBRE CHILE
-Vuela con ZUMI y su jetpack sobre la maqueta 3D real de Google en 11 ciudades de Chile, descubre lugares con historia y juega la carrera de aros contra el reloj.
-
 TU FAMILIA, A SALVO
-Mira a tu familia en un mapa, recibe un aviso cuando llegan al colegio o a la casa, y con un toque pueden mandar «Estoy bien» o pedir ayuda. La ubicación viaja cifrada de extremo a extremo: ni nosotros podemos verla.
+Mira a tu familia en un mapa, recibe un aviso cuando llegan al colegio o a la casa, y con un toque pueden mandar «Estoy bien» o pedir ayuda. Si lo activas, tu familia te encuentra aunque ZUMI esté cerrada. La ubicación viaja cifrada de extremo a extremo: ni nosotros podemos verla.
 
-BOTÓN SOS
-En una emergencia llama al 131, 132 o 133, o manda tu ubicación a tu familia con un toque.
+SOS Y ALARMA DE AUXILIO
+En una emergencia llama al 131, 132, 133 o a un rescate especial con un toque, o manda tu ubicación exacta a tu familia por SMS, que muchas veces sale aunque no tengas datos. Si quedas atrapado, la alarma de auxilio hace sonar tu teléfono fuerte y repetido, y la pantalla parpadea, para que los rescatistas te escuchen y te vean.
 
 TUS DATOS SON TUYOS
 Sin cuenta para usarla. Sin publicidad. No vendemos tus datos. Borras tu cuenta cuando quieras.
@@ -110,6 +107,17 @@ Importante: ZUMI no es una app del Gobierno de Chile ni está asociada a SENAPRE
 (*) El GPS familiar viaja cifrado de extremo a extremo: el servidor no puede leerlo y lo borra a las 48 horas. Para Google eso no cuenta como dato recopilado.
 
 No se usa ningún dato para publicidad ni para rastrear entre apps.
+
+### Permiso de ubicación con la app cerrada (servicio en primer plano)
+
+La app usa un **servicio en primer plano de tipo «ubicación»** (con notificación fija) solo si la persona lo activa en Mi familia. No pide el permiso «ubicación en segundo plano» (ACCESS_BACKGROUND_LOCATION), así que esa declaración no aplica; la que sí pide Google es la del servicio en primer plano.
+
+Play Console → Política → Contenido de la app → **Permisos de servicio en primer plano** → tipo **Ubicación**:
+
+- **Función:** «Seguridad familiar: compartir la ubicación con la familia en una emergencia».
+- **Descripción para Google (copiar):** «ZUMI es una app de alertas de emergencia para Chile (sismos, incendios, tsunamis). En Mi familia, la persona puede activar "Que tu familia te encuentre aunque ZUMI esté cerrada": mientras está activo, la app envía su ubicación cifrada de extremo a extremo a los integrantes de su grupo familiar cada pocos minutos, para que la encuentren si se pierde, tiene un accidente o queda atrapada después de un sismo. Se activa solo con un toque de la persona después de una explicación clara, muestra una notificación fija mientras está activo y se apaga en Mi familia. La ubicación no se usa para publicidad ni para ningún otro fin.»
+- **Qué pasa si se posterga o interrumpe:** «La familia dejaría de ver dónde está la persona justo en una emergencia, que es cuando más importa encontrarla.»
+- **Video (YouTube, «no listado», 30 a 60 s), grabado en el teléfono:** abrir ZUMI → Mi familia → tarjeta «Que tu familia te encuentre aunque ZUMI esté cerrada» → «Ver cómo funciona» (se ve la explicación) → «Activar» → aceptar el permiso → bajar la cortina y mostrar la notificación fija «ZUMI cuida a tu familia» → cerrar la app → en otro teléfono de la familia, mostrar que la ubicación se actualiza → volver y tocar «Apagar».
 
 ## Antes de publicar: pruebas cerradas
 
