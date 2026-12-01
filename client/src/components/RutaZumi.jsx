@@ -43,6 +43,7 @@ function Buscador({ origen, onElegir, onCerrar, consulta = '' }) {
   const [extra, setExtra] = useState([])
   const [compartido, setCompartido] = useState(null) // ubicación que te mandaron (link o coordenadas)
   const [aviso, setAviso] = useState(null)
+  const [listo, setListo] = useState(false) // terminó de buscar (para no decir «Buscando…» para siempre)
   const esLink = pareceUbicacion(q)
   const locales = useMemo(() => (esLink ? [] : buscarLugares(q)), [q, esLink])
   useEffect(() => {
@@ -62,7 +63,15 @@ function Buscador({ origen, onElegir, onCerrar, consulta = '' }) {
       return () => ac.abort()
     }
     if (q.trim().length < 3) return
-    const t = setTimeout(() => buscarDireccion(q, { signal: ac.signal, cerca: origen }).then(setExtra).catch(() => {}), 450)
+    setListo(false)
+    const t = setTimeout(
+      () =>
+        buscarDireccion(q, { signal: ac.signal, cerca: origen })
+          .then(setExtra)
+          .catch(() => {})
+          .finally(() => !ac.signal.aborted && setListo(true)),
+      450,
+    )
     return () => {
       clearTimeout(t)
       ac.abort()
@@ -171,7 +180,9 @@ function Buscador({ origen, onElegir, onCerrar, consulta = '' }) {
               </button>
             </li>
           ))}
-          {q.trim().length >= 2 && !lista.length && !aviso && <li className="py-3 text-[15px] text-white/60">Buscando…</li>}
+          {q.trim().length >= 2 && !lista.length && !aviso && (
+            <li className="py-3 text-[15px] text-white/60">{listo ? 'No encontré ese lugar. Prueba con otro nombre, con la calle y el número, o con la comuna.' : 'Buscando…'}</li>
+          )}
         </ul>
       </div>
     </div>

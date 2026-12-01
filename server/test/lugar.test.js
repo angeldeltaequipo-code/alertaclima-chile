@@ -33,3 +33,10 @@ test('«su nombre» dice de quién es y no entra el clima de Köppen', () => {
   assert.ok(d.includes('Se cree que el nombre de Castro procede del idioma chono y que significa "cerro pequeño".'))
   assert.ok(!d.some((x) => /Köppen/.test(x)))
 })
+
+test('no entra nada desde «Enlaces externos» (links rotos, Biblioteca del Congreso)', () => {
+  const t = `Yerbas Buenas fue declarada Zona Típica en 1987 por su patrimonio colonial.\n\nEnlaces externos\nIndicadores comunales de Yerbas Buenas en la Biblioteca del Congreso Nacional de Chile (enlace roto disponible en Internet Archive).`
+  const d = elegirDatos(t, 'Yerbas Buenas')
+  assert.equal(d.length, 1)
+  assert.ok(!d.some((x) => /Biblioteca|enlace/.test(x)))
+})

@@ -10,7 +10,7 @@ const BUENAS = [
   [/atractivo|parque nacional|reserva|volcán|lago|playa|río|cerro|termas|vino|viña/i, 2],
   [/historia|antigua|colonial|jesuit|hacienda|batalla|indígena|pueblo/i, 2],
 ]
-const MALAS = /köppen|geomorfol|emisora|\bradio\b|diario|\bFM\b|baby fútbol|diversas figuras|distintos ámbitos|onomástica|distrito electoral|circunscripci|limita (al|con)|superficie|habitantes según|censo|diputad|senador|alcald|concejal|coordenadas|^véase|kil[oó]metros cuadrados|km²|provincia de [A-ZÁÉÍÓÚ]\w+ y (de )?la región|integra junto/i
+const MALAS = /enlace|internet archive|historial|biblioteca del congreso|indicadores comunales|wikimedia|commons|köppen|geomorfol|emisora|\bradio\b|diario|\bFM\b|baby fútbol|diversas figuras|distintos ámbitos|onomástica|distrito electoral|circunscripci|limita (al|con)|superficie|habitantes según|censo|diputad|senador|alcald|concejal|coordenadas|^véase|kil[oó]metros cuadrados|km²|provincia de [A-ZÁÉÍÓÚ]\w+ y (de )?la región|integra junto/i
 
 // «Pichilemu (del mapudungun: pichilemu ‘bosque pequeño’) es…» → «Pichilemu, que en mapudungun significa «bosque pequeño», es…»
 const LENGUA = /\s*\((?:del|en) (mapudung[uú]n|aimara|quechua|kunza|chono)[^:()]*:[^‘'"“()]*[‘'"“]([^’'"”()]+)[’'"”][^()]*\)/i
@@ -28,8 +28,10 @@ const limpiar = (t) =>
 
 /** Parte el texto en oraciones (sin cortar «N.°», «km.», iniciales). */
 export function oraciones(texto) {
+  // lo que viene desde «Referencias» o «Enlaces externos» no es contenido (son citas y links)
+  const cuerpo = String(texto ?? '').split(/\n\s*(Referencias|Notas|Enlaces externos|Véase también|Bibliografía)\s*\n/)[0]
   // cada línea es un párrafo; las líneas sin punto final son títulos de sección («Historia») y se saltan
-  return String(texto ?? '')
+  return cuerpo
     .split(/\n+/)
     .map(limpiar)
     .filter((l) => /[.!?»]$/.test(l))

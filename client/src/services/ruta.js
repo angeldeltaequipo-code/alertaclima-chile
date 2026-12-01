@@ -144,7 +144,9 @@ export function categoriaCercana(texto) {
 
 async function cercanos({ filtro, nombre }, cerca, signal) {
   const q = `[out:json][timeout:12];nwr(around:8000,${cerca.lat},${cerca.lng})${filtro};out center 40;`
-  const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: `data=${encodeURIComponent(q)}`, signal })
+  // el servicio público a veces tarda mucho: si no responde en 5 s, quedan los resultados del buscador
+  const corte = AbortSignal.timeout(5000)
+  const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: `data=${encodeURIComponent(q)}`, signal: AbortSignal.any ? AbortSignal.any([signal, corte].filter(Boolean)) : corte })
   if (!r.ok) return []
   const d = await r.json()
   return (d.elements ?? [])
@@ -209,11 +211,21 @@ async function nominatim(texto, cerca, signal) {
 export async function buscarDireccion(texto, { signal, cerca } = {}) {
   const cat = cerca ? categoriaCercana(texto) : null
   if (cat) {
-    const l = await cercanos(cat, cerca, signal).catch((e) => {
-      if (e.name === 'AbortError') throw e
-      return []
-    })
-    if (l.length) return l
+    // «farmacia»: las más cercanas de OpenStreetMap (Overpass) y, en paralelo, el buscador por nombre
+    const [l, p] = await Promise.all([
+      cercanos(cat, cerca, signal).catch((e) => {
+        if (signal?.aborted) throw e
+        return []
+      }),
+      photon(cat.nombre, cerca, signal).catch((e) => {
+        if (signal?.aborted) throw e
+        return []
+      }),
+    ])
+    const porNombre = p.filter((x) => !x.calle && metros(cerca, x) < 30000).sort((a, b) => metros(cerca, a) - metros(cerca, b))
+    const res = [...l]
+    for (const x of porNombre) if (!res.some((v) => metros(v, x) < 80) && res.length < 8) res.push({ ...x, sub: conDistancia(x.sub, x, cerca) })
+    if (res.length) return res
   }
   const conNumero = /\d/.test(texto) && /[a-záéíóúñ]{3,}/i.test(texto)
   const fallo = (e) => {

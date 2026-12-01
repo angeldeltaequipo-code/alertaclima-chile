@@ -10,7 +10,7 @@ const SEMANA = 7 * 24 * 3600e3
 /** Frases de historia y cultura de la comuna (se guardan una semana en el teléfono). */
 export async function historiaDeComuna(comuna) {
   if (!comuna?.nombre || !API_URL) return []
-  const k = `lugar:${comuna.cut ?? comuna.nombre}`
+  const k = `lugar2:${comuna.cut ?? comuna.nombre}`
   const g = leer(k, null)
   if (g && Date.now() - g.en < SEMANA) return g.datos
   try {
