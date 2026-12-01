@@ -32,18 +32,16 @@ test('voz Gemini: pide el estilo de ZUMI y devuelve WAV', async () => {
   delete process.env.GEMINI_API_KEY
 })
 
-test('si Gemini no tiene el modelo, prueba el siguiente', async () => {
+test('usa un solo modelo de voz (no cambia a otro que suene distinto)', async () => {
   const { vozGemini } = await import('../services/voz/index.js')
   process.env.GEMINI_API_KEY = 'prueba'
   const vistos = []
   const fetchFn = async (url, op) => {
-    const m = JSON.parse(op.body).model
-    vistos.push(m)
-    if (vistos.length === 1) return { ok: false, status: 404, text: async () => 'no existe' }
-    return { ok: true, json: async () => ({ steps: [{ type: 'model_output', content: [{ type: 'audio', data: Buffer.alloc(10).toString('base64') }] }] }) }
+    vistos.push(JSON.parse(op.body).model)
+    return { ok: false, status: 404, text: async () => 'no existe' }
   }
-  await vozGemini('hola', { fetchFn })
-  assert.equal(vistos.length, 2)
+  await assert.rejects(vozGemini('hola', { fetchFn }))
+  assert.deepEqual(vistos, ['gemini-3.8-flash-lite-tts'])
   delete process.env.GEMINI_API_KEY
 })
 

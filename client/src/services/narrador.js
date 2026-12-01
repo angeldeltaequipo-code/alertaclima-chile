@@ -192,9 +192,9 @@ let turno = 0
 async function decir(frases, silencio) {
   const yo = ++turno
   // ZUMI tiene una sola voz (la del servidor). La voz del teléfono solo se usa si la app no tiene servidor.
-  // La voz de ZUMI viene del servidor. Si el servidor no puede (se acabó el cupo diario de la voz),
-  // ZUMI no se queda mudo: habla con la voz del teléfono hasta que vuelva la suya.
-  const s = silencio ? null : sintesis()
+  // ZUMI tiene UNA sola voz, la suya (del servidor). Nunca se usa la voz del teléfono: sonaba como otra
+  // persona. Sin servidor (versión sin internet) se muestra lo que dice en el globo, sin voz.
+  const s = silencio || API_URL ? null : sintesis()
   sintesis()?.cancel()
   cortarAudio?.()
   estado = { hablando: true, frase: 0, frases }
@@ -238,7 +238,11 @@ async function decir(frases, silencio) {
       pedir(i + 1) // la siguiente frase se va preparando mientras ZUMI habla
       let f = await pedir(i)
       if (turno !== yo) return false
-      if (!f) f = await pedirFrase(paraVoz(textoDe(frases[i]))).catch(() => null) // un reintento
+      if (!f) {
+        // un reintento con calma (a veces la primera vez la frase tarda en generarse)
+        await new Promise((ok) => setTimeout(ok, 1200))
+        if (turno === yo) f = await pedirFrase(paraVoz(textoDe(frases[i]))).catch(() => null)
+      }
       if (turno !== yo) return false
       if (f) {
         await reproducirFrase(f, paraVoz(textoDe(frases[i])))

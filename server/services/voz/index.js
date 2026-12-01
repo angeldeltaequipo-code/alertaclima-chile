@@ -26,7 +26,10 @@ export const vozActiva = () => proveedorVoz() !== null
 export const ESTILO_ZUMI =
   process.env.ZUMI_ESTILO_VOZ ??
   'Personaje de dibujos animados: un panda rojo chico (un niño de unos diez años), súper extrovertido, juguetón y con mucha energía, tierno y travieso. Voz de caricatura juvenil, nada de voz de mujer adulta. Habla en español latino, rápido y sonriendo, con entusiasmo y chispa, como el héroe alegre de una película animada.'
-const MODELOS_GEMINI = () => (process.env.GEMINI_TTS_MODELO ? [process.env.GEMINI_TTS_MODELO] : ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview'])
+// UN solo modelo: cada modelo hace sonar distinta a la misma voz, y mezclarlos hacía que ZUMI cambiara de
+// voz entre frases. Si este modelo falla, la frase falla (la app reintenta) en vez de sonar como otro.
+export const MODELO_VOZ = () => process.env.GEMINI_TTS_MODELO || 'gemini-3.8-flash-lite-tts'
+const MODELOS_GEMINI = () => [MODELO_VOZ()]
 
 /** Texto + estilo → WAV (16 bits, mono). Usa la API de «interactions» de Gemini. */
 // Voces de Gemini que se pueden probar (para elegir la de ZUMI); la que usa la app es VOZ_ZUMI().
@@ -164,7 +167,7 @@ function anotarCupo(error) {
   const ms = r ? ((+r[1] || 0) * 3600 + (+r[2] || 0) * 60 + (+r[3] || 0)) * 1000 : 0
   sinCupoHasta = Date.now() + Math.min(Math.max(ms, 60_000), 12 * 3600_000)
 }
-const clave = (t) => createHash('sha1').update(`${proveedorVoz()}|${VOZ_ZUMI()}|${JSON.stringify(ajustesVoz())}|${t}`).digest('hex')
+const clave = (t) => createHash('sha1').update(`${proveedorVoz()}|${VOZ_ZUMI()}|${MODELO_VOZ()}|${JSON.stringify(ajustesVoz())}|${t}`).digest('hex')
 
 let hilo = null
 let listo = null
