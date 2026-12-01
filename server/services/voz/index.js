@@ -160,6 +160,9 @@ const recordar = (k, b) => {
 // Cuando Gemini responde «sin cupo», no se le vuelve a preguntar hasta que se renueve (respuesta inmediata).
 let sinCupoHasta = 0
 export const vozSinCupo = () => Date.now() < sinCupoHasta
+// Último error de Google (sin la clave), para diagnosticar desde /api/voz/estado
+let ultimoFallo = null
+export const ultimoFalloVoz = () => ultimoFallo
 function anotarCupo(error) {
   const m = String(error?.message ?? '')
   if (!/\b429\b|rate limit|quota|RESOURCE_EXHAUSTED/i.test(m)) return
@@ -228,10 +231,12 @@ export async function sintetizar(texto, { matiz, voz } = {}) {
         const b = await vozGemini(t, { estilo: ESTILO_ZUMI + extra, ...(voz ? { voz } : {}) })
         recordar(k, b)
         aBase(k, b)
+        ultimoFallo = null
         return b
       } catch (e) {
         error = e
         anotarCupo(e)
+        ultimoFallo = { en: new Date().toISOString(), error: String(e.message ?? e).replace(/AIza[\w-]+/g, '[clave]').slice(0, 300) }
         console.error('Voz Gemini falló:', e.message)
         if (!vozSinCupo()) await new Promise((ok) => setTimeout(ok, 900))
       }

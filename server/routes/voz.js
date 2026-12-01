@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { MAX_TEXTO, proveedorVoz, sintetizar, ultimoModelo, vozActiva, vozSinCupo } from '../services/voz/index.js'
+import { MAX_TEXTO, MODELO_VOZ, proveedorVoz, sintetizar, ultimoFalloVoz, ultimoModelo, vozActiva, vozSinCupo } from '../services/voz/index.js'
 
 // Límite por IP: frases por minuto (un reporte completo son ~8 frases).
 const VENTANA = 60_000
@@ -21,7 +21,9 @@ function permitido(ip) {
  */
 export function vozRouter() {
   const r = Router()
-  r.get('/estado', (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ activa: vozActiva(), proveedor: proveedorVoz(), descansa: vozSinCupo() }))
+  r.get('/estado', (req, res) =>
+    res.set('Cache-Control', 'public, max-age=60').json({ activa: vozActiva(), proveedor: proveedorVoz(), descansa: vozSinCupo(), modelo: MODELO_VOZ(), ultimoFallo: ultimoFalloVoz() }),
+  )
   r.get('/', async (req, res, next) => {
     try {
       if (!vozActiva()) return res.status(503).json({ error: 'La voz de ZUMI no está disponible' })
