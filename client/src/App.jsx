@@ -302,6 +302,18 @@ export default function App() {
         return true
       case 'vista':
         setVista(o.vista)
+        if (o.sismos) {
+          // «¿tembló?» se contesta con el dato, no solo abriendo la pantalla
+          const l = riesgos.datos?.sismos ?? []
+          const s = l.reduce((a, b) => (new Date(b.hora) > new Date(a?.hora ?? 0) ? b : a), null)
+          if (s) {
+            const min = Math.max(1, Math.round((Date.now() - new Date(s.hora).getTime()) / 60000))
+            const cuando = min < 60 ? `hace ${min} ${min === 1 ? 'minuto' : 'minutos'}` : min < 1440 ? `hace ${Math.round(min / 60)} ${Math.round(min / 60) === 1 ? 'hora' : 'horas'}` : `hace ${Math.round(min / 1440)} ${Math.round(min / 1440) === 1 ? 'día' : 'días'}`
+            const mag = String(Math.round(s.magnitud * 10) / 10).replace('.', ',')
+            hablar([`El último temblor en Chile fue de ${mag}${s.lugar ? `, ${s.lugar}` : ''}, ${cuando}. Aquí los ves todos en el mapa.`], { prioridad: 'respuesta' }).catch(() => {})
+            return true
+          }
+        }
         decir()
         return true
       case 'alertas':

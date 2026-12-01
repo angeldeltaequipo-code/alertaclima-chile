@@ -89,9 +89,9 @@ const NOMBRES = COMUNAS.map((c) => ({ c, n: sinTildes(c.nombre) })).sort((a, b) 
 const PIDE_CLIMA = /\b(clima|tiempo|temperatura|grados|llov|lluv|llue|calor|frio|pronostico|viento|nieve|neva|como esta|como estara|hace)/
 
 /** ¿Pregunta por el clima en otra comuna? Devuelve la comuna o null. */
-export function comunaPedida(pregunta) {
+export function comunaPedida(pregunta, { cualquiera = false } = {}) {
   const t = ` ${sinTildes(pregunta).replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ')} `
-  if (!PIDE_CLIMA.test(t)) return null
+  if (!cualquiera && !PIDE_CLIMA.test(t)) return null
   for (const { c, n } of NOMBRES) {
     const i = t.indexOf(` ${n} `)
     if (i < 0) continue

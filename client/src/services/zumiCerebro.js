@@ -100,8 +100,8 @@ function conSaber(ctx, saber) {
 /** Pregunta a ZUMI. Si la persona además cuenta que tiene miedo o está preocupada, ZUMI lo acoge antes del dato. */
 export async function preguntarZumi(pregunta, datos, historial = [], opciones = {}) {
   const r = await preguntarZumiBase(pregunta, datos, historial, opciones)
-  if (r?.fuente === 'zumi' && sentimientoDe(pregunta) && PIDE_ALGO.test(pregunta) && !/^uy, te entiendo/i.test(r.texto)) {
-    return { ...r, texto: `Tranquilo, te entiendo. ${r.texto}` }
+  if (r?.fuente === 'zumi' && sentimientoDe(pregunta) && PIDE_ALGO.test(pregunta) && !/^(uy, )?te entiendo/i.test(r.texto)) {
+    return { ...r, texto: `Te entiendo. ${r.texto}` }
   }
   return r
 }
@@ -114,7 +114,7 @@ async function preguntarZumiBase(pregunta, datos, historial = [], { conCuenta = 
   // 0. Si la persona cuenta cómo se siente, ZUMI responde primero a eso (como un amigo), no a una palabra suelta.
   const sentir = sentimientoDe(pregunta)
   if (sentir && !PIDE_ALGO.test(pregunta)) {
-    const otra = S?.comunaPedida(pregunta)
+    const otra = S?.comunaPedida(pregunta, { cualquiera: true })
     let dato = ''
     if (otra) {
       try {
@@ -125,10 +125,12 @@ async function preguntarZumiBase(pregunta, datos, historial = [], { conCuenta = 
     }
     const quien = sentir.quien ? `por ${sentir.quien}` : ''
     const texto = otra
-      ? `Uy, te entiendo… es normal preocuparse ${quien}.${dato} Si la agregas a Mi familia, te aviso al tiro si hay cualquier alerta en ${otra.nombre}. ¿Quieres que lo hagamos?`
+      ? `Uy, te entiendo… es normal preocuparse ${quien}.${dato} Si se unen en «Mi familia», te aviso al tiro si hay cualquier alerta en ${otra.nombre}. ¿Quieres que lo hagamos?`
       : `Uy, te entiendo… ${quien ? `es normal preocuparse ${quien}.` : 'aquí estoy contigo.'} Cuéntame un poquito más: ¿te preocupa un temblor, la lluvia o alguna alerta?`
     return { texto: texto.replace(/\s+/g, ' ').trim(), fuente: 'zumi', rapida: true }
   }
+  // La hora del sol va antes que «qué hora es» de la memoria
+  if (/(a que hora|cuando|hora).*(sale el sol|se pone el sol|oscurece|anochece|amanece|atardece)/.test(sinTildes(pregunta))) return { texto: responderSinIA(pregunta, datos), fuente: 'zumi', rapida: true }
   // 0,5. Conversación de verdad: «y mañana», «sí», «no sé», «hace frío», «voy a Viña»… con datos en vivo.
   const consejo = /que hago|que hacer|como me (cuido|protejo)|consejo|por que|que es (un|una|el|la)|que significa/.test(sinTildes(pregunta))
   const conv = consejo ? null : responderConversacion(pregunta, datos, historial, { comunaPedida: S?.comunaPedida })
@@ -214,6 +216,7 @@ const QUIERE = {
   alerta: /alerta|senapred|alarma|evacu/,
   sismo: /sismo|temblor|terremoto|tembl|tiembla|tsunami|maremoto/,
   viento: /viento|rafaga|ventolera/,
+  amanecer: /(sale|salida del|se pone|puesta|oscurece|anochece|amanece|atardec)/,
   sol: /\buv\b|sol\b|rayos|quemar|soleado|despejado/,
   luna: /luna|estrella|cielo|planeta|noche estrellada/,
   aluvion: /aluvion|desborde|rio|quebrada|inund/,
@@ -288,7 +291,7 @@ export function responderSinIA(pregunta, { nombre, comuna, ahora, horas, dias, a
   if (QUIERE.sismo.test(t)) {
     const s = sismos?.[0]
     if (!s) return 'No tengo sismos recientes registrados. Puedes revisar la pestaña Riesgos.'
-    const horasAtras = Math.round((Date.now() - s.hora) / 3600e3)
+    const horasAtras = Math.max(0, Math.round((Date.now() - new Date(s.hora ?? s.fecha).getTime()) / 3600e3)) || 0
     return `El último sismo que registré fue de magnitud ${String(s.magnitud).replace('.', ',')}${s.lugar ? `, ${s.lugar}` : ''}, hace ${horasAtras < 1 ? 'menos de una hora' : `${horasAtras} ${horasAtras === 1 ? 'hora' : 'horas'}`}. Si tiembla fuerte: agáchate, cúbrete y afírmate.`
   }
 
@@ -305,7 +308,9 @@ export function responderSinIA(pregunta, { nombre, comuna, ahora, horas, dias, a
     const min = ref?.min ?? ahora.temperatura
     const llueve = dia ? (ref.lluvia ?? 0) >= 1 : prox.some((h) => h.lluvia >= 0.5)
     const partes = []
-    if (min <= 8) partes.push('abrígate bien, con parka y algo para el cuello')
+    const max = ref?.max ?? ahora?.temperatura ?? min
+    if (min <= 8 && max >= 20) partes.push(`vístete por capas: temprano y en la noche hace frío, pero a mediodía sube a ${Math.round(max)} grados`)
+    else if (min <= 8) partes.push('abrígate bien, con parka y algo para el cuello')
     else if (min <= 14) partes.push('lleva una chaqueta')
     else partes.push('anda liviano')
     if (llueve) partes.push('no olvides el paraguas')
@@ -333,6 +338,12 @@ export function responderSinIA(pregunta, { nombre, comuna, ahora, horas, dias, a
     return `Ahora el viento sopla a ${Math.round(ahora.viento)} kilómetros por hora${ahora.direccion != null ? ` desde el ${direccionViento(ahora.direccion)}` : ''}${ahora.rafagas >= 50 ? `, con ráfagas de hasta ${Math.round(ahora.rafagas)}. Cuidado con objetos sueltos` : ''}.`
   }
 
+  if (QUIERE.amanecer.test(t) && (hoy?.salida || hoy?.puesta)) {
+    const hh = (d) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
+    const d = dia?.d ?? hoy
+    const cuando = dia ? dia.nombre : 'hoy'
+    return `En ${lugar}, ${cuando} el sol sale a las ${hh(d.salida ?? hoy.salida)} y se pone a las ${hh(d.puesta ?? hoy.puesta)}.`
+  }
   if (QUIERE.sol.test(t)) {
     const uv = ahora?.uv ?? hoy?.uv
     if (uv == null) return 'No tengo el índice UV ahora.'
@@ -343,7 +354,7 @@ export function responderSinIA(pregunta, { nombre, comuna, ahora, horas, dias, a
 
   if (QUIERE.luna.test(t)) {
     const l = faseLunar()
-    return `Hoy hay ${l.nombre.toLowerCase()}, iluminada en un ${Math.round(l.iluminacion * 100)} por ciento. ${ahora?.esDeDia ? 'Esta noche' : 'Ahora'} puedes mirar el cielo en la sección Mira el cielo.`
+    return `Hoy hay ${l.nombre.toLowerCase()}, iluminada en un ${Math.round(l.iluminacion * 100)} por ciento. ${ahora?.esDeDia ? 'Esta noche' : 'Ahora'} puedes mirarla en «El cielo y el espacio».`
   }
 
   if (QUIERE.temperatura.test(t) || dia) {
@@ -352,7 +363,7 @@ export function responderSinIA(pregunta, { nombre, comuna, ahora, horas, dias, a
     return `Ahora hay ${g(ahora.temperatura)} en ${lugar}${Math.abs(ahora.sensacion - ahora.temperatura) >= 3 ? `, pero se sienten como ${g(ahora.sensacion)}` : ''}.${hoy ? ` Hoy la máxima es de ${g(hoy.max)} y la mínima de ${g(hoy.min)}.` : ''}`
   }
 
-  if (QUIERE.saludo.test(t)) return `¡Hola${nombre ? `, ${nombre}` : ''}! ¿Qué quieres saber? Puedes preguntarme si va a llover, qué ropa ponerte o si hubo sismos.`
+  if (QUIERE.saludo.test(t)) return `¡${/buen(os)? dias?/.test(t) ? 'Buenos días' : /buenas tardes/.test(t) ? 'Buenas tardes' : /buenas noches/.test(t) ? 'Buenas noches' : 'Hola'}${nombre ? `, ${nombre}` : ''}! ¿Qué quieres saber? Puedes preguntarme si va a llover, qué ropa ponerte o si hubo sismos.`
 
   if (memoria) {
     const r = memoria.respaldo(pregunta, { nombre })

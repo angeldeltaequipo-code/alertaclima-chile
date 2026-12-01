@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "evaluar:zumi": "node scripts/evaluar-zumi.mjs"
+    "evaluar:zumi": "node scripts/evaluar-zumi.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@capacitor-community/background-geolocation": "^1.3.2",

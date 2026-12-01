@@ -39,7 +39,10 @@ export function entenderOrden(texto) {
   if (esPreguntaDeQueHacer(t)) return null
 
   // 1. Emergencia: abre el SOS (llamar y avisar lo decides tú)
-  if (/\b(sos|auxilio|socorro|emergencia|estoy atrapad[oa]|quede atrapad[oa]|me cai|ayudame|ayuda urgente|necesito ayuda)\b/.test(t) || /\bllam(a|ar|e)\b.*\b(bomberos|carabineros|ambulancia|samu|131|132|133)\b/.test(t)) {
+  // «mochila de emergencia», «números de emergencia», «plan de emergencia» son preguntas, no un SOS
+  const informativa = /\b(mochila|kit|plan|numeros?|telefonos?|que es|que significa|como (preparo|armo|hago|funciona))\b/.test(t)
+  const urgente = /\b(sos|auxilio|socorro|estoy atrapad[oa]|quede atrapad[oa]|me cai|ayudame|ayuda urgente|necesito ayuda)\b/.test(t)
+  if (urgente || (!informativa && /\bemergencia\b/.test(t)) || /\bllam(a|ar|e)\b.*\b(bomberos|carabineros|ambulancia|samu|131|132|133)\b/.test(t)) {
     const atrapado = /\batrapad[oa]\b/.test(t)
     return {
       tipo: 'sos',
@@ -50,6 +53,11 @@ export function entenderOrden(texto) {
     }
   }
 
+  // 1,5. Alguien está mal ahora mismo: abre el SOS y dice a quién llamar primero
+  if (/\b(se cayo|se desmayo|no respira|no reacciona|no despierta|tuvo un accidente|choque|chocamos|infarto|le dio un ataque|esta convulsionando|sangra mucho)\b/.test(t)) {
+    return { tipo: 'sos', atrapado: false, frase: 'Abrí la pantalla de emergencia. Si la persona está herida, no responde o no respira bien, llama ahora al 131 del SAMU desde aquí.' }
+  }
+
   // 2. Familia: dónde está mi hijo, mi nieta, mi familia…
   if (/\b(donde esta|donde estan|ubica|ubicar|busca|buscar|encontrar|encuentra|ver)\b.*\b(hij[oa]s?|niet[oa]s?|mama|papa|esposa|esposo|marido|senora|pareja|familia|herman[oa]s?|abuel[oa]s?)\b/.test(t) || /^(mi familia|abre mi familia|gps familiar)$/.test(t)) {
     return { tipo: 'familia', frase: 'Aquí está tu familia en el mapa. Si alguien no aparece, invítalo desde aquí.' }
@@ -57,7 +65,7 @@ export function entenderOrden(texto) {
 
   // 3. Sismos, volcanes, alertas: ir a verlos
   if (/\b(tembl[oó]|temblo|hubo (un )?(sismo|temblor)|ultimos? (sismos?|temblor(es)?)|ver (los )?(sismos|temblores)|mapa de (sismos|temblores)|sismos|temblores)\b/.test(t)) {
-    return { tipo: 'vista', vista: 'riesgos', frase: 'Aquí están los últimos temblores de Chile, con su fuerza y dónde fueron.' }
+    return { tipo: 'vista', vista: 'riesgos', sismos: true, frase: 'Aquí están los últimos temblores de Chile, con su fuerza y dónde fueron.' }
   }
   if (/\b(volcan|volcanes)\b/.test(t)) return { tipo: 'vista', vista: 'riesgos', frase: 'Aquí están los volcanes que vigilo, con su color de alerta.' }
   if (/\b(alerta|alertas|senapred)\b/.test(t) && !/\bque es\b/.test(t)) return { tipo: 'alertas', frase: 'Estas son las alertas oficiales para tu zona.' }
@@ -69,7 +77,9 @@ export function entenderOrden(texto) {
   const verbo = /^(?:zumi )?(?:llevame|lleveme|llevanos|quiero ir|quisiera ir|necesito ir|tengo que ir|vamos|como llego|como llegar|como se llega|ruta|indicaciones|navegar|guiame|ir)(?: (?:a|al|a la|a las|a los|hasta|hacia|para|por))? (.+)$/.exec(t)
   if (verbo) {
     const destino = limpiarDestino(original, verbo[1])
-    if (destino) return { tipo: 'ruta', destino, frase: `Te busco ${destino}. Toca el resultado correcto y te llevo.` }
+    // «vamos a ver», «quiero ir a dormir», «ir al baño» no son lugares a los que navegar
+    const noLugar = /^(?:la |el )?(ver|jugar|comer|dormir|trabajar|caminar|pasear|comprar|hablar|conversar|bailar|descansar|almorzar|tomar|buscar|hacer|salir|estudiar|cocinar|leer|escuchar|acostarme|banarme|ducharme|bano|casa|mi casa|la casa)\b/.test(norm(verbo[1])) && !/\d/.test(verbo[1])
+    if (destino && !noLugar) return { tipo: 'ruta', destino, frase: `Te busco ${destino}. Toca el resultado correcto y te llevo.` }
   }
   const cerca = LUGARES_CERCA.exec(t)
   if (cerca && /\b(cerca|cercan[oa]|mas cerca|por aqui|donde hay|donde queda|necesito un[a]?|busca(me)? un[a]?)\b/.test(t)) {
@@ -82,11 +92,11 @@ export function entenderOrden(texto) {
   }
 
   // 5. Pantallas y funciones
-  if (/\b(abre|abrir|muestrame|mostrar|ver|anda a|ir al?)\b.*\bmapa\b|^mapa$/.test(t)) return { tipo: 'vista', vista: 'radar', frase: 'Aquí está el mapa de tu comuna.' }
+  if (/\b(abre|abrir|muestrame|mostrar|ver|anda a|ir al?)\b.*\b(mapa|radar)\b|^(mapa|radar)$/.test(t)) return { tipo: 'vista', vista: 'radar', frase: /radar/.test(t) ? 'Aquí está el radar: los colores muestran dónde llueve ahora.' : 'Aquí está el mapa de tu comuna.' }
   if (/\b(chat|vecinos)\b/.test(t) && /\b(abre|abrir|ver|ir|anda|quiero)\b|^(chat|vecinos)$/.test(t)) return { tipo: 'vista', vista: 'chat', frase: 'Aquí conversas con tus vecinos.' }
   if (/\b(ajustes|configuracion|opciones)\b/.test(t)) return { tipo: 'vista', vista: 'ajustes', frase: 'Aquí están los ajustes.' }
   if (/\b(aire|contaminacion|humo)\b/.test(t) && /\b(como esta|ver|abre|calidad)\b/.test(t)) return { tipo: 'funcion', funcion: 'aire', frase: 'Así está el aire de tu comuna.' }
-  if (/^(callate|silencio|para|basta|deja de hablar)$/.test(t)) return { tipo: 'callar', frase: null }
+  if (/^(?:zumi )?(callate|silencio|para|basta|ya basta|deja de hablar|para de hablar|apagate|stop|chao zumi|shh+)(?: zumi)?(?: por favor)?$/.test(t)) return { tipo: 'callar', frase: null }
   return null
 }
 

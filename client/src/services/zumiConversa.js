@@ -103,7 +103,7 @@ function responderClima(tema, t, datos) {
 // Respuestas cortas en una conversación
 const SI = /^(si|sip|si po|claro|dale|ya|ya po|bueno|ok|okay|obvio|por favor|porfa|me parece|de una|perfecto|ya bueno)( zumi)?$/
 const NO = /^(no|nop|no gracias|nada|nada mas|eso es todo|eso seria|no por ahora|todavia no)( zumi)?$/
-const DUDA = /^((eh+|em+|mm+|este|bueno|a ver) ?)*(eh+|em+|mm+|no se|ni idea|no se que preguntar|que te pregunto|cualquier cosa|lo que sea|sorprendeme|no se que decir)?( zumi)?$/
+const DUDA = /^((eh+|em+|mm+|este|bueno|a ver) ?)*(eh+|em+|mm+|no se|ni idea|no se que preguntar|que te pregunto|cualquier cosa|lo que sea|sorprendeme|no se que decir|vamos a ver|veamos|a ver)?( zumi)?$/
 const Y_TU = /^(bien|muy bien|mas o menos|maso|regular|todo bien|aqui|bien bien)?\s*(y tu|y vos|y usted|tu como estas|y tu como estas)$/
 
 function ultimaDeZumi(historial) {
@@ -169,7 +169,7 @@ export function responderConversacion(pregunta, datos, historial = [], { comunaP
 
   // Calidad del aire
   if (/calidad del aire|\bsmog\b|contaminacion|preemergencia|aire esta/.test(t))
-    return 'La calidad del aire la ves en el mapa: toca «Capas» y prende «Aire». Si hay preemergencia o mucho smog, evita hacer ejercicio fuerte al aire libre. ¿Te ayudo con algo más?'
+    return 'La calidad del aire la ves en «El aire de hoy», en la lista de funciones bajo mí. Si hay preemergencia o mucho smog, evita hacer ejercicio fuerte al aire libre. ¿Te ayudo con algo más?'
 
   // Cómo agregar a la familia
   if (/(agreg|invit|sum|anad|meter|poner).*(famil|hij|mama|papa|abuel|herman|pareja|nieto)/.test(t))
