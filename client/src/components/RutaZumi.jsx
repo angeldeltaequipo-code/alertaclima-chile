@@ -61,7 +61,7 @@ function Buscador({ origen, onElegir, onCerrar, consulta = '' }) {
         .catch(() => {})
       return () => ac.abort()
     }
-    if (q.trim().length < 4) return
+    if (q.trim().length < 3) return
     const t = setTimeout(() => buscarDireccion(q, { signal: ac.signal, cerca: origen }).then(setExtra).catch(() => {}), 450)
     return () => {
       clearTimeout(t)
@@ -95,7 +95,7 @@ function Buscador({ origen, onElegir, onCerrar, consulta = '' }) {
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Dirección, lugar o link de ubicación"
+              placeholder="Lugar, dirección, «farmacia» o link"
               aria-label="Destino"
               className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-black/45"
             />
@@ -112,6 +112,24 @@ function Buscador({ origen, onElegir, onCerrar, consulta = '' }) {
           </button>
         </div>
         {!q && <p className="mt-2 text-[13px] leading-snug text-white/55">¿Te mandaron una ubicación por WhatsApp o Google Maps? Cópiala y toca «Pegar ubicación».</p>}
+        {/* Lo más cercano con un toque, como en Google o Waze */}
+        {!q && origen && (
+          <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" aria-label="Cerca de ti">
+            {[
+              ['💊', 'Farmacia'],
+              ['⛽', 'Bencinera'],
+              ['🏥', 'Hospital'],
+              ['🛒', 'Supermercado'],
+              ['🏧', 'Cajero'],
+              ['🚓', 'Carabineros'],
+              ['☕', 'Café'],
+            ].map(([e, t]) => (
+              <button key={t} type="button" onClick={() => setQ(t)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 text-[14.5px] font-semibold ring-1 ring-white/10 active:bg-white/20">
+                <span aria-hidden="true">{e}</span> {t}
+              </button>
+            ))}
+          </div>
+        )}
         {aviso && <p className="mt-2 rounded-xl bg-amber-400/15 px-3 py-2 text-[14px] text-amber-200">{aviso}</p>}
         {!buscando && mios.length > 0 && (
           <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" aria-label="Tus lugares">

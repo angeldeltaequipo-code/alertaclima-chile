@@ -84,7 +84,102 @@ export async function resolverDestino(d, { signal } = {}) {
 }
 
 /** Direcciones o lugares exactos (OpenStreetMap). Solo en Chile. */
-export async function buscarDireccion(texto, { signal, cerca } = {}) {
+// ---- Buscar a dónde ir: lugares por su nombre (como en Google o Waze), direcciones y «lo más cercano» ----
+// - Lugares con nombre («Lider Linares», «Hospital de Linares», «Copec», «Plaza de Armas»): Photon
+//   (buscador de OpenStreetMap que entiende nombres a medias y prioriza lo que está cerca de ti).
+// - Direcciones con número («Concordia 58, Linares»): Nominatim, que conoce los números de casa.
+// - «Farmacia», «bencinera», «hospital»… sin nada más: las más cercanas a ti (Overpass), con la distancia.
+const TIPOS = {
+  supermarket: 'Supermercado', fuel: 'Bencinera', hospital: 'Hospital', clinic: 'Clínica', doctors: 'Consulta médica', pharmacy: 'Farmacia',
+  school: 'Colegio', university: 'Universidad', college: 'Instituto', kindergarten: 'Jardín infantil', park: 'Plaza o parque', stadium: 'Estadio',
+  restaurant: 'Restaurante', fast_food: 'Comida rápida', cafe: 'Café', bar: 'Bar', bank: 'Banco', atm: 'Cajero', police: 'Carabineros',
+  fire_station: 'Bomberos', place_of_worship: 'Iglesia', hotel: 'Hotel', bus_station: 'Terminal de buses', mall: 'Mall', marketplace: 'Feria',
+  townhall: 'Municipalidad', post_office: 'Correos', parking: 'Estacionamiento', hardware: 'Ferretería', bakery: 'Panadería', convenience: 'Almacén',
+  dentist: 'Dentista', veterinary: 'Veterinaria', library: 'Biblioteca', museum: 'Museo', attraction: 'Atractivo', viewpoint: 'Mirador',
+}
+// «lo más cercano»: palabra → filtro de OpenStreetMap
+const CERCANOS = [
+  [/^farmacias?$/, '[amenity=pharmacy]', 'Farmacia'],
+  [/^(bencineras?|servicentros?|gasolineras?|combustible|copec|shell|petrobras|aramco)$/, '[amenity=fuel]', 'Bencinera'],
+  [/^(hospital(es)?|urgencias?|sapu|sar)$/, '[amenity=hospital]', 'Hospital'],
+  [/^(cl[ií]nicas?)$/, '[amenity=clinic]', 'Clínica'],
+  [/^(cesfam|consultorios?)$/, '[amenity~"clinic|doctors"]', 'Consultorio'],
+  [/^(supermercados?|s[uú]per)$/, '[shop=supermarket]', 'Supermercado'],
+  [/^(cajeros?|cajero autom[aá]tico)$/, '[amenity=atm]', 'Cajero'],
+  [/^(bancos?)$/, '[amenity=bank]', 'Banco'],
+  [/^(carabineros|comisar[ií]as?|ret[eé]n)$/, '[amenity=police]', 'Carabineros'],
+  [/^(bomberos|bomba)$/, '[amenity=fire_station]', 'Bomberos'],
+  [/^(colegios?|escuelas?)$/, '[amenity=school]', 'Colegio'],
+  [/^(restaurant(es)?|restoranes?|comida)$/, '[amenity~"restaurant|fast_food"]', 'Restaurante'],
+  [/^(caf[eé]s?|cafeter[ií]as?)$/, '[amenity=cafe]', 'Café'],
+  [/^(hoteles?|hostales?|alojamiento)$/, '[tourism~"hotel|hostel|guest_house"]', 'Alojamiento'],
+  [/^(estacionamientos?)$/, '[amenity=parking]', 'Estacionamiento'],
+  [/^(ferreter[ií]as?)$/, '[shop=hardware]', 'Ferretería'],
+  [/^(panader[ií]as?)$/, '[shop=bakery]', 'Panadería'],
+  [/^(veterinarias?)$/, '[amenity=veterinary]', 'Veterinaria'],
+  [/^(ba[nñ]os?|ba[nñ]o p[uú]blico)$/, '[amenity=toilets]', 'Baño'],
+]
+
+const metros = (a, b) => {
+  const R = 6371000
+  const r = (x) => (x * Math.PI) / 180
+  const dLat = r(b.lat - a.lat)
+  const dLng = r(b.lng - a.lng)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(h))
+}
+const distancia = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('es-CL', { maximumFractionDigits: m < 10000 ? 1 : 0 })} km`)
+const conDistancia = (sub, d, cerca) => (cerca ? [sub, distancia(metros(cerca, d))].filter(Boolean).join(' · ') : sub)
+
+/** ¿Pidió «lo más cercano» de un tipo? («farmacia», «bencinera cerca», «hospital más cercano») */
+export function categoriaCercana(texto) {
+  const t = String(texto ?? '')
+    .toLowerCase()
+    .replace(/\b(m[aá]s )?cercan[oa]s?\b|\bcerca( de (m[ií]|aqu[ií]))?\b|\bla\b|\bel\b|\buna?\b|\bhay\b|\bd[oó]nde\b|[?¿!¡.,]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  for (const [re, filtro, nombre] of CERCANOS) if (re.test(t)) return { filtro, nombre }
+  return null
+}
+
+async function cercanos({ filtro, nombre }, cerca, signal) {
+  const q = `[out:json][timeout:12];nwr(around:8000,${cerca.lat},${cerca.lng})${filtro};out center 40;`
+  const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: `data=${encodeURIComponent(q)}`, signal })
+  if (!r.ok) return []
+  const d = await r.json()
+  return (d.elements ?? [])
+    .map((e) => {
+      const lat = e.lat ?? e.center?.lat
+      const lng = e.lon ?? e.center?.lon
+      const tg = e.tags ?? {}
+      const dir = [tg['addr:street'], tg['addr:housenumber']].filter(Boolean).join(' ')
+      return lat == null ? null : { id: `n-${e.type}${e.id}`, nombre: tg.name || tg.brand || nombre, sub: [nombre, dir].filter(Boolean).join(' · '), lat, lng, tipo: 'lugar' }
+    })
+    .filter(Boolean)
+    .sort((a, b) => metros(cerca, a) - metros(cerca, b))
+    .slice(0, 8)
+    .map((x) => ({ ...x, sub: conDistancia(x.sub, x, cerca) }))
+}
+
+async function photon(texto, cerca, signal) {
+  const bias = cerca ? `&lat=${cerca.lat}&lon=${cerca.lng}` : ''
+  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(texto)}&limit=8&bbox=-110,-56.6,-66,-17${bias}`, { signal })
+  if (!r.ok) return []
+  const d = await r.json()
+  return (d.features ?? []).map((f) => {
+    const p = f.properties ?? {}
+    const [lng, lat] = f.geometry?.coordinates ?? []
+    const esCalle = p.osm_key === 'highway'
+    const dir = [p.street, p.housenumber].filter(Boolean).join(' ')
+    const tipo = TIPOS[p.osm_value] ?? null
+    const ciudad = p.city ?? p.county ?? ''
+    const nombre = esCalle ? `${p.name}${ciudad ? `, ${ciudad}` : ''}` : (p.name ?? dir)
+    const sub = esCalle ? [p.state].filter(Boolean).join('') : [tipo, dir, ciudad].filter(Boolean).join(' · ')
+    return { id: `p-${p.osm_type}${p.osm_id}`, nombre, sub, lat, lng, tipo: esCalle ? 'direccion' : 'lugar', calle: esCalle }
+  }).filter((x) => x.nombre && x.lat != null)
+}
+
+async function nominatim(texto, cerca, signal) {
   // Cerca de donde estás primero («Concordia 58» sin comuna = la de tu ciudad), pero sin excluir el resto de Chile
   const caja = cerca ? `&viewbox=${cerca.lng - 0.25},${cerca.lat + 0.2},${cerca.lng + 0.25},${cerca.lat - 0.2}` : ''
   const u = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=cl&limit=6&addressdetails=1&accept-language=es${caja}&q=${encodeURIComponent(texto)}`
@@ -106,8 +201,38 @@ export async function buscarDireccion(texto, { signal, cerca } = {}) {
       lng: Number(x.lon),
       tipo: 'direccion',
       numeroFalta: sinNumero ? numero : null,
+      conNumeroCasa: Boolean(a.house_number),
     }
   })
+}
+
+export async function buscarDireccion(texto, { signal, cerca } = {}) {
+  const cat = cerca ? categoriaCercana(texto) : null
+  if (cat) {
+    const l = await cercanos(cat, cerca, signal).catch((e) => {
+      if (e.name === 'AbortError') throw e
+      return []
+    })
+    if (l.length) return l
+  }
+  const conNumero = /\d/.test(texto) && /[a-záéíóúñ]{3,}/i.test(texto)
+  const fallo = (e) => {
+    if (e.name === 'AbortError') throw e
+    return []
+  }
+  const [lugares, dirs] = await Promise.all([photon(texto, cerca, signal).catch(fallo), nominatim(texto, cerca, signal).catch(fallo)])
+  // Con número de casa manda la dirección exacta; si no, los lugares con nombre (más cerca primero)
+  const exactas = dirs.filter((d) => d.conNumeroCasa)
+  const orden = conNumero ? [...exactas, ...lugares.filter((x) => !x.calle), ...dirs.filter((d) => !d.conNumeroCasa), ...lugares.filter((x) => x.calle)] : [...lugares, ...dirs]
+  const vistos = []
+  const res = []
+  for (const x of orden) {
+    if (vistos.some((v) => metros(v, x) < 60 && v.nombre.split(',')[0].toLowerCase() === x.nombre.split(',')[0].toLowerCase())) continue
+    vistos.push(x)
+    res.push({ ...x, sub: x.numeroFalta ? x.sub : conDistancia(x.sub, x, cerca) })
+    if (res.length >= 8) break
+  }
+  return res
 }
 
 // ---- Destinos recientes (en el teléfono) ----
