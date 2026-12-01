@@ -230,8 +230,7 @@ export default function ZumiMarioneta({ escena = 'sala', estado = 'reposo', gest
       doble: false,
       mirar: 0,
       proximaMirada: 4000,
-      // mirada hacia el dedo de la persona (cabeza se gira y se inclina un poco hacia ahí)
-      cabezaX: 0,
+      // mirada hacia el dedo de la persona (cabeza se gira y se inclina un poco hacia ahí; usa cabezaX)
       atencion: 0,
       formaPrev: 'reposo',
       formaMezcla: 1,
