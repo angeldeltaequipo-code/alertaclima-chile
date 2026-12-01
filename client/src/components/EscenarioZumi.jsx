@@ -3,6 +3,7 @@
 // de una conversación por voz. El clima de ahora va encima, para leerlo de un vistazo.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ZumiCine from './ZumiCine'
+import ZumiMarioneta from './ZumiMarioneta'
 import ZumiCharm from './ZumiCharm'
 import ZumiLooks from './ZumiLooks'
 import SaludoZumi, { yaSaludo } from './SaludoZumi'
@@ -429,7 +430,13 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
         <>
           {/* ZUMI a pantalla completa, cara a cara: la cámara se acerca y los controles van sobre el video */}
           <div ref={respiro} className="zumi-respira absolute inset-0">
-            <ZumiCine escena={escena} estado={suena && !pelicula ? 'hablando' : 'reposo'} gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} zoom={1.1} zona={0.66} className="escenario-zumi-lienzo" />
+            {presencia === 'vivo' ? (
+              // ZUMI en vivo: su marioneta por capas (cuerpo, cabeza, mandíbula, bocas y ojos reales), sin videos:
+              // la boca sigue cada sílaba de su voz, parpadea, mira y mueve la cabeza en tiempo real.
+              <ZumiMarioneta escena={escena} estado={suena && !pelicula ? 'hablando' : 'reposo'} gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} peliculas={false} vivo className="escenario-zumi-lienzo" />
+            ) : (
+              <ZumiCine escena={escena} estado={suena && !pelicula ? 'hablando' : 'reposo'} gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} zoom={1.1} zona={0.66} className="escenario-zumi-lienzo" />
+            )}
           </div>
           {animo && (
             <div className="animo-zumi pointer-events-none absolute inset-0" data-animo={animo} aria-hidden="true">
@@ -483,8 +490,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       {/* Cómo ver a ZUMI: Charm (vivo, dibujado en tiempo real) o Cine (videos) */}
       <div role="group" aria-label="Cómo ver a ZUMI" className="vidrio absolute top-3 left-[3.6rem] z-10 flex rounded-full p-1 text-[12.5px] font-semibold">
         {[
-          ['charm', 'Dibujo'],
+          ['vivo', 'En vivo'],
           ['cine', 'Video'],
+          ['charm', 'Dibujo'],
           ['looks', 'Ropa'],
         ].map(([v, t]) => (
           <button key={v} type="button" aria-pressed={presencia === v} onClick={() => cambiarPresencia(v)} className={`min-h-9 rounded-full px-3 ${presencia === v ? 'bg-white text-black' : 'text-white/80'}`}>
