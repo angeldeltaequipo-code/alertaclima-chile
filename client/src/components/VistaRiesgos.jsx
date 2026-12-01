@@ -43,7 +43,7 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
     {
       id: 't-sismos',
       ok: !cercaUltimo || cercaUltimo.magnitud < 5,
-      titulo: 'Sismos cerca',
+      titulo: 'Temblores cerca',
       texto: cercaUltimo ? `El último fue de magnitud ${num(cercaUltimo.magnitud)}, ${hace(new Date(cercaUltimo.hora))}` : 'Esta semana no hubo temblores cerca de ti',
     },
     {
