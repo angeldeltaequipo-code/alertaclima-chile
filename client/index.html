@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>ZUMI</title>
-    <meta name="description" content="Lluvia, radar y alertas de tu comuna en tiempo real." />
+    <meta name="description" content="Alertas oficiales, sismos, SOS y tu familia en el mapa, con tu amigo ZUMI." />
     <meta name="theme-color" content="#000000" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -22,7 +22,13 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Lo primero que se ve mientras carga la app (React lo reemplaza al arrancar) -->
+      <div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#fff;font:600 18px system-ui,sans-serif">
+        <img src="./zumi/zumi-portal-256.webp" width="128" height="128" alt="" fetchpriority="high" style="border-radius:50%" />
+        <span>ZUMI</span>
+      </div>
+    </div>
     <noscript>ZUMI necesita JavaScript activado para funcionar.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>

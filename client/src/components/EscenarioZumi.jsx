@@ -11,7 +11,8 @@ import { abrirFuncion } from './Funciones'
 import { alCambiarNarrador, escenasReporte, nombrePreferido, paraVoz, hablar, callar, msDesdeUltimaVoz } from '../services/narrador'
 import { useGuionZumi } from '../hooks/useGuionZumi'
 import { sonar } from '../services/sonidosZumi'
-import { preguntarZumi } from '../services/zumiCerebro'
+// El «cerebro» de ZUMI se carga recién cuando alguien le pregunta algo: la app abre más rápido
+const preguntarZumi = (...a) => import('../services/zumiCerebro').then((m) => m.preguntarZumi(...a))
 import { precargarFrases } from '../services/vozZumi'
 import { PELICULAS, RUTA_CINE, consejoDelDia, marcarVista } from '../services/cine'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
