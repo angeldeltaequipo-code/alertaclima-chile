@@ -1096,11 +1096,7 @@ export default function Mapa({
           </div>
         </div>
       )}
-      {cerca && !seguir && (
-        <button type="button" onClick={pasearAqui} className="boton-pasear-aqui absolute top-[19rem] right-3 z-[450] max-w-[9.5rem] rounded-2xl bg-black/80 px-3 py-2.5 text-left text-[13.5px] leading-tight font-bold text-white shadow-[0_10px_30px_rgba(0,0,0,.45)] ring-1 ring-white/25 active:scale-[0.97]">
-          🚀 Volar aquí con ZUMI
-        </button>
-      )}
+      {/* «Volar aquí con ZUMI» se quitó del mapa: la vista 3D de ciudades queda en «Más cosas que hace ZUMI» */}
       {cerca && !seguir && (
         <button
           type="button"

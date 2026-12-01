@@ -30,18 +30,19 @@ const FUNCIONES = [
     acento: 'camaras',
   },
   {
-    id: 'paseo',
-    titulo: 'Volar sobre Chile',
-    sub: 'Un juego: vuela con ZUMI sobre 11 ciudades de Chile.',
-    voz: 'Es un juego. Vuelas conmigo sobre ciudades de verdad de Chile, como Santiago o Valparaíso, y puedes hacer una carrera pasando por aros.',
-    acento: 'paseo',
-  },
-  {
     id: 'cielo',
     titulo: 'El cielo y el espacio',
     sub: 'Cuándo despegan cohetes, qué satélites pasan y cómo está la Luna.',
     voz: 'Aquí te cuento cuándo despegan cohetes, cuándo pasa la Estación Espacial por arriba de tu casa y cómo está la Luna.',
     acento: 'espacio',
+  },
+  // Al final y sin protagonismo: una vista extra para quien quiera mirar ciudades en 3D
+  {
+    id: 'paseo',
+    titulo: 'Ciudades en 3D',
+    sub: 'Mira ciudades de Chile en 3D, desde el aire.',
+    voz: 'Aquí puedes mirar ciudades de verdad de Chile en 3D, como Santiago o Valparaíso, recorriéndolas desde el aire.',
+    acento: 'paseo',
   },
 ]
 

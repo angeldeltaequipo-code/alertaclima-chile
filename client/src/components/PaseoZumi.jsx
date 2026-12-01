@@ -16,11 +16,13 @@ import { abrirCalle } from '../services/calle'
 
 // Modos de recorrido, como en un juego de mundo abierto: cada uno con su cámara, velocidad y aceleración.
 // vmax en m/s (un poco más rápido que la vida real para que no aburra); zoom/pitch = la cámara.
+const MOSTRAR_JETPACK = false
+
 export const MODOS = {
   pie: { nombre: 'A pie', icono: '🚶', vmax: 2.6, acel: 4, giro: 75, zoom: 18.6, pitch: 78 },
   bici: { nombre: 'Bici', icono: '🚲', vmax: 8, acel: 4, giro: 62, zoom: 18.1, pitch: 77 },
   auto: { nombre: 'Auto', icono: '🏎️', vmax: 33, acel: 8, giro: 70, zoom: 17.2, pitch: 74 },
-  dron: { nombre: 'Jetpack', icono: '🚀', vmax: 85, acel: 18, giro: 45, zoom: 15.2, pitch: 70 },
+  dron: { nombre: 'Desde el aire', icono: '🏙️', vmax: 85, acel: 18, giro: 45, zoom: 15.2, pitch: 70 },
 }
 const RADIO_CONTAR = 70 // metros: ZUMI cuenta un lugar al acercarse a esta distancia
 
@@ -147,9 +149,9 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
       setSoloAire(si)
       if (si) setModo('dron')
     }
-    // ZUMI vuela con jetpack (como en GTA): se dibuja encima del mundo, en el punto donde va el dron
-    // ZUMI vuela con jetpack (como en un videojuego): se dibuja encima del mundo, donde va el dron
-    const jp = jet.current && humo.current ? crearJetpack(jet.current, humo.current, { conSonido: () => vozRef.current }) : null
+    // Ciudades en 3D: solo la vista desde el aire, sin el jetpack de ZUMI (se veía feo). Para volver a
+    // mostrarlo: const jp = crearJetpack(jet.current, humo.current, { conSonido: () => vozRef.current })
+    const jp = MOSTRAR_JETPACK && jet.current && humo.current ? crearJetpack(jet.current, humo.current, { conSonido: () => vozRef.current }) : null
     m.alJetpack = (e) => jp?.actualizar(e)
     // Carrera de aros: cada aro suma, al final medalla según el tiempo
     m.alAro = (hechos, total) => {
@@ -798,7 +800,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
       {/* Solo jetpack: a nivel de calle la maqueta de Google se ve derretida (el auto se probó y no da la calidad) */}
       {!carrera && (
         <p className="vidrio-solido pointer-events-none absolute top-[max(4.3rem,calc(env(safe-area-inset-top)+3.8rem))] left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap">
-          {piloto ? '🚀 Vuelo automático · toca para manejar' : '🚀 Arrastra el dedo para volar'}
+          {piloto ? 'Recorrido automático · toca para manejar' : 'Arrastra el dedo para moverte'}
         </p>
       )}
 

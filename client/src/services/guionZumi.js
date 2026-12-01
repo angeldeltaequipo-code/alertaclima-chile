@@ -167,7 +167,6 @@ function lineasVenta(c) {
     'Vigilo los temblores, los volcanes y las alertas del Gobierno las veinticuatro horas, para que tú no tengas que estar pendiente.',
     'Si me mantienes apretado abajo, me puedes hablar como en un audio de WhatsApp. ¡Pruébalo!',
     'Si te gusto, compárteme con tus amigos y vecinos. Mientras más vecinos me usen, mejores son los avisos del barrio.',
-    '¿Te animas a volar conmigo sobre Chile? Toca «Volar sobre Chile» más abajo. ¡Es un juego!',
   ]
   if (!n.familia) l.unshift('¿Tus hijos o nietos ya me tienen? Invítalos en «Mi familia»: si pasa algo, sabrán al tiro que estás bien.')
   if (n.avisos === false) l.unshift('Si me das permiso de avisarte, te aviso de las alertas aunque tengas el teléfono guardado en el bolsillo.')
