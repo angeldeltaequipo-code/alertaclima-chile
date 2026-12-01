@@ -42,6 +42,7 @@ import { fijarAmbiente } from './services/musica'
 import { usePlan } from './hooks/usePlan'
 const Planes = lazySeguro(() => import('./components/Planes'))
 import { BotonZumi } from './components/Zumi'
+import { leerGrupo as leerGrupoFamilia } from './services/familiaGPS'
 import { elegirTraje, modoNarrador } from './services/narrador'
 import { InvitacionNotificaciones } from './components/Notificaciones'
 import { NIVELES, alertaPrincipal } from './services/alertas'
@@ -417,6 +418,21 @@ export default function App() {
     horas: clima.datos?.horas,
     dias: clima.datos?.dias,
     elevacion: clima.datos?.elevacion ?? null,
+    // para que ZUMI se recomiende con datos ciertos (plan, precios, avisos, familia)
+    negocio: {
+      cobro: plan.cobro,
+      plan: plan.plan,
+      precios: plan.precios,
+      avisos: notif.soporte === 'ok' ? Boolean(notif.activas) : null,
+      familia: Boolean(leerGrupoFamilia()),
+      yaOfrecioHoy: (() => {
+        try {
+          return localStorage.getItem('zumi:venta-plan') === new Date().toDateString()
+        } catch {
+          return false
+        }
+      })(),
+    },
     alertas: alertas.estado,
     reportes: rep.reportes,
     sismos: riesgos.datos?.sismos,

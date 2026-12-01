@@ -192,6 +192,14 @@ export function useGuionZumi({ datos, quien, animo, visible, pausa, conversando,
       ocupadoTurno = true
       const ok = await decir(t.frases, { gesto: t.gesto })
       ocupadoTurno = false
+      // la oferta del plan pagado se dice una vez al día como máximo
+      if (ok && t.plan) {
+        try {
+          localStorage.setItem('zumi:venta-plan', new Date().toDateString())
+        } catch {
+          /* sin almacenamiento */
+        }
+      }
       if (ok && t.pregunta) {
         s.pregunta = { texto: t.pregunta, en: Date.now() }
         p.onPregunta?.(t.pregunta)

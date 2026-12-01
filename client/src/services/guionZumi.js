@@ -6,8 +6,8 @@
 //   1. Apertura      al abrir: saludo con la hora y tu nombre, el clima en una frase, un consejo, un dato de
 //                    tu comuna (historia, nombre, cultura) y una pregunta
 //   2. Conversación  mientras miras a ZUMI: un turno cada 20–40 s, siguiendo una ronda fija
-//                    (clima → sonido → pregunta → sonido → tu lugar → ropa → sonido → pronóstico → pregunta →
-//                     sonido → tu lugar → dato útil → sonido → escena)
+//                    (clima → sonido → pregunta → sonido → tu lugar → ropa → sonido → pronóstico → ZUMI se
+//                     recomienda → pregunta → sonido → tu lugar → dato útil → sonido → escena)
 //   3. Retorno       si sales y vuelves después de un rato: te saluda y te dice si cambió el tiempo
 //   4. Pestañas      la primera vez que entras a Mapa, Riesgos, Chat o Ajustes: qué puedes hacer ahí
 //   5. Alerta        con alerta Amarilla o mayor solo habla de eso (y con calma)
@@ -22,7 +22,7 @@ const minus = (t) => String(t ?? '').toLowerCase()
 const azar = (l) => l[Math.floor(Math.random() * l.length)]
 
 /** Todo lo que el guion necesita saber del momento, ya masticado. */
-export function contextoGuion(datos, { quien = '', hora = new Date().getHours(), animo = null, historia = [], propios = [] } = {}) {
+export function contextoGuion(datos, { quien = '', hora = new Date().getHours(), animo = null, historia = [], propios = [], negocio = datos.negocio ?? {} } = {}) {
   const ahora = datos.ahora ?? null
   const horas = datos.horas ?? []
   const dias = datos.dias ?? []
@@ -50,6 +50,7 @@ export function contextoGuion(datos, { quien = '', hora = new Date().getHours(),
     noche: hora >= 23 || hora < 6,
     historia, // historia y cultura de la comuna (Wikipedia)
     propios, // región, altura, puesta de sol
+    negocio, // { cobro, plan, precios, avisos, familia }: para que ZUMI se recomiende con datos ciertos
   }
 }
 
@@ -153,6 +154,34 @@ function lineasLugar(c) {
   return [...c.historia.map((d) => datoLugar(c, d)), ...c.propios]
 }
 
+// ---------------------------------------------------------------- ZUMI se recomienda a sí mismo
+// De vez en cuando (un turno de cada catorce, nunca con alerta ni de noche) ZUMI cuenta algo que sabe
+// hacer y que la persona quizás no conoce, invita a la familia o, si el cobro está activo y la persona
+// está en el plan gratis, presenta ZUMI+ con su precio real. Todo lo que dice es cierto en la app.
+const PLATA = (n) => `$${Number(n).toLocaleString('es-CL')}`
+function lineasVenta(c) {
+  const n = c.negocio ?? {}
+  const l = [
+    '¿Sabías que te llevo a cualquier lugar? Escribe arriba del mapa una dirección o «farmacia», y te muestro el camino con el clima.',
+    'Si tiembla fuerte, te digo al tiro qué hacer. Y con un botón le avisas a tu familia que estás bien.',
+    'Vigilo los temblores, los volcanes y las alertas del Gobierno las veinticuatro horas, para que tú no tengas que estar pendiente.',
+    'Si me mantienes apretado abajo, me puedes hablar como en un audio de WhatsApp. ¡Pruébalo!',
+    'Si te gusto, compárteme con tus amigos y vecinos. Mientras más vecinos me usen, mejores son los avisos del barrio.',
+    '¿Te animas a volar conmigo sobre Chile? Toca «Volar sobre Chile» más abajo. ¡Es un juego!',
+  ]
+  if (!n.familia) l.unshift('¿Tus hijos o nietos ya me tienen? Invítalos en «Mi familia»: si pasa algo, sabrán al tiro que estás bien.')
+  if (n.avisos === false) l.unshift('Si me das permiso de avisarte, te aviso de las alertas aunque tengas el teléfono guardado en el bolsillo.')
+  // el plan pagado: solo si el cobro está activo, la persona está en gratis, y una vez al día como máximo
+  if (n.cobro && n.plan === 'gratis' && !n.yaOfrecioHoy) {
+    const p = n.precios?.planes ?? {}
+    const prueba = n.precios?.pruebaDias ? ` Lo puedes probar ${n.precios.pruebaDias} días gratis.` : ''
+    // primero ZUMI cuenta qué sabe hacer; la oferta llega recién en la tercera recomendación
+    if (p.zumi?.mensual) l.splice(2, 0, `Con ZUMI+ conversamos todo lo que quieras y te aviso de hasta 5 comunas, por ejemplo donde viven tus hijos. Son ${PLATA(p.zumi.mensual)} al mes.${prueba}`)
+    if (p.familia?.mensual) l.push(`Con ZUMI Familia cuido a hasta 5 personas de tu familia, cada una con sus avisos. Son ${PLATA(p.familia.mensual)} al mes para todos.`)
+  }
+  return l
+}
+
 // ---------------------------------------------------------------- Sonidos (sin palabras: gesto + sonido + globo)
 function sonidoDelMomento(c) {
   if (c.urgente) return { sonido: null, globo: null, gesto: 'calma' }
@@ -229,7 +258,7 @@ export const insistirSaludo = () => 'Tócame «Bien» o «Preocupado» abajo. O 
 export const soltarSaludo = () => 'Bueno, te dejo tranquilo. Si me necesitas, aquí estoy.'
 
 /** La ronda de conversación (2). */
-export const RONDA = ['clima', 'sonido', 'pregunta', 'sonido', 'lugar', 'ropa', 'sonido', 'pronostico', 'pregunta', 'sonido', 'lugar', 'dato', 'sonido', 'escena']
+export const RONDA = ['clima', 'sonido', 'pregunta', 'sonido', 'lugar', 'ropa', 'sonido', 'pronostico', 'venta', 'pregunta', 'sonido', 'lugar', 'dato', 'sonido', 'escena']
 
 /**
  * El siguiente turno de la conversación. `memoria` = { paso, dichos:Set } (se modifica).
@@ -253,13 +282,14 @@ export function siguienteTurno(c, memoria, { escenas = {} } = {}) {
       memoria.dichos.add(`escena:${id}`)
       return { tipo, escena: id, frases: [] }
     }
-    const lista = tipo === 'clima' ? lineasClima(c) : tipo === 'ropa' ? [consejoRopa(c)].filter(Boolean) : tipo === 'pronostico' ? lineasPronostico(c) : tipo === 'pregunta' ? lineasPregunta(c) : tipo === 'lugar' ? lineasLugar(c) : DATOS
+    if (tipo === 'venta' && (c.noche || c.alerta)) continue
+    const lista = tipo === 'clima' ? lineasClima(c) : tipo === 'ropa' ? [consejoRopa(c)].filter(Boolean) : tipo === 'pronostico' ? lineasPronostico(c) : tipo === 'pregunta' ? lineasPregunta(c) : tipo === 'lugar' ? lineasLugar(c) : tipo === 'venta' ? lineasVenta(c) : DATOS
     const nuevas = lista.filter((x) => !memoria.dichos.has(x))
     if (!nuevas.length) continue
-    const frase = tipo === 'pregunta' || tipo === 'dato' ? azar(nuevas) : nuevas[0] // lo del lugar va en orden: lo más interesante primero
+    const frase = tipo === 'pregunta' || tipo === 'dato' ? azar(nuevas) : nuevas[0] // lugar y venta van en orden: lo más importante primero
     memoria.dichos.add(frase)
-    const gesto = tipo === 'pregunta' ? azar(['curioso', 'saludo']) : tipo === 'dato' || tipo === 'lugar' ? 'senalar' : tipo === 'clima' && c.animo === 'calor' ? 'verano' : tipo === 'clima' && c.animo === 'frio' ? 'invierno' : 'senalar'
-    return { tipo, frases: [frase], gesto, pregunta: tipo === 'pregunta' ? frase : null }
+    const gesto = tipo === 'venta' ? 'celebrar' : tipo === 'pregunta' ? azar(['curioso', 'saludo']) : tipo === 'dato' || tipo === 'lugar' ? 'senalar' : tipo === 'clima' && c.animo === 'calor' ? 'verano' : tipo === 'clima' && c.animo === 'frio' ? 'invierno' : 'senalar'
+    return { tipo, frases: [frase], gesto, pregunta: tipo === 'pregunta' ? frase : null, plan: tipo === 'venta' && /ZUMI\+|ZUMI Familia/.test(frase) }
   }
   // Se acabó lo nuevo: sigue con sonidos y gestos (ZUMI nunca se queda quieto)
   return { tipo: 'sonido', ...sonidoDelMomento(c), frases: [] }
