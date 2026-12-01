@@ -151,17 +151,26 @@ export async function notificarAlerta(pool, alerta, tipo, { enviar = enviarUnive
   )
   const app = urlApp ?? process.env.APP_URL ?? 'https://zumichile.com/app/'
   const mensaje = JSON.stringify(mensajeAlerta(alerta, tipo, app))
+  const resumen = await enviarALista(pool, rows, mensaje, {
+    enviar,
+    opciones: { TTL: 6 * 3600, urgency: alerta.nivel === 'preventiva' ? 'normal' : 'high', topic: `alerta-${alerta.id}`.slice(0, 32) },
+  })
+  await pool.query('INSERT INTO admin_log (accion, detalle) VALUES ($1, $2)', [
+    'notificacion:enviar',
+    { id: String(alerta.id), tipo, ...resumen },
+  ])
+  return resumen
+}
+
+/** Envía un mensaje a una lista de suscripciones, en lotes, y limpia las vencidas. */
+export async function enviarALista(pool, rows, mensaje, { enviar = enviarUniversal, opciones = {} } = {}) {
   const resumen = { enviadas: 0, vencidas: 0, fallidas: 0 }
   // Lotes de 20 para no saturar el servidor ni el servicio de notificaciones.
   for (let i = 0; i < rows.length; i += 20) {
     await Promise.all(
       rows.slice(i, i + 20).map(async (s) => {
         try {
-          await enviar({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, mensaje, {
-            TTL: 6 * 3600,
-            urgency: alerta.nivel === 'preventiva' ? 'normal' : 'high',
-            topic: `alerta-${alerta.id}`.slice(0, 32),
-          })
+          await enviar({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, mensaje, opciones)
           resumen.enviadas++
           await pool.query('UPDATE push_subscriptions SET ultimo_ok = now(), fallos = 0 WHERE id = $1', [s.id])
         } catch (e) {
@@ -176,10 +185,6 @@ export async function notificarAlerta(pool, alerta, tipo, { enviar = enviarUnive
       }),
     )
   }
-  await pool.query('INSERT INTO admin_log (accion, detalle) VALUES ($1, $2)', [
-    'notificacion:enviar',
-    { id: String(alerta.id), tipo, ...resumen },
-  ])
   return resumen
 }
 

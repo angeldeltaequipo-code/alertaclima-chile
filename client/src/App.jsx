@@ -273,6 +273,13 @@ export default function App() {
     window.addEventListener('ac:sos', f)
     return () => window.removeEventListener('ac:sos', f)
   }, [comuna])
+  // Al tocar el aviso de un sismo fuerte: se abre Riesgos, donde está el sismo y qué hacer
+  useEffect(() => {
+    const ver = () => setVista('riesgos')
+    if (new URLSearchParams(location.search).get('ver') === 'sismos') ver()
+    window.addEventListener('ac:ver-sismos', ver)
+    return () => window.removeEventListener('ac:ver-sismos', ver)
+  }, [])
   // Para pruebas automáticas: simula una orden dicha al botón ZUMI
   useEffect(() => {
     window.__zumiOrden = (t) => {

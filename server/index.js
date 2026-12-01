@@ -7,6 +7,7 @@ import { leerSesion, usuarioPorId } from './services/cuentas.js'
 import { precalentar, usarBaseDeVoz } from './services/voz/index.js'
 import { alActualizar, iniciarSenapred } from './services/senapred.js'
 import { avisarSenapred } from './services/avisos-senapred.js'
+import { avisarSismos } from './services/avisos-sismos.js'
 
 const PUERTO = Number(process.env.PORT ?? 3000)
 
@@ -56,6 +57,7 @@ io.on('connection', (socket) => {
   })
 })
 
+let vigiaSismos = null
 // Limpieza periódica de reportes muy antiguos.
 const limpieza = setInterval(
   () => limpiarVencidos(pool).catch((e) => console.error('Limpieza falló:', e.message)),
@@ -71,12 +73,20 @@ http.listen(PUERTO, () => {
       avisarSenapred(pool, alertas).then((r) => r.length && console.log('Avisos SENAPRED enviados:', JSON.stringify(r))),
     )
     iniciarSenapred()
+    // sismos fuertes (5 o más) cerca de las comunas de cada persona: se revisan cada 2 minutos
+    const revisarSismos = () =>
+      avisarSismos(pool)
+        .then((r) => r.length && console.log('Avisos de sismo enviados:', JSON.stringify(r)))
+        .catch((e) => console.error('Avisos de sismo fallaron:', e.message))
+    setTimeout(revisarSismos, 20_000)
+    vigiaSismos = setInterval(revisarSismos, 2 * 60_000)
   }
   precalentar() // voz de ZUMI lista para la primera frase
 })
 
 const cerrar = () => {
   clearInterval(limpieza)
+  clearInterval(vigiaSismos)
   io.close()
   http.close(() => pool.end().finally(() => process.exit(0)))
 }

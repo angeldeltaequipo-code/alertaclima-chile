@@ -98,7 +98,7 @@ self.addEventListener('notificationclick', (evento) => {
       const abierta = ventanas.find((v) => v.url.startsWith(self.registration.scope))
       if (abierta) {
         await abierta.focus()
-        abierta.postMessage({ tipo: 'notificacion-abierta' })
+        abierta.postMessage({ tipo: 'notificacion-abierta', url })
         return
       }
       await self.clients.openWindow(url)

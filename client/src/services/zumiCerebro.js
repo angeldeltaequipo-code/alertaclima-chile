@@ -127,7 +127,7 @@ async function preguntarZumiBase(pregunta, datos, historial = [], { conCuenta = 
   if (/\b(quiero|necesito) (hablar|conversar) con (alguien|una persona)|necesito desahogarme\b/.test(tt))
     return { texto: 'Aquí estoy yo para conversar todo lo que quieras. Si necesitas hablar con una persona sobre cómo te sientes, llama gratis a Salud Responde, al 600 360 7777, las 24 horas. Y si es sobre la app, escríbenos en zumichile.com.', fuente: 'zumi', rapida: true }
   if (/\b(como|donde) (activo|pongo|prendo|recibo|configuro)\b.*\b(alerta|alertas|aviso|avisos|notificacion|notificaciones)\b|\bactivar (las )?(alertas|avisos|notificaciones)\b/.test(tt))
-    return { texto: 'Ve a Ajustes, busca «Notificaciones de alertas» y actívalas; cuando el teléfono pregunte, toca «Permitir». Así te aviso de las alertas oficiales de SENAPRED en tu comuna aunque tengas el teléfono en el bolsillo.', fuente: 'zumi', rapida: true }
+    return { texto: 'Ve a Ajustes, busca «Notificaciones de alertas» y actívalas; cuando el teléfono pregunte, toca «Permitir». Así te aviso de las alertas oficiales de SENAPRED en tu comuna y de los sismos fuertes cerca, aunque tengas el teléfono en el bolsillo.', fuente: 'zumi', rapida: true }
   if (/^(ya )?(esta|empezo a|comenzo a|se largo a) (lloviendo|llover)( fuerte)?( en mi casa| aca| aqui| afuera)?$/.test(tt)) {
     const llueve = (datos.horas?.[0]?.lluvia ?? 0) >= 0.2 || (datos.ahora?.lluvia ?? 0) > 0
     return { texto: llueve ? responderSinIA('va a llover', datos) : `¡Gracias por avisar! El pronóstico no marcaba lluvia ahora en ${datos.comuna?.nombre ?? 'tu comuna'}. Si quieres, cuéntale a tus vecinos en «Avisos de vecinos»: tu aviso los ayuda.`, fuente: 'zumi', rapida: true }

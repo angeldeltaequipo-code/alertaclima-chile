@@ -146,7 +146,7 @@ export function InvitacionNotificaciones({ notif, comuna }) {
     ? 'Para recibir avisos, abre ZUMI en tu navegador'
     : notif.bloqueadas
       ? 'Los avisos de ZUMI están bloqueados en este teléfono. Así no te enteras de una alerta si la app está cerrada.'
-      : `Recibe avisos de alertas en ${comuna.nombre}, aunque la app esté cerrada`
+      : `Recibe avisos de alertas y sismos fuertes en ${comuna.nombre}, aunque la app esté cerrada`
   return (
     <section aria-label="Avisos de alertas" className="banda-invita entrar">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

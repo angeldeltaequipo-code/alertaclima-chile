@@ -29,8 +29,10 @@ setTimeout(() => {
     /* sin almacenamiento */
   }
 }, 20000)
-// Tocar una notificación nativa abre el detalle de alertas.
-iniciarNativo({ onAbrirAviso: () => window.dispatchEvent(new CustomEvent('ac:abrir-alertas')) })
+// Tocar una notificación abre el detalle de alertas; si es de un sismo, la pantalla de Riesgos.
+const abrirAviso = (d) => window.dispatchEvent(new CustomEvent(d?.tipo === 'sismo' || /ver=sismos/.test(d?.url ?? '') ? 'ac:ver-sismos' : 'ac:abrir-alertas'))
+iniciarNativo({ onAbrirAviso: abrirAviso })
+navigator.serviceWorker?.addEventListener?.('message', (e) => e.data?.tipo === 'notificacion-abierta' && abrirAviso(e.data))
 
 // El panel de administración vive en la misma app, en la dirección …/#admin.
 const PanelAdmin = lazySeguro(() => import('./components/admin/PanelAdmin.jsx'))
