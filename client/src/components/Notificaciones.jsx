@@ -145,7 +145,7 @@ export function InvitacionNotificaciones({ notif, comuna }) {
   const texto = integrado
     ? 'Para recibir avisos, abre ZUMI en tu navegador'
     : notif.bloqueadas
-      ? 'Los avisos están apagados en este navegador'
+      ? 'Los avisos de ZUMI están bloqueados en este teléfono. Así no te enteras de una alerta si la app está cerrada.'
       : `Recibe avisos de alertas en ${comuna.nombre}, aunque la app esté cerrada`
   return (
     <section aria-label="Avisos de alertas" className="banda-invita entrar">
@@ -163,10 +163,10 @@ export function InvitacionNotificaciones({ notif, comuna }) {
           </button>
         ) : (
           <button type="button" onClick={() => setGuia(!guia)} aria-expanded={guia} className="min-h-10 shrink-0 rounded-full bg-superficie-2 px-3 text-[14px] font-bold">
-            {guia ? 'Ocultar' : 'Cómo'}
+            {guia ? 'Ocultar' : 'Cómo activarlos'}
           </button>
         )}
-        <button type="button" onClick={descartar} aria-label="No mostrar más" className="grid size-9 shrink-0 place-items-center rounded-full text-texto-2">
+        <button type="button" onClick={descartar} aria-label="No mostrar más" className="grid size-11 shrink-0 place-items-center rounded-full text-texto-2">
           <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true">
             <path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
           </svg>

@@ -409,18 +409,18 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
           )}
           <div className="mt-3 grid grid-cols-3 gap-2 border-y border-white/10 py-3">
             <div>
-              <p className="rotulo !text-[10px]">Distancia</p>
+              <p className="rotulo !text-[12.5px]">Distancia</p>
               <p className="cifra mt-1 text-[30px]">
                 {Math.round(datos.ruta.metros / 1000)}
                 <span className="ml-1 text-[14px] font-normal tracking-normal text-white/60">km</span>
               </p>
             </div>
             <div>
-              <p className="rotulo !text-[10px]">Manejo</p>
+              <p className="rotulo !text-[12.5px]">Manejo</p>
               <p className="mono mt-2 text-[17px]">{duracion(datos.ruta.segundos)}</p>
             </div>
             <div>
-              <p className="rotulo !text-[10px]">Llegada</p>
+              <p className="rotulo !text-[12.5px]">Llegada</p>
               <p className="mono mt-2 text-[17px]">
                 {horaCL(llegada)} <span className="text-[12px] text-white/55">{diaCL(llegada)}</span>
               </p>
@@ -509,14 +509,14 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
 
               {paradas.length > 0 && (
                 <div className="mt-3 rounded-2xl border border-white/10 px-3 py-2.5">
-                  <p className="rotulo !text-[10px]">Descansos sugeridos · cada 2 h</p>
+                  <p className="rotulo !text-[12.5px]">Descansos sugeridos · cada 2 h</p>
                   <p className="mt-1 text-[14px] text-white/85">{paradas.map((p) => `${p.lugar} (${p.horas} h)`).join(' · ')}</p>
                   <p className="mt-0.5 text-[12px] text-white/50">Para, estira las piernas y toma agua: el cansancio causa muchos accidentes.</p>
                 </div>
               )}
               {pasos.map((p) => (
                 <div key={p.nombre} className="mt-2 rounded-2xl border border-amber-300/30 px-3 py-2.5">
-                  <p className="rotulo !text-[10px] !text-amber-200">Paso de alta montaña</p>
+                  <p className="rotulo !text-[12.5px] !text-amber-200">Paso de alta montaña</p>
                   <p className="mt-1 text-[14px]">
                     Pasas por <strong>{p.nombre}</strong>. Puede cerrarse por nieve o viento: revisa si está abierto y lleva cadenas en invierno.
                   </p>

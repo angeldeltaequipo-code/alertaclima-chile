@@ -9,7 +9,7 @@ import LoQueSeComenta from './LoQueSeComenta'
 import { picos } from '../services/comunidad'
 import { GUIAS, colorMagnitud, descripcionMagnitud, distanciaKm, volcanesCercanos } from '../services/riesgos'
 import { hace } from '../services/reportes'
-import { NIVELES, alertaPrincipal } from '../services/alertas'
+import { NIVELES, alertaPrincipal, nombreSimple } from '../services/alertas'
 
 const num = (v, d = 1) => v.toLocaleString('es-CL', { maximumFractionDigits: d })
 
@@ -24,10 +24,10 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
     ? [{
         id: 't-alertas',
         ok: alertas.tipo === 'sin_conexion' ? null : !oficial || NIVELES[oficial.nivel].gravedad <= 1,
-        titulo: oficial ? `${NIVELES[oficial.nivel].etiqueta}: ${oficial.amenaza}` : 'Alertas de SENAPRED',
+        titulo: oficial ? `${nombreSimple(oficial.nivel)} por ${oficial.amenaza.toLowerCase()}` : 'Alertas oficiales',
         texto: oficial
-          ? `${lista.length > 1 ? `${lista.length} alertas vigentes. ` : ''}Toca para ver qué significa y qué hacer.`
-          : alertas.tipo === 'sin_conexion' ? 'No se pudo consultar ahora. Revisa senapred.cl' : 'Ninguna alerta oficial vigente en tu comuna',
+          ? `${lista.length > 1 ? `Hay ${lista.length} alertas. ` : ''}Toca aquí y te explico qué hacer.`
+          : alertas.tipo === 'sin_conexion' ? 'No pude revisar ahora. Mira senapred.cl' : 'No hay alertas del Gobierno para tu comuna',
         accion: onVerAlertas,
       }]
     : []
@@ -37,26 +37,26 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
       id: 't-tsunami',
       ok: !amenaza,
       titulo: 'Tsunami',
-      texto: amenaza ? 'Hay un boletín de amenaza. Sigue al SHOA y SENAPRED.' : 'Sin amenaza en el Pacífico (48 h). Oficial: SHOA',
+      texto: amenaza ? 'Hay aviso de tsunami. Sigue lo que dicen la Armada (SHOA) y SENAPRED.' : 'No hay peligro de tsunami. Lo confirma la Armada (SHOA).',
       enlace: amenaza ? null : 'https://www.shoa.cl/',
     },
     {
       id: 't-sismos',
       ok: !cercaUltimo || cercaUltimo.magnitud < 5,
       titulo: 'Sismos cerca',
-      texto: cercaUltimo ? `Último: magnitud ${num(cercaUltimo.magnitud)}, ${hace(new Date(cercaUltimo.hora))}` : 'Ninguno a menos de 300 km esta semana',
+      texto: cercaUltimo ? `El último fue de magnitud ${num(cercaUltimo.magnitud)}, ${hace(new Date(cercaUltimo.hora))}` : 'Esta semana no hubo temblores cerca de ti',
     },
     {
       id: 't-volcanes',
       ok: !volcanesNoticia.length,
       titulo: 'Volcanes',
-      texto: volcanesNoticia.length ? `En las noticias: ${volcanesNoticia.slice(0, 2).join(', ')}` : datos?.volcanesConocidos ? 'Sin actividad destacada' : 'Sin novedades en la prensa',
+      texto: volcanesNoticia.length ? `Salen en las noticias: ${volcanesNoticia.slice(0, 2).join(', ')}` : 'Los volcanes cercanos están tranquilos',
     },
     {
       id: 't-comunidad',
       ok: !picos,
-      titulo: 'Lo que se comenta',
-      texto: picos ? `Mucha gente habla de: ${picos}` : 'Nada fuera de lo normal',
+      titulo: 'Lo que dice la gente',
+      texto: picos ? `Mucha gente habla de: ${picos}` : 'Nada raro en las noticias ni en redes',
     },
   ]
   // Sin datos del servidor no se puede decir «OK»: se dice que no se pudo consultar (nunca una calma falsa).
@@ -70,7 +70,7 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
       <img src={poseZumi(filas.some((f) => f.ok === false) ? 'alerta' : 'ok')} alt="" width="64" height="76" className="zumi-pose absolute top-3 right-3 h-[76px] w-auto" />
       <div className="relative">
         <p className="rotulo flex items-center gap-2 !text-white/60">
-          <span className="punto-vivo" aria-hidden="true" /> Monitoreo en vivo
+          <span className="punto-vivo" aria-hidden="true" /> ZUMI vigila por ti
         </p>
         <h2 id="t-resumen-riesgos" className="titulo-x mt-1.5 pr-20 text-[26px]">
           Riesgos {comuna ? `para ${comuna.nombre}` : 'en Chile'}
@@ -79,12 +79,12 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
           {filas.map((f) => (
             <li key={f.id}>
               <button type="button" onClick={() => (f.accion ? f.accion() : f.enlace ? window.open(f.enlace, '_blank', 'noopener') : ir(f.id))} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left active:bg-white/5">
-                <span className={`mono w-12 shrink-0 text-[10.5px] font-medium tracking-[0.08em] ${f.ok === null ? 'text-white/50' : f.id === 't-alertas' && f.ok && oficial ? (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 3 ? 'text-red-400' : (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 2 ? 'text-amber-300' : 'text-vivo' : f.ok ? 'text-vivo' : 'text-amber-300'}`} aria-hidden="true">
-                  {f.ok === null ? '○ —' : f.id === 't-alertas' && f.ok && oficial ? '● AVISO' : f.ok ? '● OK' : '▲ OJO'}
+                <span className={`w-[4.6rem] shrink-0 text-[13px] font-bold leading-tight ${f.ok === null ? 'text-white/50' : f.id === 't-alertas' && f.ok && oficial ? (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 3 ? 'text-red-400' : (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 2 ? 'text-amber-300' : 'text-vivo' : f.ok ? 'text-vivo' : 'text-amber-300'}`} aria-hidden="true">
+                  {f.ok === null ? 'Sin datos' : f.id === 't-alertas' && f.ok && oficial ? '● Aviso' : f.ok ? '● Tranquilo' : '▲ Atención'}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15.5px] font-semibold tracking-tight">{f.titulo}</span>
-                  <span className="line-clamp-2 block text-[13px] leading-snug text-white/60">{f.texto}</span>
+                  <span className="block text-[16.5px] font-semibold tracking-tight">{f.titulo}</span>
+                  <span className="block text-[14.5px] leading-snug text-white/70">{f.texto}</span>
                 </span>
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="shrink-0 opacity-70">
                   <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />

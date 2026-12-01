@@ -271,7 +271,7 @@ export default function ZumiCharm({ temperatura, llueve, alerta, globo, onTocar,
       {animo === 'alerta' ? (
         <div className={`charm-mision ${avisado ? 'hecha' : ''}`}>
           <span className="min-w-0 flex-1 text-left">
-            <span className="rotulo !text-[9.5px]">Hay una alerta · un toque</span>
+            <span className="rotulo !text-[12.5px]">Hay una alerta · un toque</span>
             <span className="line-clamp-2 block text-[14.5px] leading-snug font-semibold">{avisado ? 'Tu familia ya sabe que estás bien' : 'Avísale a tu familia que estás bien'}</span>
           </span>
           <button type="button" onClick={avisarBien} disabled={avisado} className="charm-hecho">
@@ -281,7 +281,7 @@ export default function ZumiCharm({ temperatura, llueve, alerta, globo, onTocar,
       ) : (
       <div className={`charm-mision ${hecha ? 'hecha' : ''}`}>
         <button type="button" onClick={hacerMision} disabled={!mision.pregunta && !mision.accion} className="min-w-0 flex-1 text-left">
-          <span className="rotulo !text-[9.5px]">{hecha ? 'Misión de hoy · cumplida' : 'Misión de hoy · 1 minuto'}</span>
+          <span className="rotulo !text-[12.5px]">{hecha ? 'Misión de hoy · cumplida' : 'Misión de hoy · 1 minuto'}</span>
           <span className="line-clamp-2 block text-[14.5px] leading-snug font-semibold">{mision.texto}</span>
         </button>
         <button type="button" onClick={cumplir} disabled={hecha} className="charm-hecho" aria-label={hecha ? 'Misión cumplida' : `Marcar como hecha: ${mision.texto}`}>

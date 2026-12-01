@@ -1,4 +1,4 @@
-import { FUENTE_OFICIAL, NIVELES, alertaPrincipal } from '../services/alertas'
+import { FUENTE_OFICIAL, NIVELES, alertaPrincipal, nombreSimple } from '../services/alertas'
 import { describir } from '../services/clima'
 import { hhmm } from '../services/formato'
 import IconoClima from './IconoClima'
@@ -40,7 +40,7 @@ function LineaOficial({ estado, onVerAlertas }) {
       <button type="button" onClick={onVerAlertas} className="flex w-full items-center gap-2 text-left text-[14.5px] leading-tight">
         <span className="min-w-0 flex-1">
           <span className="block truncate">
-            <strong>Preventiva: {principal.amenaza}</strong>
+            <strong>Aviso preventivo por {principal.amenaza.toLowerCase()}</strong>
             {estado.alertas.length > 1 && ` · ${estado.alertas.length} alertas`}
           </span>
           {queHacer(principal.amenaza) && <span className="mt-0.5 block text-[15px] leading-snug">{queHacer(principal.amenaza)}.</span>}
@@ -53,7 +53,7 @@ function LineaOficial({ estado, onVerAlertas }) {
     return (
       <div>
         <p className="text-[18px] leading-tight font-bold">
-          {NIVELES[principal.nivel].etiqueta}: {principal.amenaza}
+          {nombreSimple(principal.nivel)} por {principal.amenaza.toLowerCase()}
         </p>
         {queHacer(principal.amenaza) && <p className="mt-0.5 text-[16px] leading-snug font-semibold">{queHacer(principal.amenaza)}.</p>}
         <p className="mt-0.5">
@@ -132,7 +132,7 @@ export default function BandaEstado({ comuna, estado, ahora, onCambiar, onVerAle
               <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
-          <span className="rotulo mt-0.5 block truncate !text-[10.5px]" style={{ color: 'inherit', opacity: 0.62 }}>
+          <span className="rotulo mt-0.5 block truncate !text-[12.5px]" style={{ color: 'inherit', opacity: 0.62 }}>
             {comuna ? comuna.region.etiqueta : 'Para ver el clima y el radar de tu zona'}
           </span>
         </button>

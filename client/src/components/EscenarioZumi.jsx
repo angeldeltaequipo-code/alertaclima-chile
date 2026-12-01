@@ -439,9 +439,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       {/* Cómo ver a ZUMI: Charm (vivo, dibujado en tiempo real) o Cine (videos) */}
       <div role="group" aria-label="Cómo ver a ZUMI" className="vidrio absolute top-3 left-[3.6rem] z-10 flex rounded-full p-1 text-[12.5px] font-semibold">
         {[
-          ['charm', 'Charm'],
-          ['cine', 'Cine'],
-          ['looks', 'Looks'],
+          ['charm', 'Dibujo'],
+          ['cine', 'Video'],
+          ['looks', 'Ropa'],
         ].map(([v, t]) => (
           <button key={v} type="button" aria-pressed={presencia === v} onClick={() => cambiarPresencia(v)} className={`min-h-9 rounded-full px-3 ${presencia === v ? 'bg-white text-black' : 'text-white/80'}`}>
             {t}
@@ -529,14 +529,14 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
         {!conversando && (<>
         <div className="-mx-4 mb-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           <button type="button" onClick={() => viajar()} className="chip-escenario chip-viaje shrink-0">
-            Viaja con ZUMI ↗
+            Viajar por Chile
           </button>
           <button
             type="button"
             onClick={() => compartirClima({ escena, comuna: datos.comuna?.nombre ?? datos.nombreComuna, temperatura: ahora?.temperatura, texto: ahora?.texto, max: hoy?.max, min: hoy?.min, frase: frases[1] ?? frases[0] }).catch(() => {})}
             className="chip-escenario shrink-0"
           >
-            Compartir
+            Compartir el clima
           </button>
           {consejo && onPelicula && (
             <button type="button" onClick={() => onPelicula(consejo)} className="chip-escenario shrink-0">
@@ -567,12 +567,12 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
             </svg>
-            {puedeLlamar ? 'Reporte' : 'Escuchar a ZUMI'}
+            {puedeLlamar ? 'Escuchar el día' : 'Escuchar a ZUMI'}
           </button>
         </div>
         </>)}
-        <button type="button" onClick={bajar} className="rotulo mx-auto mt-1 flex min-h-7 items-center gap-1.5 !text-white/65" aria-label="Ver las funciones">
-          Funciones
+        <button type="button" onClick={bajar} className="mx-auto mt-1 flex min-h-9 items-center gap-1.5 text-[14.5px] font-semibold text-white/80" aria-label="Ver más cosas que hace ZUMI">
+          Más cosas que hace ZUMI
           <svg width="12" height="12" viewBox="0 0 12 12" className="flecha-baja" aria-hidden="true">
             <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>

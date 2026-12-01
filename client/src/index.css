@@ -1265,14 +1265,13 @@ body {
   font-feature-settings: 'zero' 0;
   letter-spacing: 0;
 }
-/* Rótulo técnico: mayúsculas, monoespaciado, espaciado amplio */
+/* Rótulo: un título chico pero legible para cualquier edad (antes era mayúsculas monoespaciadas de
+   11 px, difíciles de leer sin lentes). Letra normal, 13 px, seminegrita, sin mayúsculas forzadas. */
 .rotulo {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
   color: var(--texto-2);
 }
 /* Cifras grandes y finas (temperatura, cuentas regresivas) */

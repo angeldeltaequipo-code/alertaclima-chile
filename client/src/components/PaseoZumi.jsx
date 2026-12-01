@@ -671,7 +671,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
           ✕
         </button>
         <button type="button" onClick={() => setBuscar(true)} className="vidrio-solido min-w-0 flex-1 rounded-[18px] px-3 py-2 text-left">
-          <span className="rotulo flex items-center gap-1.5 !text-[9.5px]">
+          <span className="rotulo flex items-center gap-1.5 !text-[12.5px]">
             <span className="punto-vivo" aria-hidden="true" /> Pasea con ZUMI{clima ? ` · ${clima.temp}° ahora` : ''}
           </span>
           <span className="block truncate text-[15px] font-semibold">{inicio.nombre}</span>
@@ -689,7 +689,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
           <div className="flex gap-3">
             <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-10 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
-              <p className="rotulo !text-[9.5px]">
+              <p className="rotulo !text-[12.5px]">
                 ZUMI te cuenta{cuenta.fuente && cuenta.fuente !== 'ZUMI' ? ` · ${cuenta.fuente}` : ''}
               </p>
               <p className="mt-0.5 line-clamp-3 text-[14px] leading-snug">{cuenta.texto}</p>
@@ -791,7 +791,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
       {/* Tablero, como en un juego: velocidad, altura y modo */}
       <div className="paseo-tablero pointer-events-none absolute right-4 bottom-[max(10.4rem,calc(env(safe-area-inset-bottom)+9.9rem))] text-right" aria-live="off">
         <p className="cifra text-[38px] leading-none font-semibold tabular-nums [text-shadow:0_2px_10px_rgba(0,0,0,.6)]">{tablero.kmh}</p>
-        <p className="rotulo !text-[9.5px] [text-shadow:0_1px_4px_#000]">km/h · {MODOS[modo].nombre}</p>
+        <p className="rotulo !text-[12.5px] [text-shadow:0_1px_4px_#000]">km/h · {MODOS[modo].nombre}</p>
         {tablero.alt != null && <p className="mono mt-1 text-[11px] text-white/85 [text-shadow:0_1px_4px_#000]">{tablero.alt.toLocaleString('es-CL')} msnm</p>}
       </div>
 

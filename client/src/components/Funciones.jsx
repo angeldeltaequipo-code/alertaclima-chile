@@ -1,16 +1,48 @@
-// Las 4 funciones bajo ZUMI: tarjetas grandes que abren cada función en pantalla completa (hoja).
-// Así la portada es solo ZUMI + 4 puertas, y cada función tiene espacio para ser una herramienta de verdad.
+// Los servicios bajo ZUMI: una fila grande por servicio, con una frase de para qué sirve y un botón 🔊
+// para que ZUMI lo explique en voz alta. Cada uno se abre en pantalla completa (hoja).
 import { useEffect, useState, Suspense } from 'react'
 import Hoja from './Hoja'
 import { leerGrupo } from '../services/familiaGPS'
+import { hablar } from '../services/narrador'
 
+// Cada servicio dice para qué sirve en una frase simple, y ZUMI lo explica en voz alta si tocas 🔊.
+// Pensado para que cualquier persona, de cualquier edad, entienda qué hace cada cosa antes de abrirla.
 const FUNCIONES = [
-  { id: 'familia', icono: '📍', titulo: 'Mi familia', rotulo: 'GPS · cifrado', sub: '¿Dónde están los tuyos?', acento: 'familia' },
-  { id: 'vecinos', icono: '📣', titulo: 'Vecinos', rotulo: 'Red local', sub: 'Lo que ven cerca de ti', acento: 'vecinos' },
-  { id: 'aire', icono: '🌫️', titulo: 'Aire', rotulo: 'MP2,5 · en vivo', sub: '¿Se puede respirar hoy?', acento: 'camaras' },
-  { id: 'cielo', icono: '🚀', titulo: 'Espacio', rotulo: 'Cohetes · en vivo', sub: 'Lanzamientos, satélites y la Luna', acento: 'espacio' },
-  // abre a pantalla completa (no en hoja)
-  { id: 'paseo', icono: '🚀', titulo: 'Vuela sobre Chile', rotulo: 'Google 3D · nuevo', sub: 'ZUMI con jetpack sobre 11 ciudades reales en 3D, con carrera de aros', acento: 'paseo', ancho: true },
+  {
+    id: 'familia',
+    titulo: 'Mi familia',
+    sub: 'Mira en el mapa dónde están tus familiares y avísales que estás bien.',
+    voz: 'En Mi familia invitas a tus hijos, nietos o a quien quieras. Cada uno ve en el mapa dónde están los demás, y con un botón les avisas que estás bien. Solo lo ve tu familia.',
+    acento: 'familia',
+  },
+  {
+    id: 'vecinos',
+    titulo: 'Avisos de vecinos',
+    sub: 'Lo que avisan cerca de ti: cortes de luz, calles inundadas, árboles caídos.',
+    voz: 'Aquí ves lo que avisan tus vecinos cerca de ti, como un corte de luz, una calle inundada o un árbol caído. Tú también puedes avisar.',
+    acento: 'vecinos',
+  },
+  {
+    id: 'aire',
+    titulo: 'El aire de hoy',
+    sub: 'Si el aire está limpio o con humo, y si conviene salir a caminar.',
+    voz: 'Te digo si el aire de tu comuna está limpio o contaminado, por ejemplo por humo de leña o de incendios, y si conviene salir a caminar o hacer ejercicio.',
+    acento: 'camaras',
+  },
+  {
+    id: 'paseo',
+    titulo: 'Volar sobre Chile',
+    sub: 'Un juego: vuela con ZUMI sobre 11 ciudades de Chile.',
+    voz: 'Es un juego. Vuelas conmigo sobre ciudades de verdad de Chile, como Santiago o Valparaíso, y puedes hacer una carrera pasando por aros.',
+    acento: 'paseo',
+  },
+  {
+    id: 'cielo',
+    titulo: 'El cielo y el espacio',
+    sub: 'Cuándo despegan cohetes, qué satélites pasan y cómo está la Luna.',
+    voz: 'Aquí te cuento cuándo despegan cohetes, cuándo pasa la Estación Espacial por arriba de tu casa y cómo está la Luna.',
+    acento: 'espacio',
+  },
 ]
 
 // Íconos de línea, del mismo trazo que la barra inferior.
@@ -67,44 +99,31 @@ export default function Funciones({ familia, reportes, nReportes = 0, aire, ciel
     return () => window.removeEventListener('ac:abrir-funcion', f)
   }, [])
   const contenido = { familia, vecinos: reportes, aire, cielo, paseo: true }
-  const actual = FUNCIONES.find((f) => f.id === abierta && !f.ancho)
-  const sub = (f) => (f.id === 'vecinos' && nReportes ? `${nReportes} avisos cerca de ti` : f.id === 'familia' && grupo ? 'Toca para ver dónde está cada uno' : f.sub)
+  const actual = FUNCIONES.find((f) => f.id === abierta && f.id !== 'paseo')
+  const sub = (f) => (f.id === 'vecinos' && nReportes ? `Hay ${nReportes} ${nReportes === 1 ? 'aviso' : 'avisos'} cerca de ti. Toca para verlos.` : f.id === 'familia' && grupo ? 'Toca para ver dónde está cada uno.' : f.sub)
 
   return (
-    <section aria-label="Funciones" className="pt-1">
-      <div className="mb-2.5 flex items-baseline justify-between px-0.5">
-        <h2 className="rotulo">Funciones</h2>
-        <span className="rotulo flex items-center gap-2 !tracking-[0.1em]">
-          <span className="punto-vivo" aria-hidden="true" /> Sistema en línea
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-2.5">
+    <section aria-label="Más cosas que hace ZUMI" className="pt-1">
+      <h2 className="mb-2.5 px-0.5 text-[18px] font-bold">Más cosas que hace ZUMI</h2>
+      <ul className="space-y-2.5">
         {FUNCIONES.filter((f) => contenido[f.id]).map((f, i) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => (f.ancho ? window.dispatchEvent(new CustomEvent('ac:paseo')) : setAbierta(f.id))}
-            className={`funcion acento-${f.acento} entrar flex ${f.ancho ? 'col-span-2 min-h-[6.5rem]' : 'min-h-[9rem]'} flex-col items-start justify-between p-4 text-left`}
-            style={{ animationDelay: `${80 + i * 60}ms` }}
-          >
-            <span className="flex w-full items-start justify-between">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="funcion-icono" aria-hidden="true">
+          <li key={f.id} className={`funcion acento-${f.acento} entrar flex items-stretch overflow-hidden`} style={{ animationDelay: `${80 + i * 60}ms` }}>
+            <button type="button" onClick={() => (f.id === 'paseo' ? window.dispatchEvent(new CustomEvent('ac:paseo')) : setAbierta(f.id))} className="flex min-h-[5.5rem] min-w-0 flex-1 items-center gap-3 p-4 text-left">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="funcion-icono shrink-0" aria-hidden="true">
                 {ICONO[f.id]}
               </svg>
-              <span className="mono text-[11px] text-texto-2" aria-hidden="true">
-                0{i + 1}
+              <span className="min-w-0">
+                <span className="block text-[19px] leading-tight font-bold">{f.titulo}</span>
+                <span className="mt-1 block text-[15px] leading-snug text-texto-2">{sub(f)}</span>
               </span>
-            </span>
-            <span>
-              <span className="rotulo block !text-[10px]" style={{ color: 'var(--acento)' }}>
-                {f.rotulo}
-              </span>
-              <span className="titulo-x mt-1 block text-[20px]">{f.titulo}</span>
-              <span className="mt-0.5 block text-[13px] leading-snug text-texto-2">{sub(f)}</span>
-            </span>
-          </button>
+            </button>
+            {/* ZUMI te explica qué es, en voz alta */}
+            <button type="button" onClick={() => hablar([f.voz], { prioridad: 'respuesta' }).catch(() => {})} aria-label={`Que ZUMI explique ${f.titulo}`} className="grid w-14 shrink-0 place-items-center border-l border-white/10 text-[22px] active:bg-white/10">
+              🔊
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
       {actual && (
         <Hoja titulo={actual.titulo} onCerrar={() => setAbierta(null)}>
           <div className="space-y-3 px-4 pb-6">

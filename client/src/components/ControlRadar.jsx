@@ -46,7 +46,7 @@ export default function ControlRadar({ radar, ahorro, enLinea }) {
             </button>
           )}
           <button type="button" onClick={() => setAbierto(true)} className="flex min-h-10 items-center gap-1.5 px-2 text-[15px] font-bold" aria-label="Mostrar controles del radar de lluvia">
-            Radar {actualP ? <span className="tabular-nums">{hhmm(actualP.hora)}</span> : error ? 'no disponible' : '…'}
+            Lluvia {actualP ? <span className="tabular-nums">{hhmm(actualP.hora)}</span> : error ? 'no disponible' : '…'}
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
               <path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
@@ -76,7 +76,7 @@ export default function ControlRadar({ radar, ahorro, enLinea }) {
     return (
       <div className="rounded-xl border-2 border-borde bg-superficie px-4 py-3 text-[15px]">
         <p>
-          <strong>Radar no disponible.</strong> {error}.
+          <strong>El mapa de lluvia no está disponible.</strong> {error}.
         </p>
         <button type="button" onClick={recargar} className="mt-2 min-h-11 rounded-lg bg-senal px-4 font-bold text-sobre-senal">
           Reintentar

@@ -171,7 +171,7 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
 
             <div className="mt-4 overflow-hidden rounded-2xl border border-linea" role="table" aria-label="Comparación de planes">
               <div role="row" className="grid grid-cols-[1fr_3.6rem_4.4rem_4.4rem] items-end gap-1 border-b border-linea bg-superficie-2 px-3 py-2">
-                <span role="columnheader" className="rotulo !text-[10px]">Incluye</span>
+                <span role="columnheader" className="rotulo !text-[12.5px]">Incluye</span>
                 {['Gratis', 'ZUMI+', 'Familia'].map((h, i) => (
                   <span key={h} role="columnheader" className={`text-center text-[12.5px] font-semibold ${(i === 1 && nivel === 'zumi') || (i === 2 && nivel === 'familia') ? 'text-texto' : 'text-texto-2'}`}>
                     {h}

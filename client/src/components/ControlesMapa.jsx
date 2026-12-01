@@ -124,10 +124,10 @@ export default function ControlesMapa({
   const detener = () => (pausa.current = performance.now() + 6000)
 
   const capas = [
-    { id: 'sismos', texto: 'Sismos', desc: 'Temblores de los últimos 7 días. Más grande y rojo = más fuerte.', color: '#f97316', activo: sismosActivo, accion: onSismos },
+    { id: 'sismos', texto: 'Temblores', desc: 'Temblores de los últimos 7 días. Más grande y rojo = más fuerte.', color: '#f97316', activo: sismosActivo, accion: onSismos },
     { id: 'volcanes', texto: 'Volcanes', desc: 'Los 31 volcanes vigilados, con su color de alerta.', color: '#b45309', activo: volcanesActivo, accion: onVolcanes },
     { id: 'nubes', texto: 'Nubes', desc: 'Foto del satélite de la NASA, cada 10 minutos.', color: '#64748b', activo: nubesActivo, accion: onNubes },
-    { id: 'evac', texto: 'Evacuación', etiqueta: 'Vías de evacuación', desc: 'Zonas seguras y rutas para llegar a pie.', color: '#16a34a', activo: evacActivo, accion: onEvac },
+    { id: 'evac', texto: 'Zonas seguras', etiqueta: 'Zonas seguras y vías de evacuación', desc: 'Zonas seguras y rutas para llegar a pie.', color: '#16a34a', activo: evacActivo, accion: onEvac },
     { id: 'camaras', texto: 'Cámaras', etiqueta: 'Cámaras en vivo', desc: 'Cámaras públicas: mira cómo está el cielo y las calles.', color: '#0369a1', activo: camarasActivo, accion: onCamaras },
     { id: 'rios', texto: 'Ríos', etiqueta: 'Ríos cercanos', desc: 'Ríos y quebradas cerca de ti, por si crecen con la lluvia.', color: '#1a73e8', activo: riosActivo, accion: onRios },
   ]
@@ -158,7 +158,7 @@ export default function ControlesMapa({
             className="boton-viajar flex min-h-10 shrink-0 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[14px] font-black shadow-lg active:scale-[0.97]"
           >
             <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-8 rounded-full" />
-            Viaja
+            Viajar
           </button>
         )}
         <button
@@ -169,7 +169,7 @@ export default function ControlesMapa({
           className="relative flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-senal px-3 text-[14px] font-bold text-sobre-senal shadow-lg"
         >
           <Icono id="capas" color="currentColor" />
-          Capas
+          Qué ver
           {activas > 0 && (
             <span className="grid min-w-5 place-items-center rounded-full bg-sobre-senal px-1 text-[12px] leading-5 text-senal tabular-nums" aria-hidden="true">
               {activas}
@@ -183,12 +183,12 @@ export default function ControlesMapa({
           onTouchStart={detener}
           className="fila-capas flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 pr-1 [scrollbar-width:none]"
         >
-          <Chip activo={relieve3d} onClick={() => onRelieve3d(!relieve3d)} color="#7c3aed" etiqueta={relieve3d ? 'Ver el mapa plano' : 'Ver montañas en 3D'} texto="3D" icono="relieve" />
+          <Chip activo={relieve3d} onClick={() => onRelieve3d(!relieve3d)} color="#7c3aed" etiqueta={relieve3d ? 'Ver el mapa plano' : 'Ver montañas en 3D'} texto="Montañas 3D" icono="relieve" />
           {capas.map((c) => (
             <Chip key={c.id} activo={c.activo} onClick={c.accion} color={c.color} etiqueta={c.etiqueta ?? c.texto} texto={c.texto} icono={c.id} />
           ))}
           <Chip activo={base === 'satelite'} onClick={() => onBase(base === 'satelite' ? 'mapa' : 'satelite')} color="#0f766e" etiqueta="Vista satélite" texto="Satélite" icono="satelite" />
-          <Chip activo={modoCalle} onClick={() => onModoCalle(!modoCalle)} color="#ca8a04" etiqueta={modoCalle ? 'Cancelar ver la calle' : 'Ver la calle'} texto={modoCalle ? 'Cancelar' : 'Calle'} icono="calle" />
+          <Chip activo={modoCalle} onClick={() => onModoCalle(!modoCalle)} color="#ca8a04" etiqueta={modoCalle ? 'Cancelar ver la calle' : 'Ver la calle'} texto={modoCalle ? 'Cancelar' : 'Ver la calle'} icono="calle" />
         </div>
       </div>
 
@@ -239,7 +239,7 @@ export default function ControlesMapa({
               ))}
             </div>
 
-            <p className="mt-4 mb-1.5 text-[13px] font-black tracking-[0.12em] text-texto-2 uppercase">Capas</p>
+            <p className="mt-4 mb-1.5 text-[15px] font-bold text-texto-2">Qué mostrar en el mapa</p>
             <ul className="divide-y divide-linea">
               {capas.map((c) => (
                 <li key={c.id}>

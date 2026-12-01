@@ -65,7 +65,7 @@ export default function VistaCalle({ punto, onCerrar }) {
           ✕
         </button>
         <div className="vidrio-solido min-w-0 flex-1 rounded-[18px] px-3 py-2">
-          <p className="rotulo flex items-center gap-1.5 !text-[9.5px]">📷 Calle real · foto de personas, no en vivo</p>
+          <p className="rotulo flex items-center gap-1.5 !text-[12.5px]">📷 Calle real · foto de personas, no en vivo</p>
           <p className="truncate text-[14.5px] font-semibold">{foto?.fecha ? `Foto del ${fechaLarga(foto.fecha)}` : punto.nombre || 'Aquí'}</p>
         </div>
       </div>

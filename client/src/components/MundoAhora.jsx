@@ -1,7 +1,7 @@
 // «Tu mundo ahora»: lo que más importa, en tres señales tocables bajo ZUMI.
 //  1. Alertas oficiales en tu comuna  2. Lluvia en los próximos minutos  3. Tu familia
 import { useEffect, useState } from 'react'
-import { NIVELES, alertaPrincipal } from '../services/alertas'
+import { NIVELES, alertaPrincipal, nombreSimple } from '../services/alertas'
 import { lluviaPronto } from '../services/inteligencia'
 import { leerGrupo, ultimaFamilia } from '../services/familiaGPS'
 import { lugarDe } from '../services/familiaVida'
@@ -21,15 +21,25 @@ function useFamilia() {
   return l
 }
 
-function Senal({ tono, rotulo, texto, sub, onClick, vivo = false }) {
+// Una fila por señal, a todo el ancho: el texto se lee entero (antes, en tres cajitas, se cortaba:
+// «Tempra…»). Un círculo de color dice de un vistazo si está todo bien.
+function Senal({ tono, icono, rotulo, texto, sub, onClick, vivo = false }) {
   return (
-    <button type="button" onClick={onClick} className="senal-ahora min-w-0 flex-1 rounded-[18px] border px-3 py-2.5 text-left" style={{ '--t': tono }}>
-      <span className="rotulo flex items-center gap-1.5 !text-[9.5px]" style={{ color: tono }}>
-        {vivo && <span className="punto-vivo" style={{ background: tono }} aria-hidden="true" />}
-        {rotulo}
+    <button type="button" onClick={onClick} className="senal-ahora flex min-h-[4.25rem] w-full items-center gap-3 rounded-[18px] border px-3.5 py-2.5 text-left" style={{ '--t': tono }}>
+      <span className="relative grid size-11 shrink-0 place-items-center rounded-full text-[21px]" style={{ background: `color-mix(in srgb, ${tono} 22%, transparent)` }} aria-hidden="true">
+        {icono}
+        {vivo && <span className="punto-vivo absolute -top-0.5 -right-0.5" style={{ background: tono }} />}
       </span>
-      <span className="mt-1 block truncate text-[15px] leading-tight font-semibold">{texto}</span>
-      {sub && <span className="block truncate text-[12px] text-texto-2">{sub}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-semibold" style={{ color: tono }}>
+          {rotulo}
+        </span>
+        <span className="block text-[17px] leading-snug font-semibold">{texto}</span>
+        {sub && <span className="block text-[14px] leading-snug text-texto-2">{sub}</span>}
+      </span>
+      <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" className="shrink-0 opacity-60">
+        <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
     </button>
   )
 }
@@ -58,22 +68,22 @@ export default function MundoAhora({ alertas, punto, onIr = () => {} }) {
   const a = alertas?.alertas ? alertaPrincipal(alertas.alertas) : null
   const nivel = a ? NIVELES[a.nivel] : null
   const alerta = !alertas
-    ? { tono: '#9b9ea6', texto: 'Consultando…', sub: 'SENAPRED' }
+    ? { tono: '#9b9ea6', texto: 'Revisando…', sub: 'Pregunto al Gobierno (SENAPRED)' }
     : !a && alertas.tipo === 'sin_conexion'
-      ? { tono: '#9b9ea6', texto: 'Sin datos', sub: 'revisa senapred.cl' }
+      ? { tono: '#9b9ea6', texto: 'No pude revisar', sub: 'Sin conexión. Mira senapred.cl' }
       : a
-      ? { tono: nivel.gravedad >= 3 ? '#ff5a5f' : nivel.gravedad === 2 ? '#ffd23f' : '#3ddc84', texto: nivel.etiqueta.replace('Alerta ', ''), sub: a.amenaza }
-      : { tono: '#3ddc84', texto: 'Sin alertas', sub: 'SENAPRED · en vivo' }
+      ? { tono: nivel.gravedad >= 3 ? '#ff5a5f' : nivel.gravedad === 2 ? '#ffd23f' : '#3ddc84', texto: `${nombreSimple(a.nivel)} por ${a.amenaza.toLowerCase()}`, sub: 'Toca y te digo qué hacer' }
+      : { tono: '#3ddc84', texto: 'No hay alertas', sub: 'Todo tranquilo en tu comuna' }
 
   // 2. Lluvia
   const ll =
     lluvia?.estado === 'empieza'
-      ? { tono: '#7cc4ff', texto: `En ${lluvia.minutos} min`, sub: `lluvia ${lluvia.intensidad}` }
+      ? { tono: '#7cc4ff', texto: `Empieza a llover en ${lluvia.minutos} minutos`, sub: `Lluvia ${lluvia.intensidad}: lleva paraguas` }
       : lluvia?.estado === 'lloviendo'
-        ? { tono: '#7cc4ff', texto: 'Lloviendo', sub: lluvia.minutos ? `para en ~${lluvia.minutos} min` : lluvia.intensidad }
+        ? { tono: '#7cc4ff', texto: 'Está lloviendo', sub: lluvia.minutos ? `Para en unos ${lluvia.minutos} minutos` : `Lluvia ${lluvia.intensidad}` }
         : lluvia?.estado === 'seco'
-          ? { tono: '#9b9ea6', texto: 'Sin lluvia', sub: 'próximas 3 horas' }
-          : { tono: '#9b9ea6', texto: '…', sub: 'radar de lluvia' }
+          ? { tono: '#9b9ea6', texto: 'No va a llover', sub: 'En las próximas 3 horas' }
+          : { tono: '#9b9ea6', texto: 'Revisando la lluvia…', sub: null }
 
   // 3. Familia
   const otros = familia.filter((m) => !m.yo)
@@ -83,20 +93,20 @@ export default function MundoAhora({ alertas, punto, onIr = () => {} }) {
   const lugares = grupo?.lugares?.l ?? []
   const enLugar = otros.map((m) => ({ m, l: lugarDe(m, lugares) })).find((x) => x.l)
   const fam = !grupo
-    ? { tono: '#ff6fb1', texto: 'Tu familia', sub: 'Créala gratis' }
+    ? { tono: '#ff6fb1', texto: 'Invita a tu familia', sub: 'Gratis. Verán dónde está cada uno' }
     : sos
-      ? { tono: '#ff5a5f', texto: `${sos.nombre} pidió ayuda`, sub: 'toca para ver dónde' }
+      ? { tono: '#ff5a5f', texto: `${sos.nombre} pidió ayuda`, sub: 'Toca para ver dónde está' }
       : viajando
         ? { tono: '#ff6fb1', texto: `${viajando.nombre} viajando`, sub: `a ${viajando.viaje.d}` }
         : enLugar
-          ? { tono: '#ff6fb1', texto: `${enLugar.m.nombre}: ${enLugar.l.n}`, sub: `${enVivo} en vivo` }
-          : { tono: '#ff6fb1', texto: otros.length ? `${enVivo} de ${otros.length} en vivo` : 'Invita a los tuyos', sub: otros.length ? 'toca para ver el mapa' : 'GPS familiar cifrado' }
+          ? { tono: '#ff6fb1', texto: `${enLugar.m.nombre} está en ${enLugar.l.n}`, sub: 'Toca para ver el mapa' }
+          : { tono: '#ff6fb1', texto: otros.length ? `Ves a ${enVivo} de ${otros.length} familiares` : 'Invita a los tuyos', sub: otros.length ? 'Toca para ver dónde están' : 'Solo tu familia ve dónde estás' }
 
   return (
-    <section aria-label="Tu mundo ahora" className="flex gap-2">
-      <Senal tono={alerta.tono} rotulo="Alertas" texto={alerta.texto} sub={alerta.sub} onClick={() => onIr('riesgos')} vivo={alertas?.tipo === 'ok'} />
-      <Senal tono={ll.tono} rotulo="Lluvia" texto={ll.texto} sub={ll.sub} onClick={() => onIr('radar')} vivo={lluvia?.estado === 'empieza' || lluvia?.estado === 'lloviendo'} />
-      <Senal tono={fam.tono} rotulo="Familia" texto={fam.texto} sub={fam.sub} onClick={() => abrirFuncion('familia')} vivo={enVivo > 0 || Boolean(sos)} />
+    <section aria-label="Tu mundo ahora" className="flex flex-col gap-2">
+      <Senal tono={alerta.tono} icono="🛡️" rotulo="Alertas del Gobierno" texto={alerta.texto} sub={alerta.sub} onClick={() => onIr('riesgos')} vivo={alertas?.tipo === 'ok'} />
+      <Senal tono={ll.tono} icono="☔" rotulo="Lluvia" texto={ll.texto} sub={ll.sub} onClick={() => onIr('radar')} vivo={lluvia?.estado === 'empieza' || lluvia?.estado === 'lloviendo'} />
+      <Senal tono={fam.tono} icono="👨‍👩‍👧" rotulo="Mi familia" texto={fam.texto} sub={fam.sub} onClick={() => abrirFuncion('familia')} vivo={enVivo > 0 || Boolean(sos)} />
     </section>
   )
 }

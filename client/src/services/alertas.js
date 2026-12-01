@@ -53,3 +53,8 @@ export function alertaPrincipal(alertas) {
   const confirmadas = alertas.filter((a) => !a.sin_confirmar)
   return confirmadas.sort((a, b) => NIVELES[b.nivel].gravedad - NIVELES[a.nivel].gravedad)[0] ?? null
 }
+
+/** Nombre de la alerta en palabras simples, para cualquier edad: «Aviso preventivo», «Alerta amarilla»… */
+export function nombreSimple(nivel) {
+  return { preventiva: 'Aviso preventivo', amarilla: 'Alerta amarilla', roja: 'Alerta roja', evacuacion: 'Evacuación' }[NIVELES[nivel]?.clave] ?? NIVELES[nivel]?.etiqueta ?? 'Alerta'
+}

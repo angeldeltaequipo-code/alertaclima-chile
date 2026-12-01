@@ -844,7 +844,7 @@ export default function App() {
         </Suspense>
       )}
       {sos && <Suspense fallback={null}><PantallaSOS nombre={cuenta.usuario?.nombre} onCerrar={() => setSos(false)} /></Suspense>}
-      {comuna && vista !== 'chat' && !zumi && !avisoPendiente && !(vista === 'radar' && (viaje || evac || rios || fichaActual || camaraSel || sismoSel || volcanSel)) && <BotonZumi traje={traje} onAbrir={() => setZumi(true)} />}
+      {comuna && vista !== 'chat' && vista !== 'ahora' && !zumi && !avisoPendiente && !(vista === 'radar' && (viaje || evac || rios || fichaActual || camaraSel || sismoSel || volcanSel)) && <BotonZumi traje={traje} onAbrir={() => setZumi(true)} />}
       {zumi && comuna && (
         <Suspense fallback={<div className="fixed inset-0 z-[1150] grid place-items-center bg-[#050a18] text-white/80">Llamando a ZUMI…</div>}>
           <EstudioZumi
