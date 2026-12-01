@@ -80,7 +80,7 @@ export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEsc
     hola: textoHola ?? `${informe({ quien, datos })} ¿Cómo estás hoy?`,
     bien: '¡Me alegra mucho! ¿Te digo qué ponerte hoy? También puedo cuidar a tu familia: te aviso si hay alerta donde están ellos.',
     preocupado: 'Te entiendo. Estoy aquí contigo. ¿Qué te preocupa?',
-    avisos: '¿Me dejas avisarte aunque tengas el teléfono en el bolsillo? Solo cuando sea importante: alertas de SENAPRED, sismos fuertes o tsunami.',
+    avisos: '¿Me dejas avisarte aunque tengas el teléfono en el bolsillo? Solo cuando importa: alertas de SENAPRED por incendio o temporal, sismos fuertes o tsunami.',
     listo: '¡Listo! Desde ahora te aviso al tiro si pasa algo en tu comuna.',
   }
   textoRef.current = TEXTO
@@ -121,7 +121,7 @@ export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEsc
         </div>
       )}
       {paso !== 'listo' && (
-        <button type="button" onClick={cerrar} className="mt-1.5 w-full py-1.5 text-[13px] text-white/60">
+        <button type="button" onClick={paso === 'avisos' ? cerrar : despues} className="mt-1.5 w-full py-1.5 text-[13px] text-white/60">
           Ahora no, gracias
         </button>
       )}
