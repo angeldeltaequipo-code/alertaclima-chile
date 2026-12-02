@@ -23,7 +23,7 @@ export function reportarError(error, origen = 'app') {
     fetch(`${API_URL}/api/metricas/error`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ mensaje, lugar, plataforma: esNativa() ? plataforma() : pwa ? 'pwa' : 'web', version: __VERSION__ }),
+      body: JSON.stringify({ mensaje, lugar, plataforma: esNativa() ? plataforma() : pwa ? 'pwa' : 'web', version: typeof __VERSION__ === 'undefined' ? null : __VERSION__ }),
       keepalive: true,
     }).catch(() => {})
   } catch {

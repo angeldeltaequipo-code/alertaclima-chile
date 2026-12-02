@@ -21,6 +21,7 @@
     "node": true
   },
   "globals": {
-    "__APP_VERSION__": "readonly"
+    "__APP_VERSION__": "readonly",
+    "__VERSION__": "readonly"
   }
 }
