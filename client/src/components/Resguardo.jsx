@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { reportarError } from '../services/errores'
 
 /** Si una parte de la app falla (por ejemplo, el mapa), el resto sigue funcionando. */
 export default class Resguardo extends Component {
@@ -8,6 +9,7 @@ export default class Resguardo extends Component {
   }
   componentDidCatch(error) {
     console.error('Resguardo:', error)
+    reportarError(error, `seccion ${this.props.nombre ?? ''}`.trim())
   }
   render() {
     if (!this.state.error) return this.props.children

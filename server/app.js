@@ -45,6 +45,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
     app.use('/api', limitePorIp({ ventanaMs: 5 * 60e3, max: 1500 }))
     app.use(['/api/cuenta/google', '/api/cuenta/apple'], limitePorIp({ ventanaMs: 10 * 60e3, max: 30, mensaje: 'Muchos intentos de inicio de sesión. Espera unos minutos.' }))
     app.use('/api/push', limitePorIp({ ventanaMs: 10 * 60e3, max: 60 }))
+    app.use('/api/metricas/error', limitePorIp({ ventanaMs: 10 * 60e3, max: 20 }))
     app.use(['/api/lugar', '/api/calle', '/api/evacuacion', '/api/observacion', '/api/camaras'], limitePorIp({ ventanaMs: 5 * 60e3, max: 300 }))
     app.use(['/api/admin', '/api/metricas/resumen', '/api/soporte/admin'], limitePorIp({ ventanaMs: 15 * 60e3, max: 300 }))
   }

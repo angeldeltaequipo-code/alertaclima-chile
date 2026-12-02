@@ -102,6 +102,7 @@ Importante: ZUMI no es una app del Gobierno de Chile ni está asociada a SENAPRE
 | Otros ID (número al azar de la instalación, guardado como huella) | Sí | No | Estadísticas (Analytics) |
 | Interacciones con la app (cuántas veces se usan funciones, sin saber quién) | Sí | No | Estadísticas (Analytics) |
 | Compras (estado de la suscripción) | Sí | Sí | Funcionalidad de la app |
+| Registros de fallos (error técnico anónimo, sin datos personales) | Sí | No | Estadísticas (Analytics) y Funcionalidad de la app |
 | Audio | No (la voz se convierte en texto en el teléfono) | — | — |
 
 (*) El GPS familiar viaja cifrado de extremo a extremo: el servidor no puede leerlo y lo borra a las 48 horas. Para Google eso no cuenta como dato recopilado.

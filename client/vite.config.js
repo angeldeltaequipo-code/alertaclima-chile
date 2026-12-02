@@ -6,6 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 // base relativa: la app funciona servida en la raíz o en una subcarpeta.
 export default defineConfig({
   base: './',
+  // versión que acompaña los reportes de errores: el número de compilación de Android o el commit
+  define: { __VERSION__: JSON.stringify(process.env.VERSION_CODE || (process.env.GITHUB_SHA ?? '').slice(0, 7) || 'local') },
   // MapLibre 6: módulo ES; el trabajador (maplibre-gl-worker.mjs) se empaqueta aparte y se indica con setWorkerUrl.
   plugins: [
     react(),
@@ -16,7 +18,7 @@ export default defineConfig({
       manifest: {
         name: 'ZUMI',
         short_name: 'ZUMI',
-        description: 'Lluvia, radar y alertas de tu comuna en tiempo real.',
+        description: 'Alertas oficiales, sismos, SOS y tu familia en el mapa, con tu amigo ZUMI.',
         lang: 'es-CL',
         start_url: './',
         scope: './',

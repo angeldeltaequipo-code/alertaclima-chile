@@ -7,6 +7,9 @@ import App from './App.jsx'
 
 import { esNativa, iniciarNativo } from './services/nativo'
 import { montarMarco, usarMarco } from './services/marcoEscritorio'
+import { vigilarErrores } from './services/errores'
+
+vigilarErrores()
 
 // Service worker: guarda la interfaz para abrir sin conexión y se actualiza solo.
 // En la app de tienda (Capacitor) la interfaz ya viene dentro de la app: no hace falta.

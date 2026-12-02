@@ -34,3 +34,17 @@ test('el resumen exige la clave de administración', async () => {
   assert.equal((await pedir(a, 'POST', '/m/evento', { tipo: 'nada' })).estado, 400)
   assert.equal((await pedir(a, 'GET', '/m/resumen')).estado, 401)
 })
+
+test('los errores de la app llegan limpios: sin datos en direcciones, correos ni números largos', async () => {
+  const { validarError } = await import('../services/metricas.js')
+  const e = validarError({
+    mensaje: 'Fallo al cargar https://alertaclima-api.onrender.com/api/familia/Xk29fjQpL0aa77Bc?token=secreto de ana@correo.cl 987654321',
+    lugar: 'main-x.js:1:2345',
+    plataforma: 'android',
+    version: '1.0.0-220',
+  })
+  assert.equal(e.mensaje, 'Fallo al cargar https://alertaclima-api.onrender.com/api/familia/[id] de [correo] [n]')
+  assert.equal(e.plataforma, 'android')
+  assert.equal(validarError({ mensaje: '' }), null)
+  assert.equal(validarError({ mensaje: 'x', plataforma: '<script>' }).plataforma, 'web')
+})

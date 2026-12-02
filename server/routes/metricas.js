@@ -1,10 +1,11 @@
 // Métricas de uso sin datos personales.
 //   POST /latido  { id, comuna, plataforma, avisos }  → 204   (la app, al abrirse; una vez por día basta)
 //   POST /evento  { tipo }                            → 204   (pregunta a ZUMI, SOS, paseo…)
+//   POST /error   { mensaje, lugar, plataforma, version } → 204 (falla técnica, anónima)
 //   GET  /resumen                                      → panel (clave ADMIN_TOKEN)
 import { Router } from 'express'
 import { exigirAdmin } from '../services/autorizacion.js'
-import { EVENTOS, validarLatido } from '../services/metricas.js'
+import { EVENTOS, validarError, validarLatido } from '../services/metricas.js'
 
 export function metricasRouter({ almacen }) {
   const r = Router()
@@ -19,6 +20,12 @@ export function metricasRouter({ almacen }) {
     const t = String(req.body?.tipo ?? '')
     if (!EVENTOS.has(t)) return res.status(400).json({ error: 'Evento desconocido' })
     callado(almacen.evento(t))
+    res.status(204).end()
+  })
+  r.post('/error', (req, res) => {
+    const e = validarError(req.body)
+    if (!e) return res.status(400).json({ error: 'Error inválido' })
+    callado(almacen.error?.(e))
     res.status(204).end()
   })
   r.get('/resumen', exigirAdmin, async (req, res, next) => {

@@ -8,6 +8,23 @@ const PLATAFORMAS = new Set(['web', 'pwa', 'android', 'ios'])
 const sal = () => process.env.METRICAS_SAL ?? 'zumi-metricas'
 export const huellaDe = (id) => createHash('sha256').update(`${sal()}:${id}`).digest('hex').slice(0, 32)
 
+const corto = (t, n) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
+/** Un error técnico de la app, limpio: sin direcciones web con datos, sin correos, sin números largos. */
+export function validarError(b) {
+  const limpiar = (t) =>
+    corto(t, 300)
+      .replace(/https?:\/\/[^\s)]+/g, (u) => u.split(/[?#]/)[0])
+      .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]')
+      .replace(/[A-Za-z0-9_-]{16,}/g, '[id]')
+      .replace(/\d{6,}/g, '[n]')
+  const mensaje = limpiar(b?.mensaje)
+  if (!mensaje) return null
+  const lugar = limpiar(b?.lugar).slice(0, 160) || null
+  const plataforma = /^(android|ios|pwa|web)$/.test(b?.plataforma) ? b.plataforma : 'web'
+  const version = /^[\w.\-]{1,30}$/.test(b?.version ?? '') ? b.version : null
+  return { mensaje, lugar, plataforma, version }
+}
+
 export function validarLatido(b = {}) {
   const id = String(b.id ?? '')
   if (!/^[a-zA-Z0-9-]{16,64}$/.test(id)) return null
@@ -28,6 +45,14 @@ export function metricasPg(pool) {
         [l.huella, l.plataforma, l.comuna, l.avisos],
       )
       await pool.query('INSERT INTO metricas_dias (huella) VALUES ($1) ON CONFLICT DO NOTHING', [l.huella])
+    },
+    async error(e) {
+      const firma = createHash('sha1').update(`${e.mensaje}|${e.lugar ?? ''}`).digest('hex').slice(0, 20)
+      await pool.query(
+        `INSERT INTO errores_app (firma, mensaje, lugar, plataforma, version) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (firma) DO UPDATE SET veces = errores_app.veces + 1, ultima = now(), plataforma = EXCLUDED.plataforma, version = EXCLUDED.version`,
+        [firma, e.mensaje, e.lugar, e.plataforma, e.version],
+      )
     },
     async evento(tipo) {
       await pool.query('INSERT INTO metricas_eventos (tipo, n) VALUES ($1, 1) ON CONFLICT (dia, tipo) DO UPDATE SET n = metricas_eventos.n + 1', [tipo])
@@ -63,7 +88,8 @@ export function metricasPg(pool) {
       const avisosSenapred = await uno(`SELECT amenaza, nivel, enviadas, latencia_s, avisada FROM senapred_avisados ORDER BY avisada DESC LIMIT 8`).catch(() => [])
       const avisosSismos = await uno(`SELECT 'Sismo ' || magnitud || COALESCE(' ' || lugar, '') AS amenaza, 'sismo' AS nivel, enviadas, latencia_s, avisada FROM sismos_avisados ORDER BY avisada DESC LIMIT 8`).catch(() => [])
       const avisos = [...avisosSenapred, ...avisosSismos].sort((a, b) => new Date(b.avisada) - new Date(a.avisada)).slice(0, 10)
-      return { activos: act, ...tot, dias, comunas, plataformas, eventos, suscripciones: subs, notificaciones: push?.n ?? 0, retencion: ret, avisos, generado: new Date().toISOString() }
+      const erroresApp = await uno(`SELECT mensaje, lugar, plataforma, version, veces, ultima FROM errores_app WHERE ultima > now() - interval '14 days' ORDER BY veces DESC, ultima DESC LIMIT 15`).catch(() => [])
+      return { activos: act, ...tot, dias, comunas, plataformas, eventos, suscripciones: subs, notificaciones: push?.n ?? 0, retencion: ret, avisos, errores: erroresApp, generado: new Date().toISOString() }
     },
   }
 }
@@ -72,6 +98,7 @@ export function metricasMemoria() {
   const inst = new Map()
   const dias = new Set()
   const ev = new Map()
+  const errores = []
   const hoy = () => new Date().toISOString().slice(0, 10)
   return {
     async latido(l) {
@@ -80,6 +107,9 @@ export function metricasMemoria() {
     },
     async evento(t) {
       ev.set(t, (ev.get(t) ?? 0) + 1)
+    },
+    async error(e) {
+      errores.push(e)
     },
     async resumen() {
       const h = [...dias].filter((d) => d.startsWith(hoy())).length
