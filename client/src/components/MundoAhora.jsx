@@ -110,7 +110,7 @@ export default function MundoAhora({ alertas, punto, sismos = null, onIr = () =>
   const cercanos = punto && sismos ? sismos.filter((x) => distanciaKm(punto, x) <= 300 && Date.now() - new Date(x.hora).getTime() < 24 * 3600e3) : []
   const fuerte = cercanos.reduce((a, b) => (b.magnitud > (a?.magnitud ?? 0) ? b : a), null)
   const sis = !sismos
-    ? { tono: '#9b9ea6', texto: 'Revisando los temblores…', sub: 'Centro Sismológico Nacional' }
+    ? { tono: '#9b9ea6', texto: 'Revisando los temblores…', sub: 'Datos del USGS' }
     : fuerte && fuerte.magnitud >= 3
       ? {
           tono: colorMagnitud(fuerte.magnitud),

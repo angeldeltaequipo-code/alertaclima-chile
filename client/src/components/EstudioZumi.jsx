@@ -588,7 +588,7 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
               </span>
               {ultima?.pregunta && subtitulo === ultima.texto && (
                 <span className="mt-1 block text-[11.5px] text-white/60">
-                  {ultima.fuente === 'ia' ? 'Respuesta con IA usando solo ' : 'Con '}datos de SENAPRED, SHOA, CSN y Open-Meteo · {new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
+                  {ultima.fuente === 'ia' ? 'Respuesta con IA usando solo ' : 'Con '}datos de SENAPRED, SHOA, USGS y Open-Meteo · {new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
                 </span>
               )}
             </div>

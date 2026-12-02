@@ -56,7 +56,7 @@ Sin cuenta para usarla. Sin publicidad. No vendemos tus datos. Borras tu cuenta 
 GRATIS PARA CUIDARTE
 Las alertas, el SOS, la familia y los viajes con clima son gratis. ZUMI+ y Familia suman más preguntas a ZUMI, más comunas y más historial.
 
-Importante: ZUMI no es una app del Gobierno de Chile ni está asociada a SENAPRED, SHOA, CSN, SERNAGEOMIN ni a ningún organismo público. Muestra información pública de esas fuentes (senapred.cl, shoa.cl, sismologia.cl, sernageomin.cl) y de Open-Meteo. Sigue siempre las instrucciones de las autoridades.
+Importante: ZUMI no es una app del Gobierno de Chile ni está asociada a SENAPRED, SHOA, CSN, SERNAGEOMIN ni a ningún organismo público. Muestra información pública de esas fuentes (senapred.cl, shoa.cl, earthquake.usgs.gov, sernageomin.cl) y de Open-Meteo. Sigue siempre las instrucciones de las autoridades.
 
 ## Contenido de la app (Play Console → Política → Contenido de la app)
 
