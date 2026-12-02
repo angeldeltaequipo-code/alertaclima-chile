@@ -19,7 +19,7 @@ import { ErrorValidacion } from './reportes.js'
 export const cobroActivo = () => process.env.COBRO_ACTIVO === 'true'
 export const PLANES = ['gratis', 'zumi', 'familia']
 export const LIMITES = {
-  gratis: { comunas: 1, familiares: 1, zumiDia: 5, historialDias: 7 },
+  gratis: { comunas: 1, familiares: 1, zumiDia: 15, historialDias: 7 },
   zumi: { comunas: 5, familiares: 1, zumiDia: 150, historialDias: 365 },
   familia: { comunas: 10, familiares: 5, zumiDia: 300, historialDias: 365 },
 }

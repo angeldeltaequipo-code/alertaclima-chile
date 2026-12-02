@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
-import { exigirCuentaSiActiva } from '../services/cuentas.js'
+import { cuentaOpcional } from '../services/cuentas.js'
 import { iaActiva, preguntarIA, revisarCupo, separarRecuerdos } from '../services/zumi.js'
 import { limitesDe, planDe } from '../services/planes.js'
 
@@ -8,11 +8,15 @@ import { limitesDe, planDe } from '../services/planes.js'
 export function zumiRouter({ preguntar = preguntarIA } = {}) {
   const r = Router()
   r.get('/config', (req, res) => res.json({ ia: iaActiva() }))
-  r.post('/preguntar', exigirCuentaSiActiva(pool), async (req, res, next) => {
+  // Con o sin cuenta: sin cuenta, el cupo diario es por instalación de la app (un número al azar que
+  // inventa la app, no identifica a la persona); si no viene, por IP.
+  r.post('/preguntar', cuentaOpcional(pool), async (req, res, next) => {
     try {
       if (!iaActiva()) return res.status(503).json({ error: 'La conversación con IA no está activa', codigo: 'sin-ia' })
-      const { plan } = await planDe(pool, req.usuario?.id)
-      revisarCupo(req.usuario ? `u${req.usuario.id}` : `ip${req.ip}`, Date.now(), { porDia: limitesDe(plan).zumiDia })
+      const { plan } = req.usuario ? await planDe(pool, req.usuario.id) : { plan: 'gratis' }
+      const inst = String(req.get('x-zumi-instalacion') ?? '')
+      const clave = req.usuario ? `u${req.usuario.id}` : /^[\w-]{8,64}$/.test(inst) ? `i${inst}` : `ip${req.ip}`
+      revisarCupo(clave, Date.now(), { porDia: limitesDe(plan).zumiDia })
       const { pregunta, contexto, historial, memoria } = req.body ?? {}
       const bruto = await preguntar({ pregunta, contexto, historial, memoria, nombre: req.usuario?.nombre?.split(' ')[0] })
       const { texto, recuerdos } = separarRecuerdos(bruto)

@@ -4,7 +4,7 @@ import { API_URL } from './reportes'
 import { esNativa, plataforma } from './nativo'
 
 const K = 'ac:instalacion'
-function idInstalacion() {
+export function idInstalacion() {
   try {
     let id = localStorage.getItem(K)
     if (!id) {

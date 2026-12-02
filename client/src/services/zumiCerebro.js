@@ -1,8 +1,9 @@
+import { idInstalacion } from './metricas'
 import { corregirDictado } from './dictado.js'
 import { leerGrupo, ultimaFamilia, distanciaKm, haceCuanto } from './familiaGPS'
 import { anotarPregunta, aprenderSolo, leerMemoria, recordar, resumenParaIA } from './zumiMemoria'
 // El «cerebro» de ZUMI para conversar.
-// 1. Si el servidor tiene IA activa (Claude) y la persona tiene cuenta, ZUMI responde con IA
+// 1. Si su memoria no tiene una respuesta segura y hay internet, ZUMI responde con IA (con o sin cuenta)
 //    usando solo los datos de la comuna que se le entregan aquí.
 // 2. Si no (sin cuenta, sin internet o sin IA), responde con sus propias reglas: entiende las
 //    preguntas más comunes sobre lluvia, temperatura, ropa, alertas, sismos, viento, sol y luna.
@@ -109,7 +110,7 @@ export async function preguntarZumi(preguntaDicha, datos, historial = [], opcion
 }
 const PIDE_ALGO = /qu[eé] hago|qu[eé] hacer|c[oó]mo|d[oó]nde|cu[aá]ndo|tiembl|sismo|terremoto|tsunami|evacu|llov|alerta|incendio|volc[aá]n|\?/i
 
-async function preguntarZumiBase(pregunta, datos, historial = [], { conCuenta = false } = {}) {
+async function preguntarZumiBase(pregunta, datos, historial = [], _opciones = {}) {
   import('./metricas').then((m) => m.evento('pregunta')).catch(() => {})
   anotarPregunta(pregunta) // ZUMI recuerda el tema y aprende de frases claras («me llamo…», «tengo un perro…»)
   const S = (memoria ??= await cargarSaber())
@@ -189,11 +190,12 @@ async function preguntarZumiBase(pregunta, datos, historial = [], { conCuenta = 
   if (esClimaEnVivo(pregunta) && !segura) return { texto: responderSinIA(pregunta, datos), fuente: 'zumi', rapida: true }
   if (m.tipo === 'responder') return { texto: m.texto, fuente: 'zumi', rapida: true }
   if (esPreguntaRapida(pregunta)) return { texto: responderSinIA(pregunta, datos), fuente: 'zumi', rapida: true }
-  if (conCuenta && navigator.onLine && (await hayIA())) {
+  // La IA responde a todos (con o sin cuenta), con un cupo diario; sin internet sigue la memoria.
+  if (navigator.onLine && (await hayIA())) {
     try {
       const r = await fetch(`${API_URL}/api/zumi/preguntar`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', ...cabeceraSesion() },
+        headers: { 'content-type': 'application/json', ...cabeceraSesion(), ...(idInstalacion() ? { 'x-zumi-instalacion': idInstalacion() } : {}) },
         // la IA recibe además las respuestas verificadas de la memoria de ZUMI más parecidas (base para no inventar)
         body: JSON.stringify({ pregunta, contexto: conSaber(armarContexto(datos), S?.candidatos(pregunta, 3) ?? []), historial, memoria: resumenParaIA() }),
         signal: AbortSignal.timeout(22000),
