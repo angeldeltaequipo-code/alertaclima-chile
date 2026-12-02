@@ -7,6 +7,7 @@ import emergencias from './emergencias'
 import clima from './clima'
 import chile, { REGIONES } from './chile'
 import zumi from './zumi'
+import mas from './mas'
 import { describir } from '../clima'
 
 const CAPITAL = Object.fromEntries(REGIONES.map(([n, cap]) => [sinTildes(n), cap]))
@@ -15,15 +16,60 @@ const CAPITAL = Object.fromEntries(REGIONES.map(([n, cap]) => [sinTildes(n), cap
 const COMUNAS = REGIONES_DATOS.flatMap((r) =>
   r.comunas.map((c) => ({ ...c, region: r.etiqueta, capital: CAPITAL[sinTildes(r.nombre)] ?? CAPITAL[sinTildes(r.nombreOficial ?? '')] })),
 )
+const repetido = new Map()
+for (const c of COMUNAS) {
+  const k = sinTildes(c.nombre).replace(/^(la|el|los|las) /, '')
+  repetido.set(k, (repetido.get(k) ?? 0) + 1)
+}
+const nombreUnico = (c) => (repetido.get(sinTildes(c.nombre).replace(/^(la|el|los|las) /, '')) > 1 && !/^(la|el|los|las) /i.test(c.nombre) ? `${c.nombre} ${String(c.region).replace(/^Región (de |del )?/i, '')}` : c.nombre)
 const porComuna = COMUNAS.map((c) => [
-  `en que region esta ${c.nombre}|donde queda ${c.nombre}|${c.nombre} de que region es|region de ${c.nombre}|ubicacion de ${c.nombre}`,
+  `en que region esta ${nombreUnico(c)}|donde queda ${nombreUnico(c)}|${nombreUnico(c)} de que region es|region de ${nombreUnico(c)}|ubicacion de ${nombreUnico(c)}`,
   () =>
     `${c.nombre} está en la ${c.region}${c.capital && sinTildes(c.capital) !== sinTildes(c.nombre) ? `, cuya capital es ${c.capital}` : c.capital ? ', y es su capital' : ''}. Si quieres, te cuento cómo está el clima allá: pregúntame cómo está el clima en ${c.nombre}.`,
   { tema: 'chile', estricta: true },
 ])
 
-const TODAS = [...emergencias, ...app, ...clima, ...zumi, ...chile, ...porComuna]
-const base = indexar(TODAS)
+// Por región (desde los datos oficiales de comunas): número, cuántas comunas tiene y cuáles son.
+const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI']
+const nombreRegion = (r) => (sinTildes(r.nombre).includes('metropolitana') ? 'la Región Metropolitana' : `la ${String(r.etiqueta ?? `Región de ${r.nombre}`).replace(/^Región/, 'región')}`)
+const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : xs[0])
+const porRegionDatos = REGIONES_DATOS.flatMap((r) => [
+  [
+    `cuantas comunas tiene la region de ${r.nombre}|cuantas comunas hay en ${r.nombre}|numero de comunas de ${r.nombre}`,
+    `${nombreRegion(r).charAt(0).toUpperCase()}${nombreRegion(r).slice(1)} tiene ${r.comunas.length} comunas.`,
+    { tema: 'chile', estricta: true },
+  ],
+  [
+    `que comunas tiene la region de ${r.nombre}|comunas de la region de ${r.nombre}|lista de comunas de ${r.nombre}`,
+    `Las comunas de ${nombreRegion(r)} son: ${lista(r.comunas.map((c) => c.nombre))}.`,
+    { tema: 'chile', estricta: true },
+  ],
+  ...(r.numero
+    ? [[`que numero es la region de ${r.nombre}|numero de la region de ${r.nombre}|region de ${r.nombre} en numero romano`, `${nombreRegion(r).charAt(0).toUpperCase()}${nombreRegion(r).slice(1)} es la región ${r.numero}, la número ${ROMANOS.indexOf(r.numero)} en números romanos. Hoy se usa más su nombre que el número.`, { tema: 'chile', estricta: true }]]
+    : []),
+])
+
+// Por comuna: a cuánto queda (en línea recta) de Santiago y de la capital de su región.
+const kmEntre = ([la1, lo1], [la2, lo2]) => {
+  const r = Math.PI / 180
+  const a = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2
+  return Math.round(12742 * Math.asin(Math.sqrt(a)))
+}
+const CENTROS = Object.fromEntries(COMUNAS.map((c) => [sinTildes(c.nombre), c.centro]))
+const SANTIAGO = CENTROS.santiago
+const porDistancia = COMUNAS.filter((c) => c.centro && sinTildes(c.nombre) !== 'santiago').map((c) => {
+  const aSantiago = kmEntre(c.centro, SANTIAGO)
+  const cap = c.capital && CENTROS[sinTildes(c.capital)]
+  const aCapital = cap && sinTildes(c.capital) !== sinTildes(c.nombre) && sinTildes(c.capital) !== 'santiago' ? kmEntre(c.centro, cap) : null
+  return [
+    `a cuanto esta ${nombreUnico(c)} de santiago|distancia de ${nombreUnico(c)} a santiago|cuantos kilometros hay a ${nombreUnico(c)}|que tan lejos queda ${nombreUnico(c)}`,
+    `${c.nombre} está a unos ${aSantiago} kilómetros de Santiago en línea recta${aCapital != null ? ` y a unos ${aCapital} de ${c.capital}, la capital de su región` : ''}. Por camino es más. Si me dices «llévame a ${c.nombre}», te muestro la ruta con el clima del viaje.`,
+    { tema: 'chile', estricta: true },
+  ]
+})
+
+export const TODAS = [...emergencias, ...app, ...clima, ...zumi, ...chile, ...mas, ...porComuna, ...porRegionDatos, ...porDistancia]
+export const base = indexar(TODAS)
 
 export const totalFrases = base.frases.length
 export const totalRespuestas = TODAS.length

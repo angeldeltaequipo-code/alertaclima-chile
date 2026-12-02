@@ -26,7 +26,7 @@ const porRegion = REGIONES.flatMap(([n, cap, clima, ver]) => {
   return [
     [`capital de ${n}|cual es la capital de la region de ${n}|capital regional de ${n}`, `La capital de ${nom} es ${cap}.`, T],
     [`clima de ${n}|como es el clima en la region de ${n}|que tiempo hace en ${n} normalmente`, `En ${nom} el clima es ${clima}. Si quieres el pronóstico de hoy, pregúntame por una comuna, por ejemplo: cómo está el clima en ${cap}.`, T],
-    [`que visitar en ${n}|que hacer en la region de ${n}|lugares turisticos de ${n}|que conocer en ${n}`, `En ${nom} no te puedes perder ${ver}. ¡Si quieres, te llevo: en el mapa toca «Viajar»!`, T],
+    [`que visitar en ${n}|que hay para ver en ${n}|que hacer en la region de ${n}|lugares turisticos de ${n}|que conocer en ${n}`, `En ${nom} no te puedes perder ${ver}. ¡Si quieres, te llevo: en el mapa toca «Viajar»!`, T],
   ]
 })
 

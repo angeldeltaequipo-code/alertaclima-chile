@@ -104,10 +104,14 @@ function distancia1(a, b) {
 export function indexar(entradas) {
   const frases = []
   const df = new Map()
+  const vistas = new Map() // las mismas palabras ya usadas por otra respuesta: gana la primera
   entradas.forEach(([texto, respuesta, op = {}], id) => {
     for (const f of String(texto).split('|')) {
       const w = [...new Set(palabras(f))]
       if (!w.length) continue
+      const firma = [...w].sort().join(' ')
+      if (vistas.has(firma) && vistas.get(firma) !== id) continue
+      vistas.set(firma, id)
       frases.push({ id, w, texto: f.trim(), estricta: Boolean(op.estricta) })
       for (const x of w) df.set(x, (df.get(x) ?? 0) + 1)
     }
@@ -145,6 +149,8 @@ export function buscar(base, pregunta, n = 3) {
     let puntaje = 0.55 * (comun / pf) + 0.45 * (comun / pq)
     // una sola palabra en común, de una pregunta más larga, no basta para estar seguro
     if (n === 1 && q.length >= 2) puntaje *= globalThis.__ZUMI_UNA ?? 0.85
+    // una frase estricta (un nombre propio, como una comuna) que calza completa gana a las genéricas
+    if (f.estricta) puntaje += 0.04
     const previo = mejor.get(f.id)
     if (!previo || puntaje > previo.puntaje) mejor.set(f.id, { id: f.id, puntaje, frase: f.texto })
   }
