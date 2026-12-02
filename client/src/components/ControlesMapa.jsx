@@ -205,6 +205,9 @@ export default function ControlesMapa({
   riosActivo,
   onSismos,
   sismosActivo,
+  onFocos,
+  focosActivo,
+  nFocos,
   onEvac,
   evacActivo,
   camarasActivo,
@@ -249,6 +252,7 @@ export default function ControlesMapa({
   const detener = () => (pausa.current = performance.now() + 6000)
 
   const capas = [
+    { id: 'focos', texto: 'Incendios', etiqueta: 'Focos de calor (incendios)', desc: `Calor visto por satélite (NASA) en las últimas 24 horas${nFocos ? `: ${nFocos} en Chile` : ''}. Puede ser un incendio o una quema.`, color: '#dc2626', activo: focosActivo, accion: onFocos },
     { id: 'sismos', texto: 'Temblores', desc: 'Temblores de los últimos 7 días. Más grande y rojo = más fuerte.', color: '#f97316', activo: sismosActivo, accion: onSismos },
     { id: 'volcanes', texto: 'Volcanes', desc: 'Los 31 volcanes vigilados, con su color de alerta.', color: '#b45309', activo: volcanesActivo, accion: onVolcanes },
     { id: 'nubes', texto: 'Nubes', desc: 'Foto del satélite de la NASA, cada 10 minutos.', color: '#64748b', activo: nubesActivo, accion: onNubes },

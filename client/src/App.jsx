@@ -1,3 +1,4 @@
+import { useFocos } from './hooks/useFocos'
 import { distanciaKm as distanciaSismo } from './services/riesgos'
 import Cosmos from './components/Cosmos'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -90,6 +91,7 @@ const DetalleAlertas = lazySeguro(() => import('./components/DetalleAlertas'))
 const Bienvenida = lazySeguro(() => import('./components/Bienvenida'))
 const SelectorComuna = lazySeguro(() => import('./components/SelectorComuna'))
 const PuertaCuenta = lazySeguro(() => import('./components/PuertaCuenta'))
+const FichaFoco = lazySeguro(() => import('./components/FichaFoco'))
 const TrasSismo = lazySeguro(() => import('./components/TrasSismo'))
 const PantallaSOS = lazySeguro(() => import('./components/SOS').then((m) => ({ default: m.PantallaSOS })))
 const Cargando = () => <div className="grid h-full min-h-40 place-items-center text-texto-2">Cargando…</div>
@@ -163,7 +165,10 @@ export default function App() {
     }
   }, [cuenta.token, reabrirPlanes])
   const riesgos = useRiesgos({ enLinea })
+  const focos = useFocos({ enLinea })
   const [capaSismos, setCapaSismos] = useState(false)
+  const [capaFocos, setCapaFocos] = useState(false)
+  const [focoSel, setFocoSel] = useState(null)
   const comunidad = useComunidad({ enLinea })
   const comunidadItems = useMemo(() => ubicar(comunidad.datos?.items, comuna), [comunidad.datos, comuna])
   const volcanesNivel = useMemo(() => volcanesConNivel(riesgos.datos?.volcanes, comunidadItems), [riesgos.datos, comunidadItems])
@@ -283,6 +288,17 @@ export default function App() {
     window.addEventListener('ac:ver-sismos', ver)
     return () => window.removeEventListener('ac:ver-sismos', ver)
   }, [])
+  // «Incendios» en la pantalla de inicio: abre el mapa con los focos de calor y el más cercano seleccionado
+  useEffect(() => {
+    const ver = (e) => {
+      setVista('radar')
+      setCapaFocos(true)
+      setSismoSel(null)
+      setFocoSel(e.detail ?? null)
+    }
+    window.addEventListener('ac:ver-focos', ver)
+    return () => window.removeEventListener('ac:ver-focos', ver)
+  }, [])
   // Para pruebas automáticas: simula una orden dicha al botón ZUMI
   useEffect(() => {
     window.__zumiOrden = (t) => {
@@ -312,6 +328,24 @@ export default function App() {
         return true
       case 'vista':
         setVista(o.vista)
+        if (o.focos) {
+          setCapaFocos(true)
+          const punto = ubicacion ?? clima.datos?.punto
+          let cerca = null
+          for (const f of focos.datos?.focos ?? []) {
+            const km = punto ? distanciaSismo(punto, f) : Infinity
+            if (km <= 50 && (!cerca || km < cerca.km)) cerca = { ...f, km }
+          }
+          if (cerca) setFocoSel(cerca)
+          const total = focos.datos?.focos?.length
+          const frase = !focos.datos
+            ? 'Estoy revisando los satélites. Aquí verás los focos de calor apenas lleguen.'
+            : cerca
+              ? `El foco de calor más cercano está a ${Math.max(1, Math.round(cerca.km))} kilómetros${cerca.comuna ? `, en ${cerca.comuna}` : ''}. Puede ser un incendio o una quema. Si ves humo o fuego, llama al 130.`
+              : `No veo focos de calor a menos de 50 kilómetros de ti. En todo Chile los satélites vieron ${total} en las últimas 24 horas.`
+          hablar([frase], { prioridad: 'respuesta' }).catch(() => {})
+          return true
+        }
         if (o.sismos) {
           // «¿tembló?» se contesta con el dato, no solo abriendo la pantalla
           const l = riesgos.datos?.sismos ?? []
@@ -606,6 +640,7 @@ export default function App() {
                 alertas={alertas.estado}
                 onIr={setVista}
                 clima={clima}
+                focos={focos.datos?.focos ?? null}
                 sismos={riesgos.datos?.sismos}
                 reportesLista={rep.reportes}
                 comuna={comuna}
@@ -711,6 +746,8 @@ export default function App() {
                 onRios={(r) => setRios({ ...r, origen: pedirRios?.origen, comuna: comuna?.nombre, hayUbicacion: Boolean(ubicacion) })}
                 rioEnfocado={rioEnfocado}
                 sismos={capaSismos ? riesgos.datos?.sismos : null}
+                focos={capaFocos ? (focos.datos?.focos ?? []) : null}
+                onFoco={(f) => (setFocoSel(f), setSismoSel(null))}
                 evacuacion={evac?.estado === 'listo' ? evac.datos : null}
                 verCamaras={capaCamaras}
                 volcanes={capaVolcanes ? volcanesNivel : null}
@@ -785,6 +822,12 @@ export default function App() {
             onModoCalle={setModoCalle}
             onRios={rios ? () => setRios(null) : () => buscarRios()}
             riosActivo={Boolean(rios)}
+            focosActivo={capaFocos}
+            nFocos={focos.datos?.focos?.length}
+            onFocos={() => {
+              setCapaFocos(!capaFocos)
+              setFocoSel(null)
+            }}
             sismosActivo={capaSismos}
             onSismos={() => {
               setCapaSismos(!capaSismos)
@@ -867,6 +910,10 @@ export default function App() {
                     setRioEnfocado(null)
                   }}
                 />
+              ) : focoSel ? (
+                <Suspense fallback={null}>
+                  <FichaFoco foco={focoSel} punto={ubicacion ?? clima.datos?.punto} onCerrar={() => setFocoSel(null)} />
+                </Suspense>
               ) : sismoSel ? (
                 <FichaSismo sismo={sismoSel} punto={ubicacion ?? clima.datos?.punto} enMapa onCerrar={() => setSismoSel(null)} />
               ) : volcanSel ? (
@@ -991,7 +1038,7 @@ export default function App() {
         </Suspense>
       )}
       {sos && <Suspense fallback={null}><PantallaSOS nombre={cuenta.usuario?.nombre} atrapado={sos === 'atrapado'} onCerrar={() => setSos(false)} /></Suspense>}
-      {comuna && vista !== 'chat' && vista !== 'ahora' && !zumi && !avisoPendiente && !(vista === 'radar' && (viaje || evac || rios || fichaActual || camaraSel || sismoSel || volcanSel)) && <BotonZumi traje={traje} onAbrir={() => setZumi(true)} />}
+      {comuna && vista !== 'chat' && vista !== 'ahora' && !zumi && !avisoPendiente && !(vista === 'radar' && (viaje || evac || rios || fichaActual || camaraSel || sismoSel || volcanSel || focoSel)) && <BotonZumi traje={traje} onAbrir={() => setZumi(true)} />}
       {zumi && comuna && (
         <Suspense fallback={<div className="fixed inset-0 z-[1150] grid place-items-center bg-[#050a18] text-white/80">Llamando a ZUMI…</div>}>
           <EstudioZumi

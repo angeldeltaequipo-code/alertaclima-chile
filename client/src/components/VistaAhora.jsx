@@ -109,7 +109,7 @@ function Cargando() {
   )
 }
 
-export default function VistaAhora({ clima, comuna, enLinea, nombre = null, resumen = null, invitacion = null, reportes = null, camaras = null, obs = null, sismos = null, reportesLista = null, onVerRios = () => {}, zumi = null, familia = null, emergencia = false, alertas = null, onIr = () => {} }) {
+export default function VistaAhora({ clima, comuna, enLinea, nombre = null, resumen = null, invitacion = null, reportes = null, camaras = null, obs = null, sismos = null, focos = null, reportesLista = null, onVerRios = () => {}, zumi = null, familia = null, emergencia = false, alertas = null, onIr = () => {} }) {
   const { datos, error, recargar } = clima
   const entrada = useEntrada()
 
@@ -180,7 +180,7 @@ export default function VistaAhora({ clima, comuna, enLinea, nombre = null, resu
         </Resguardo>
       )}
       <Resguardo>
-        <MundoAhora alertas={alertas} punto={datos.punto} sismos={sismos} onIr={onIr} />
+        <MundoAhora alertas={alertas} punto={datos.punto} sismos={sismos} focos={focos} onIr={onIr} />
       </Resguardo>
       <Resguardo>
         <HoyEnDiez punto={datos.punto} horas={horas} dias={dias} ahora={ahora} />

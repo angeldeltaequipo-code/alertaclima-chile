@@ -47,7 +47,7 @@ function Senal({ tono, icono, rotulo, texto, sub, onClick, vivo = false }) {
   )
 }
 
-export default function MundoAhora({ alertas, punto, sismos = null, onIr = () => {} }) {
+export default function MundoAhora({ alertas, punto, sismos = null, focos = null, onIr = () => {} }) {
   const [lluvia, setLluvia] = useState(null)
   const familia = useFamilia()
   const grupo = leerGrupo()
@@ -118,10 +118,24 @@ export default function MundoAhora({ alertas, punto, sismos = null, onIr = () =>
           sub: `${descripcionMagnitud(fuerte.magnitud).texto}, a ${Math.round(distanciaKm(punto, fuerte))} km de ti`,
         }
       : { tono: '#3ddc84', texto: 'Sin temblores fuertes cerca', sub: 'Vigilo los sismos de Chile las 24 horas' }
+  // 3. Incendios: el foco de calor más cercano visto por satélite en las últimas 24 h (a menos de 30 km)
+  let fuego = null
+  if (punto && focos) {
+    for (const f of focos) {
+      const km = distanciaKm(punto, f)
+      if (km <= 30 && (!fuego || km < fuego.km)) fuego = { ...f, km }
+    }
+  }
+  const inc = !focos
+    ? null
+    : fuego
+      ? { tono: '#ff4d2e', texto: `Foco de calor a ${Math.max(1, Math.round(fuego.km))} km`, sub: `Visto por satélite ${fuego.hora ? hace(new Date(fuego.hora)) : 'hoy'}${fuego.comuna ? ` en ${fuego.comuna}` : ''} · toca para verlo` }
+      : { tono: '#3ddc84', texto: 'Sin focos de calor cerca', sub: 'Vigilo los incendios con satélites de la NASA' }
   return (
     <section aria-label="Tu mundo ahora" className="flex flex-col gap-2">
       <Senal tono={alerta.tono} icono="🛡️" rotulo="Alertas del Gobierno" texto={alerta.texto} sub={alerta.sub} onClick={() => onIr('riesgos')} vivo={alertas?.tipo === 'ok'} />
       <Senal tono={sis.tono} icono="〰️" rotulo="Temblores" texto={sis.texto} sub={sis.sub} onClick={() => onIr('riesgos')} vivo={Boolean(fuerte)} />
+      {inc && <Senal tono={inc.tono} icono="🔥" rotulo="Incendios" texto={inc.texto} sub={inc.sub} onClick={() => window.dispatchEvent(new CustomEvent('ac:ver-focos', { detail: fuego }))} vivo={Boolean(fuego)} />}
       <Senal tono={ll.tono} icono="☔" rotulo="Lluvia" texto={ll.texto} sub={ll.sub} onClick={() => onIr('radar')} vivo={lluvia?.estado === 'empieza' || lluvia?.estado === 'lloviendo'} />
       <Senal tono={fam.tono} icono="👨‍👩‍👧" rotulo="Mi familia" texto={fam.texto} sub={fam.sub} onClick={() => abrirFuncion('familia')} vivo={enVivo > 0 || Boolean(sos)} />
       <Senal tono="#ff5a5f" icono="🆘" rotulo="Emergencia" texto="SOS y alarma de auxilio" sub="Llama, avisa dónde estás o haz sonar el teléfono" onClick={() => window.dispatchEvent(new CustomEvent('ac:sos'))} />

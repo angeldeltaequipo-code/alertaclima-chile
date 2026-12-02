@@ -69,6 +69,9 @@ export function entenderOrden(texto) {
   if (/\b(tembl[oó]|temblo|hubo (un )?(sismo|temblor)|ultimos? (sismos?|temblor(es)?)|ver (los )?(sismos|temblores)|mapa de (sismos|temblores)|sismos|temblores)\b/.test(t)) {
     return { tipo: 'vista', vista: 'riesgos', sismos: true, frase: 'Aquí están los últimos temblores de Chile, con su fuerza y dónde fueron.' }
   }
+  if (/\b(incendios?|focos? de calor|fuegos?)\b/.test(t) && /\b(hay|donde|cerca|muestra|muestrame|ver|mapa|activos?)\b/.test(t)) {
+    return { tipo: 'vista', vista: 'radar', focos: true, frase: 'Aquí están los focos de calor que vieron los satélites de la NASA en las últimas 24 horas.' }
+  }
   if (/\b(volcan|volcanes)\b/.test(t)) return { tipo: 'vista', vista: 'riesgos', frase: 'Aquí están los volcanes que vigilo, con su color de alerta.' }
   if (/\b(alerta|alertas|senapred)\b/.test(t) && !/\b(que es|que significa|que quiere decir|niveles|colores|como (activo|activar|recibo|configuro|pongo)|activar|no me llegan|sono|suena)\b/.test(t)) return { tipo: 'alertas', frase: 'Estas son las alertas oficiales para tu zona.' }
 

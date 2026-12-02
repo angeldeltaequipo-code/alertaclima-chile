@@ -39,3 +39,8 @@ test('el dictado se corrige antes de entender', async () => {
   assert.equal(tipo('qué significa alerta amarilla'), null)
   assert.equal(tipo('cómo activo las alertas'), null)
 })
+
+test('incendios: ver los focos de calor; los consejos siguen siendo conversación', () => {
+  for (const t of ['hay incendios cerca', 'dónde hay incendios', 'muéstrame los focos de calor']) assert.equal(entenderOrden(t)?.focos, true, t)
+  for (const t of ['qué hago si hay un incendio', 'se está quemando el cerro']) assert.notEqual(entenderOrden(t)?.focos, true, t)
+})

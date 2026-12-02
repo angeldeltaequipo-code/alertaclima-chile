@@ -196,6 +196,8 @@ export default function Mapa({
   onRios = () => {},
   rioEnfocado = null,
   sismos = null,
+  focos = null,
+  onFoco,
   evacuacion = null,
   verCamaras = true,
   volcanes = null,
@@ -221,7 +223,7 @@ export default function Mapa({
   const ref = useRef({ mapa: null, listo: false, pendientes: [], reportes: new Map(), radar: new Set() })
   const props = useRef({})
   const originales = useRef({})
-  props.current = { onSeleccionar, onCamara, onCalle, onRios, modoCalle, onVolcan, onSismo, camaras, volcanes, sismos, onLugar, base, relieve3d, viaje, nubes }
+  props.current = { onSeleccionar, onCamara, onCalle, onRios, modoCalle, onVolcan, onSismo, onFoco, focos, camaras, volcanes, sismos, onLugar, base, relieve3d, viaje, nubes }
 
   // Ejecuta cuando el estilo esté cargado.
   const cuandoListo = (fn) => {
@@ -379,6 +381,25 @@ export default function Mapa({
         },
         paint: { 'text-color': '#fff', 'text-halo-color': '#1c1917', 'text-halo-width': 1.6 },
       })
+      // Focos de calor (NASA FIRMS): punto rojo con resplandor; más grande = más intenso, más claro = más antiguo.
+      mapa.addSource('focos', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      mapa.addLayer({
+        id: 'focos-halo',
+        type: 'circle',
+        source: 'focos',
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'frp'], 0, 9, 30, 16, 200, 26], 'circle-color': '#f97316', 'circle-opacity': 0.25, 'circle-blur': 0.6 },
+      })
+      mapa.addLayer({
+        id: 'focos',
+        type: 'circle',
+        source: 'focos',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['get', 'frp'], 0, 4, 30, 6, 200, 10],
+          'circle-color': ['interpolate', ['linear'], ['get', 'edadH'], 0, '#dc2626', 12, '#f97316', 24, '#fbbf24'],
+          'circle-stroke-color': '#fff',
+          'circle-stroke-width': 1.2,
+        },
+      })
       // Sismos: círculos con tamaño y color según la magnitud (encima de cámaras y volcanes).
       mapa.addSource('sismos', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       mapa.addLayer({
@@ -450,7 +471,13 @@ export default function Mapa({
       const s = lista.sort((a, b) => b.magnitud - a.magnitud)[0]
       if (s) props.current.onSismo(s)
     })
-    for (const capa of ['camaras-grupo', 'camaras-pin', 'volcanes', 'sismos']) {
+    mapa.on('click', 'focos', (e) => {
+      if (props.current.modoCalle) return
+      const i = e.features?.[0]?.properties?.i
+      const f = props.current.focos?.[i]
+      if (f) props.current.onFoco?.(f)
+    })
+    for (const capa of ['camaras-grupo', 'camaras-pin', 'volcanes', 'sismos', 'focos']) {
       mapa.on('mouseenter', capa, () => (mapa.getCanvas().style.cursor = 'pointer'))
       mapa.on('mouseleave', capa, () => (mapa.getCanvas().style.cursor = ''))
     }
@@ -688,6 +715,27 @@ export default function Mapa({
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sismos])
+
+  // ---- Focos de calor ----
+  const focosAntes = useRef(null)
+  useEffect(() => {
+    const recienActivada = focos && !focosAntes.current
+    focosAntes.current = focos
+    cuandoListo((mapa) => {
+      const ahora = Date.now()
+      mapa.getSource('focos').setData({
+        type: 'FeatureCollection',
+        features: (focos ?? []).map((f, i) => ({
+          type: 'Feature',
+          properties: { i, frp: f.frp, edadH: f.hora ? (ahora - f.hora) / 3600e3 : 12 },
+          geometry: { type: 'Point', coordinates: [f.lng, f.lat] },
+        })),
+      })
+      if (recienActivada && !props.current.viaje) mapa.flyTo({ center: [-71.5, -36], zoom: 4.6 })
+      if (focos) capasCargadas.current.add('focos')
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focos])
 
   // ---- Ríos y quebradas cercanos ----
   useEffect(() => {

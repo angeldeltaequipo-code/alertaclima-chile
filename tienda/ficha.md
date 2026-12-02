@@ -39,7 +39,7 @@ HÁBLALE A ZUMI
 Mantén apretado el botón ZUMI y pídele lo que necesites: «llévame a Concordia 58, Linares», «¿tembló?», «¿dónde hay una farmacia cerca?» o «SOS». La app lo hace por ti. Y si le preguntas si va a llover o qué hacer si tiembla, te responde con su voz.
 
 EL MAPA VIVO DE CHILE
-Radar de lluvia animado, sismos, alertas, calidad del aire y reportes de tus vecinos en capas que prendes y apagas. Vías de evacuación y zonas seguras para llegar a pie.
+Radar de lluvia animado, focos de calor de incendios vistos por satélite (NASA), sismos, alertas, calidad del aire y reportes de tus vecinos en capas que prendes y apagas. Vías de evacuación y zonas seguras para llegar a pie.
 
 VIAJA CON ZUMI
 Dile a dónde vas y mira el clima de cada tramo del camino a la hora en que vas a pasar: lluvia, nieve, viento o niebla. Te dice la mejor hora para salir y dónde descansar.

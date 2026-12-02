@@ -18,6 +18,8 @@ import { pushRouter } from './routes/push.js'
 import { cuentaRouter } from './routes/cuenta.js'
 import { chatRouter } from './routes/chat.js'
 import { riesgosRouter } from './routes/riesgos.js'
+import { focosRouter } from './routes/focos.js'
+import { creaFocos } from './services/focos.js'
 import { comunidadRouter } from './routes/comunidad.js'
 import { vozRouter } from './routes/voz.js'
 import { adminPlanesRouter, pagosRouter, planesRouter } from './routes/planes.js'
@@ -64,6 +66,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
   app.use('/api/cuenta', cuentaRouter({ verificar: verificarGoogle }))
   app.use('/api/chat', chatRouter({ emitirChat }))
   app.use('/api/riesgos', riesgosRouter())
+  app.use('/api/focos', focosRouter({ focos: creaFocos({ pool: process.env.DATABASE_URL ? pool : null }) }))
   app.use('/api/zumi', zumiRouter())
   app.use('/api/familia', familiaRouter())
   app.use('/api/comunidad', comunidadRouter())
