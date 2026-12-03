@@ -43,20 +43,53 @@ export function elementoAudio() {
   }
   return audio
 }
-const SILENCIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
+// Silencio cortito, pero con sonido real (un WAV vacío Safari lo rechaza y el audio nunca se desbloqueaba).
+function silencio() {
+  const n = 800 // 0,1 s a 8 kHz
+  const b = new Uint8Array(44 + n)
+  const dv = new DataView(b.buffer)
+  const txt = (o, t) => [...t].forEach((c, i) => (b[o + i] = c.charCodeAt(0)))
+  txt(0, 'RIFF'); dv.setUint32(4, 36 + n, true); txt(8, 'WAVEfmt '); dv.setUint32(16, 16, true)
+  dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true)
+  dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); txt(36, 'data'); dv.setUint32(40, n, true)
+  b.fill(128, 44) // 8 bits: 128 = silencio
+  let bin = ''
+  b.forEach((x) => (bin += String.fromCharCode(x)))
+  return 'data:audio/wav;base64,' + btoa(bin)
+}
 let desbloqueado = false
+let probando = false
+let pendiente = null // frase que iPhone no dejó sonar: suena con el próximo toque
+export const audioDesbloqueado = () => desbloqueado
+export function guardarPendiente(fn) {
+  pendiente = fn
+}
 export function desbloquearAudio() {
-  if (desbloqueado) return
+  if (desbloqueado || probando) return
   const a = elementoAudio()
   if (!a) return
-  desbloqueado = true
-  a.src = SILENCIO
-  a.play().catch(() => (desbloqueado = false))
+  // Si ZUMI ya está sonando, el audio ya está habilitado: no se corta.
+  if (!a.paused && a.src && !a.src.startsWith('data:')) {
+    desbloqueado = true
+    return
+  }
+  probando = true
+  a.src = silencio()
+  a.play().then(
+    () => {
+      desbloqueado = true
+      probando = false
+      const p = pendiente
+      pendiente = null
+      p?.()
+    },
+    () => (probando = false),
+  )
 }
 if (typeof document !== 'undefined') {
+  // En iPhone el sonido solo se habilita al LEVANTAR el dedo (touchend / click), no al apoyarlo.
   const una = () => desbloquearAudio()
-  document.addEventListener('pointerdown', una, { capture: true, passive: true })
-  document.addEventListener('keydown', una, { capture: true })
+  for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) document.addEventListener(ev, una, { capture: true, passive: true })
 }
 
 /**

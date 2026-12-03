@@ -10,7 +10,7 @@ import { riesgoAluvion } from './aluvion'
 import { faseLunar } from './cielo'
 import { direccionViento } from './clima'
 import * as labios from './labios'
-import { elementoAudio, pedirFrase, vozPropiaDisponible } from './vozZumi'
+import { audioDesbloqueado, elementoAudio, guardarPendiente, pedirFrase, vozPropiaDisponible } from './vozZumi'
 import { API_URL } from './reportes'
 
 export const NOMBRE = 'ZUMI'
@@ -153,10 +153,20 @@ function reproducirFrase(f, dicho) {
     }
     a.onended = fin
     a.onerror = fin
+    const sonar = () =>
+      a.play().then(() => empezarBoca(dicho, { duracionMs: f.ms ?? a.duration * 1000, reloj: () => a.currentTime * 1000, energia: f.env }))
     a.src = f.url
-    a.play()
-      .then(() => empezarBoca(dicho, { duracionMs: f.ms ?? a.duration * 1000, reloj: () => a.currentTime * 1000, energia: f.env }))
-      .catch(fin)
+    sonar().catch((e) => {
+      // iPhone todavía no deja sonar (falta un toque): la frase espera ese toque en vez de perderse.
+      if (e?.name === 'NotAllowedError' && !audioDesbloqueado()) {
+        guardarPendiente(() => {
+          if (listo) return
+          a.src = f.url
+          sonar().catch(fin)
+        })
+        setTimeout(() => !listo && fin(), 12000)
+      } else fin()
+    })
   })
 }
 
