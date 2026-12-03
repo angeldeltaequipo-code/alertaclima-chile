@@ -121,18 +121,21 @@ function limpiar(t) {
 /** Misma conversación con Gemini (la misma clave de Google que da la voz). */
 async function preguntarGemini(mensajes, fetchFn) {
   const modelos = process.env.GEMINI_MODELO ? [process.env.GEMINI_MODELO] : ['gemini-flash-latest', 'gemini-2.5-flash']
-  for (const m of modelos) {
+  // Sin "pensar" en voz baja: responde en ~1 s en vez de ~5 s. Si un modelo no acepta apagarlo, se pide igual sin eso.
+  const intentos = modelos.flatMap((m) => [{ m, rapido: true }, { m, rapido: false }])
+  for (const { m, rapido } of intentos) {
     const r = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: PERSONALIDAD }] },
         contents: mensajes.map((x) => ({ role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.content }] })),
-        generationConfig: { maxOutputTokens: 400, temperature: 0.8 },
+        generationConfig: { maxOutputTokens: 320, temperature: 0.8, ...(rapido ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
       }),
       signal: AbortSignal.timeout(20000),
     })
     if (r.status === 404) continue
+    if (r.status === 400 && rapido) continue
     if (!r.ok) {
       console.error('ZUMI Gemini respondió', r.status, (await r.text().catch(() => '')).slice(0, 200))
       break

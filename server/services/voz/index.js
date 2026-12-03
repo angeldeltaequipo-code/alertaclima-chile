@@ -5,6 +5,7 @@
 // - La síntesis corre en un hilo aparte, de a una frase, con una caché de las frases recientes.
 // - Ajustes por variables: VOZ_ACTIVA ("false" la apaga), VOZ_TONO (1.25 = más aguda, de
 //   personaje), VOZ_VELOCIDAD (velocidad de generación antes de subir el tono).
+import { wavAMp3 } from './mp3.js'
 import { existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { Worker } from 'node:worker_threads'
@@ -130,7 +131,8 @@ const cache = new Map()
 // con IA, y sobrevive a los reinicios del servidor). Se guardan como máximo VOZ_CACHE_MAX frases (las más usadas).
 let base = null
 export const usarBaseDeVoz = (db) => (base = db)
-const CACHE_DB_MAX = () => Number(process.env.VOZ_CACHE_MAX ?? 800)
+const CACHE_WAV_MAX = () => Number(process.env.VOZ_CACHE_WAV_MAX ?? 300)
+const CACHE_MP3_MAX = () => Number(process.env.VOZ_CACHE_MAX ?? 8000)
 async function deBase(k) {
   if (!base) return null
   try {
@@ -145,9 +147,9 @@ function aBase(k, wav) {
   base
     .query('INSERT INTO voz_cache (clave, wav) VALUES ($1, $2) ON CONFLICT (clave) DO NOTHING', [k, wav])
     .then(() =>
-      // poda de vez en cuando: quedan las frases usadas más recientemente
+      // poda de vez en cuando: quedan las frases WAV usadas más recientemente (las nuevas van en MP3)
       Math.random() < 0.05
-        ? base.query('DELETE FROM voz_cache WHERE clave IN (SELECT clave FROM voz_cache ORDER BY usado_en DESC OFFSET $1)', [CACHE_DB_MAX()])
+        ? base.query("DELETE FROM voz_cache WHERE clave IN (SELECT clave FROM voz_cache WHERE formato = 'wav' ORDER BY usado_en DESC OFFSET $1)", [CACHE_WAV_MAX()])
         : null,
     )
     .catch((e) => console.error('No se pudo guardar la voz en la base:', e.message))
@@ -205,7 +207,7 @@ function iniciar() {
 // Matices de actuación de la MISMA voz (no otra voz): la película pide ritmo de escena con pausas.
 export const MATICES = { escena: ' Está actuando una escena corta: habla con pausas expresivas entre frases y un ritmo algo más pausado, sin perder la energía.' }
 
-export async function sintetizar(texto, { matiz, voz } = {}) {
+export async function sintetizar(texto, { matiz, voz, guardar = true } = {}) {
   voz = VOCES_PRUEBA.includes(voz) ? voz : undefined
   const t = paraVoz(texto)
   const extra = MATICES[matiz] ?? ''
@@ -230,7 +232,7 @@ export async function sintetizar(texto, { matiz, voz } = {}) {
       try {
         const b = await vozGemini(t, { estilo: ESTILO_ZUMI + extra, ...(voz ? { voz } : {}) })
         recordar(k, b)
-        aBase(k, b)
+        if (guardar) aBase(k, b)
         ultimoFallo = null
         return b
       } catch (e) {
@@ -263,4 +265,57 @@ export async function sintetizar(texto, { matiz, voz } = {}) {
 export function precalentar() {
   if (!piperListo() || proveedorVoz() === 'gemini') return
   sintetizar('Hola, soy Zumi.').catch((e) => console.error('Voz de ZUMI no disponible:', e.message))
+}
+
+
+// ---- MP3: lo que pide la app (más liviano para el celular) ----
+const cacheMp3 = new Map()
+const claveMp3 = (texto, { matiz, voz } = {}) => clave(`${paraVoz(texto)}${MATICES[matiz] ? `|${matiz}` : ''}${voz ? `|v:${voz}` : ''}`) + '|mp3'
+
+/** ¿Ya está lista en MP3? (sin contarla como uso: para precalentar) */
+export async function tieneMp3(texto) {
+  const k = claveMp3(texto)
+  if (cacheMp3.has(k) || !base) return cacheMp3.has(k)
+  try {
+    const { rows } = await base.query('SELECT 1 FROM voz_cache WHERE clave = $1', [k])
+    return rows.length > 0
+  } catch {
+    return false
+  }
+}
+
+/** La frase en MP3 con su envolvente: { mp3, env }. Se genera una vez y queda en la base. */
+export async function sintetizarMp3(texto, opciones = {}) {
+  const k = claveMp3(texto, opciones)
+  if (cacheMp3.has(k)) return cacheMp3.get(k)
+  if (base) {
+    try {
+      const { rows } = await base.query('UPDATE voz_cache SET usos = usos + 1, usado_en = now() WHERE clave = $1 RETURNING wav, env', [k])
+      if (rows[0]) {
+        const r = { mp3: Buffer.from(rows[0].wav), env: rows[0].env ? Buffer.from(rows[0].env) : null }
+        recordarMp3(k, r)
+        return r
+      }
+    } catch {
+      /* sin columna aún: se genera */
+    }
+  }
+  const wav = await sintetizar(texto, { ...opciones, guardar: false })
+  const r = wavAMp3(wav)
+  if (!r) throw new Error('No se pudo convertir la voz a MP3')
+  recordarMp3(k, r)
+  if (base)
+    base
+      .query("INSERT INTO voz_cache (clave, wav, env, formato) VALUES ($1, $2, $3, 'mp3') ON CONFLICT (clave) DO NOTHING", [k, r.mp3, r.env])
+      .then(() =>
+        Math.random() < 0.02
+          ? base.query("DELETE FROM voz_cache WHERE clave IN (SELECT clave FROM voz_cache WHERE formato = 'mp3' ORDER BY usado_en DESC OFFSET $1)", [CACHE_MP3_MAX()])
+          : null,
+      )
+      .catch((e) => console.error('No se pudo guardar la voz MP3:', e.message))
+  return r
+}
+function recordarMp3(k, r) {
+  cacheMp3.set(k, r)
+  if (cacheMp3.size > 400) cacheMp3.delete(cacheMp3.keys().next().value)
 }

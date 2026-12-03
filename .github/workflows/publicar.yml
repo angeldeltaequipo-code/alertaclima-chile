@@ -34,7 +34,7 @@ jobs:
       - name: Revisión de código (variables sin definir, claves duplicadas, reglas de hooks)
         run: cd client && npx oxlint
       - name: Examen de ZUMI
-        run: node scripts/evaluar-zumi.mjs --minimo 90 && node scripts/evaluar-zumi.mjs --ciega && node scripts/revisar-memoria.mjs --estricto
+        run: node scripts/evaluar-zumi.mjs --minimo 90 && node scripts/evaluar-zumi.mjs --ciega && node scripts/revisar-memoria.mjs --estricto && node scripts/exportar-frases.mjs --revisar
         working-directory: client
       - run: npm run build
         working-directory: client

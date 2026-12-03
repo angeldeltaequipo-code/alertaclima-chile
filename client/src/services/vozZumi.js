@@ -96,11 +96,28 @@ export function envolvente(buf) {
 
 /** Pide la frase al servidor. Devuelve { url, env, ms } o lanza error (se usa entonces la voz del teléfono). */
 export async function pedirFrase(texto, { signal } = {}) {
-  const r = await fetch(`${API_URL}/api/voz?t=${encodeURIComponent(texto)}&v=${VOZ}`, { signal: signal ?? AbortSignal.timeout(15000) })
+  // MP3: ~10 veces más liviano que WAV, así llega y empieza a sonar mucho antes. El movimiento de la boca viene en un encabezado.
+  const r = await fetch(urlFrase(texto), { signal: signal ?? AbortSignal.timeout(15000) })
   if (!r.ok) throw new Error(`voz ${r.status}`)
   const buf = await r.arrayBuffer()
-  const env = envolvente(buf)
-  return { url: URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })), env, ms: env ? env.length * 20 : null }
+  const tipo = r.headers.get('content-type') ?? ''
+  const env = tipo.includes('mpeg') ? envolventeDeCabecera(r.headers.get('x-voz-env')) : envolvente(buf)
+  return { url: URL.createObjectURL(new Blob([buf], { type: tipo.includes('mpeg') ? 'audio/mpeg' : 'audio/wav' })), env, ms: env ? env.length * 20 : null }
+}
+
+const urlFrase = (t) => `${API_URL}/api/voz?t=${encodeURIComponent(t)}&v=${VOZ}&f=mp3`
+
+/** El servidor manda el volumen cada 20 ms como bytes (0-255) en base64; lo pasamos a 0-1 para la boca. */
+export function envolventeDeCabecera(b64) {
+  if (!b64) return null
+  try {
+    const bin = atob(b64)
+    const env = []
+    for (let i = 0; i < bin.length; i++) env.push(bin.charCodeAt(i) / 255)
+    return env.length ? env : null
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -114,7 +131,7 @@ export async function precargarFrases(textos, max = 3) {
   precargado = clave
   for (const t of textos.slice(0, max)) {
     try {
-      await fetch(`${API_URL}/api/voz?t=${encodeURIComponent(t)}&v=${VOZ}`, { signal: AbortSignal.timeout(20000) }).then((r) => r.arrayBuffer())
+      await fetch(urlFrase(t), { signal: AbortSignal.timeout(20000) }).then((r) => r.arrayBuffer())
     } catch {
       return
     }
