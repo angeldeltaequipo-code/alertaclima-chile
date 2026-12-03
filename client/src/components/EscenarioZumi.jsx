@@ -142,6 +142,16 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   // «Mira a ZUMI»: sus películas se ven aquí mismo, en su escenario. Sin su voz (todavía no tienen la
   // voz definitiva de ZUMI), con subtítulos y la música de fondo de la app.
   const [pelicula, setPelicula] = useState(null)
+  // Las escenas entran y salen con un fundido suave (no de golpe)
+  const [saliendo, setSaliendo] = useState(false)
+  const cerrarPelicula = () => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setPelicula(null)
+    setSaliendo(true)
+    setTimeout(() => {
+      setPelicula(null)
+      setSaliendo(false)
+    }, 600)
+  }
   useEffect(() => {
     const f = (e) => {
       if (!PELICULAS[e.detail]) return
@@ -465,7 +475,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       )}
 
       {pelicula && (
-        <div className="pelicula-portada absolute inset-0 z-[4] bg-black">
+        <div className={`pelicula-portada absolute inset-0 z-[4] bg-black ${saliendo ? 'saliendo' : ''}`}>
           <video
             key={pelicula}
             src={`${RUTA_CINE}${pelicula}.mp4`}
@@ -473,7 +483,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
             autoPlay
             muted
             playsInline
-            onEnded={() => setPelicula(null)}
+            onEnded={cerrarPelicula}
             onError={() => setPelicula(null)}
             className="absolute inset-0 h-full w-full object-cover"
             style={{ objectPosition: '50% 40%' }}
@@ -482,7 +492,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
             <p className="text-[13px] font-semibold text-white/70">{PELICULAS[pelicula].titulo}</p>
             <p className="pelicula-subtitulo mt-1 text-[19px] leading-snug font-bold text-white">{PELICULAS[pelicula].texto}</p>
           </div>
-          <button type="button" onClick={() => setPelicula(null)} aria-label="Cerrar el video" className="vidrio absolute top-3 right-3 grid size-11 place-items-center rounded-full">
+          <button type="button" onClick={cerrarPelicula} aria-label="Cerrar el video" className="vidrio absolute top-3 right-3 grid size-11 place-items-center rounded-full">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>

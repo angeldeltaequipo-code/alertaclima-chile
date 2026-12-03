@@ -220,8 +220,9 @@ function sonidoDelMomento(c) {
 // ---------------------------------------------------------------- Escenas (películas) que calzan con el día
 export function escenasDelDia(c, disponibles) {
   const llueve = c.lloviendo || c.lluviaProx || (c.manana?.lluvia ?? 0) >= 1
-  const calor = (c.hoy?.max ?? 0) >= 27
-  return ['hola', 'sismo', 'mochila', 'iglesia', ...(llueve ? ['lluvia'] : []), ...(calor ? ['calor'] : [])].filter((id) => disponibles[id])
+  const calor = c.animo === 'calor' || (c.hoy?.max ?? 0) >= 27 || (c.t ?? 0) >= 26
+  // la del tiempo que hace va primero (con calor, ZUMI sale a contar cómo cuidarse del sol)
+  return [...(calor ? ['calor'] : []), ...(llueve ? ['lluvia'] : []), 'hola', 'pronostico', 'mochila', 'iglesia', 'sismo'].filter((id) => disponibles[id])
 }
 
 // ================================================================ Momentos
@@ -278,7 +279,8 @@ export const insistirSaludo = () => 'Tócame «Bien» o «Preocupado» abajo. O 
 export const soltarSaludo = () => 'Bueno, te dejo tranquilo. Si me necesitas, aquí estoy.'
 
 /** La ronda de conversación (2). */
-export const RONDA = ['clima', 'sonido', 'pregunta', 'sonido', 'lugar', 'ropa', 'sonido', 'pronostico', 'venta', 'pregunta', 'sonido', 'lugar', 'dato', 'sonido', 'escena']
+// Las escenas se intercalan seguido (la primera, al minuto más o menos), para que ZUMI no se quede solo en su sala.
+export const RONDA = ['clima', 'sonido', 'escena', 'pregunta', 'sonido', 'lugar', 'ropa', 'escena', 'sonido', 'pronostico', 'venta', 'escena', 'pregunta', 'sonido', 'lugar', 'dato', 'escena']
 
 /**
  * El siguiente turno de la conversación. `memoria` = { paso, dichos:Set } (se modifica).
@@ -296,9 +298,18 @@ export function siguienteTurno(c, memoria, { escenas = {} } = {}) {
     memoria.paso = (memoria.paso ?? 0) + 1
     if (tipo === 'sonido') return { tipo, ...sonidoDelMomento(c), frases: [] }
     if (tipo === 'escena') {
-      const ids = escenasDelDia(c, escenas).filter((id) => !memoria.dichos.has(`escena:${id}`))
-      if (!ids.length || c.noche) continue
-      const id = azar(ids)
+      if (c.noche) continue
+      const todas = escenasDelDia(c, escenas)
+      let ids = todas.filter((id) => !memoria.dichos.has(`escena:${id}`))
+      // ya pasaron todas: vuelven a rotar (sin repetir la última)
+      if (!ids.length && todas.length > 1) {
+        todas.forEach((id) => memoria.dichos.delete(`escena:${id}`))
+        ids = todas.filter((id) => id !== memoria.ultimaEscena)
+      }
+      if (!ids.length) continue
+      // la del tiempo de hoy primero; después, al azar
+      const id = ids[0] === todas[0] && (todas[0] === 'calor' || todas[0] === 'lluvia') ? ids[0] : azar(ids)
+      memoria.ultimaEscena = id
       memoria.dichos.add(`escena:${id}`)
       return { tipo, escena: id, frases: [] }
     }

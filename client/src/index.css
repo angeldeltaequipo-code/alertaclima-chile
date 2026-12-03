@@ -1917,3 +1917,10 @@ button:active .nav-centro { transform: scale(0.94); }
 @media (prefers-reduced-motion: reduce) {
   .alarma-auxilio { animation-duration: 2s; }
 }
+
+/* Escenas de ZUMI: entran y salen con un fundido, como un cambio de plano */
+.pelicula-portada { animation: pelicula-entra 0.7s ease-out both; }
+.pelicula-portada.saliendo { animation: pelicula-sale 0.6s ease-in both; }
+@keyframes pelicula-entra { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes pelicula-sale { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pelicula-portada, .pelicula-portada.saliendo { animation: none; } }
