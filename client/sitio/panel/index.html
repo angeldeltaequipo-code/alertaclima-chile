@@ -10,37 +10,70 @@
 <link rel="icon" href="/img/zumi-icono.png">
 <style>
 @font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(/fuentes/archivo.woff2) format('woff2')}
-:root{--noche:#0f1d2e;--noche-2:#16283d;--glaciar:#eef3f6;--tinta:#14202c;--pizarra:#536577;--linea:#d5dfe6;--panda:#c8501f;--verde:#1e7a4c;--azul:#2f6db3}
+:root{--crema:#fff6ea;--arena:#fde8d1;--cielo:#e4f3fb;--tinta:#14202c;--pizarra:#536577;--linea:#ecd9c4;--panda:#c8501f;--verde:#1e7a4c;--azul:#2f6db3;--ambar:#b7791f;--rojo:#b3261e;--tierra:#3b2a1f}
 *{box-sizing:border-box}
-body{margin:0;font-family:'Archivo',system-ui,sans-serif;background:var(--glaciar);color:var(--tinta);font-size:16px}
-header{background:var(--noche);color:#fff;padding:18px 20px;display:flex;align-items:center;gap:12px}
-header img{width:40px;height:40px;border-radius:12px}
-header h1{margin:0;font-size:20px;font-weight:800}
-header small{display:block;color:#a9bccd;font-weight:400;font-size:13px}
-header button{margin-left:auto;background:#ffffff1a;color:#fff;border:0;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
-main{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-.kpi{background:#fff;border:1px solid var(--linea);border-radius:18px;padding:16px}
-.kpi b{display:block;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.kpi span{color:var(--pizarra);font-size:14px}
-section{background:#fff;border:1px solid var(--linea);border-radius:18px;padding:18px;margin-top:14px}
-section h2{margin:0 0 12px;font-size:17px}
-.dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.dos section{margin-top:14px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-td{padding:7px 0;border-bottom:1px solid var(--linea)}
-td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
-.barra{height:8px;border-radius:4px;background:var(--azul);opacity:.8}
-.vacio{color:var(--pizarra)}
-.leyenda{display:flex;gap:16px;font-size:13px;color:var(--pizarra);margin-top:6px}
+body{margin:0;font-family:'Archivo',system-ui,sans-serif;background:var(--crema);color:var(--tinta);font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+header{background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:5}
+.cab{max-width:1180px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cab img{width:38px;height:38px;border-radius:11px}
+.cab h1{margin:0;font-size:19px;font-weight:850;font-variation-settings:'wdth' 72}
+.cab small{display:block;color:var(--pizarra);font-weight:400;font-size:12.5px}
+.cab .der{margin-left:auto;display:flex;gap:8px;align-items:center}
+.cab select,.cab button,.cab input{font:inherit;font-size:14px;border:1px solid var(--linea);background:#fff;border-radius:999px;padding:7px 12px;color:var(--tinta)}
+.cab button{cursor:pointer}
+nav.pest{max-width:1180px;margin:0 auto;padding:0 18px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.pest button{font:inherit;font-size:14.5px;font-weight:650;border:0;background:transparent;color:var(--pizarra);padding:10px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav.pest button[aria-selected="true"]{color:var(--panda);border-color:var(--panda)}
+main{max-width:1180px;margin:0 auto;padding:18px 18px 70px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--linea);border-radius:18px;padding:14px 16px}
+.kpi b{display:block;font-size:30px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
+.kpi span{color:var(--pizarra);font-size:13.5px;display:block;margin-top:4px}
+.kpi small{color:var(--verde);font-size:12.5px;font-weight:650}
+section{background:#fff;border:1px solid var(--linea);border-radius:18px;padding:16px 18px;margin-top:12px}
+section h2{margin:0 0 10px;font-size:16.5px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+section h2 small{color:var(--pizarra);font-weight:500;font-size:13px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.dos section,.tres section{margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--pizarra);font-weight:650;letter-spacing:.02em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+tr.fila{cursor:pointer}tr.fila:hover td{background:var(--crema)}
+.barra{height:7px;border-radius:4px;background:var(--azul);opacity:.75;margin-top:4px}
+.vacio{color:var(--pizarra);font-size:14.5px}
+.leyenda{display:flex;gap:16px;font-size:12.5px;color:var(--pizarra);margin-top:6px;flex-wrap:wrap}
 .leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.etq{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--arena);color:var(--tierra)}
+.etq.ok{background:#e2f4ea;color:var(--verde)}.etq.mal{background:#fde2df;color:var(--rojo)}.etq.ambar{background:#fdf1d0;color:var(--ambar)}.etq.azul{background:#e1ecf8;color:var(--azul)}
+.embudo{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end}
+.embudo div{background:var(--cielo);border-radius:14px;padding:12px 10px;text-align:center;position:relative}
+.embudo b{display:block;font-size:26px;font-weight:850}
+.embudo span{font-size:12.5px;color:var(--pizarra)}
+.embudo em{display:block;font-style:normal;font-size:12px;color:var(--verde);font-weight:700;margin-top:2px}
 .entrar{max-width:380px;margin:60px auto;background:#fff;border:1px solid var(--linea);border-radius:22px;padding:24px;text-align:center}
 .entrar img{width:120px}
 .entrar input{width:100%;padding:14px;border-radius:14px;border:1px solid var(--linea);font:inherit;margin-top:14px}
-.entrar button{width:100%;margin-top:10px;padding:14px;border-radius:999px;border:0;background:var(--noche);color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.error{color:#b3261e;margin-top:10px;min-height:1em}
-footer{color:var(--pizarra);font-size:13px;margin-top:14px}
-@media (max-width:720px){.dos{grid-template-columns:1fr}}
+.entrar button{width:100%;margin-top:10px;padding:14px;border-radius:999px;border:0;background:var(--panda);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.error{color:var(--rojo);margin-top:10px;min-height:1em}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filtros input,.filtros select,.filtros button{font:inherit;font-size:14px;border:1px solid var(--linea);border-radius:999px;padding:7px 12px;background:#fff}
+.filtros input{min-width:220px}
+.cliente-cab{display:flex;gap:14px;align-items:center}
+.cliente-cab img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--arena)}
+.linea{font-size:14px;display:grid;grid-template-columns:150px 1fr;gap:6px 12px;padding:5px 0;border-bottom:1px solid var(--linea)}
+.linea time{color:var(--pizarra);white-space:nowrap}
+.volver{font:inherit;border:0;background:transparent;color:var(--panda);font-weight:700;cursor:pointer;padding:0;margin-bottom:10px}
+.paso{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--linea)}
+.paso i{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff;background:var(--verde)}
+.paso i.no{background:var(--rojo)}
+.paso b{display:block}.paso span{color:var(--pizarra);font-size:13.5px}
+footer{color:var(--pizarra);font-size:12.5px;margin-top:16px}
+.pagina{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.pagina button{font:inherit;border:1px solid var(--linea);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer}
+@media (max-width:820px){.dos,.tres{grid-template-columns:1fr}.embudo{grid-template-columns:repeat(2,1fr)}.linea{grid-template-columns:1fr}.cab h1 small{display:none}}
 </style>
 </head>
 <body>
@@ -48,95 +81,260 @@ footer{color:var(--pizarra);font-size:13px;margin-top:14px}
 <script>
 (function () {
   var API = (function () { try { var a = localStorage.getItem('zumi:api'); return /^(https:\/\/alertaclima-api\.onrender\.com|http:\/\/localhost:3000)$/.test(a || '') ? a : null } catch (e) { return null } })() || 'https://alertaclima-api.onrender.com'
-  try { localStorage.removeItem('zumi:admin') } catch (e) {}
   var clave = ''; try { clave = sessionStorage.getItem('zumi:admin') || '' } catch (e) {}
   var app = document.getElementById('app')
+  var estado = { pestana: 'resumen', dias: 30, resumen: null, clientes: null, cliente: null, config: null, eventos: null, anonimos: null, q: '', filtro: 'todos', orden: 'reciente', pagina: 1, tipoEv: 'clic' }
   var fmt = function (n) { return Number(n || 0).toLocaleString('es-CL') }
+  var plata = function (n) { return '$' + fmt(Math.round(n || 0)) }
+  var pct = function (a, b) { return b ? Math.round((a / b) * 100) + '%' : '—' }
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
-  var NOMBRES = { pregunta: 'Preguntas a ZUMI', llamada: 'Llamadas con ZUMI', paseo: 'Paseos en 3D', viaje: 'Viajes con ZUMI', sos: 'Botón SOS', reporte: 'Reportes de vecinos', alerta_abierta: 'Alertas abiertas', familia: 'Uso de Mi familia', compartir: 'Compartidos' }
+  var fecha = function (d, conHora) { if (!d) return '—'; var x = new Date(d); return conHora ? x.toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: '2-digit' }) }
+  var hace = function (d) { if (!d) return 'nunca'; var m = (Date.now() - new Date(d)) / 60000; if (m < 60) return 'hace ' + Math.round(m) + ' min'; if (m < 1440) return 'hace ' + Math.round(m / 60) + ' h'; return 'hace ' + Math.round(m / 1440) + ' días' }
+  var seg = function (s) { s = Number(s || 0); return s < 90 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min' }
+  var PANTALLAS = { ahora: 'ZUMI (inicio)', radar: 'Mapa', riesgos: 'Riesgos', chat: 'Chat de vecinos', ajustes: 'Ajustes' }
+  var PLAT = { web: 'Navegador', pwa: 'Instalada (web)', android: 'App Android', ios: 'App iPhone' }
+  var ZUMI = { ia: 'Respondió la IA', memoria: 'Respondió su memoria (al tiro)', 'memoria-lenta': 'Memoria (con datos en vivo)', 'sin-respuesta': 'Sin respuesta segura' }
+  var PLAN = { zumi: 'ZUMI+', familia: 'Familia', gratis: 'Gratis' }
+  var ESTADO = { activa: ['Activo', 'ok'], prueba: ['En prueba', 'azul'], cancelada: ['Cancelado (vigente)', 'ambar'], problema_pago: ['Problema de pago', 'mal'], vencida: ['Vencido', ''], bienvenida: ['Regalo', 'azul'] }
 
+  function pedir(ruta) {
+    return fetch(API + ruta, { headers: { authorization: 'Bearer ' + clave }, cache: 'no-store' }).then(function (r) {
+      if (r.status === 401) throw { estado: 401 }
+      if (!r.ok) throw { estado: r.status }
+      return r.json()
+    })
+  }
+
+  // ---------- Pantalla de entrada ----------
   function entrar(msg) {
     app.innerHTML = '<div class="entrar"><img src="/img/poses/saludo.webp" alt=""><h1 style="margin:8px 0 0;font-size:22px">Panel de ZUMI</h1>' +
-      '<p style="color:var(--pizarra);margin:6px 0 0">Escribe tu clave de administración (la misma del chat de soporte).</p>' +
+      '<p style="color:var(--pizarra);margin:6px 0 0">Tu clave de administración.</p>' +
       '<form><input type="password" autocomplete="current-password" placeholder="Clave" aria-label="Clave de administración"><button>Entrar</button></form><p class="error">' + esc(msg || '') + '</p></div>'
     app.querySelector('form').onsubmit = function (e) { e.preventDefault(); clave = app.querySelector('input').value.trim(); cargar() }
   }
-
-  function grafico(dias) {
-    if (!dias.length) return '<p class="vacio">Aún no hay días con datos.</p>'
-    var W = 1000, H = 220, pad = 28, max = Math.max(1, Math.max.apply(null, dias.map(function (d) { return d.activos })))
-    var bw = (W - pad * 2) / dias.length
-    var barras = dias.map(function (d, i) {
-      var x = pad + i * bw, ha = (d.activos / max) * (H - 50), hn = (d.nuevos / max) * (H - 50)
-      var dia = String(d.dia).slice(5, 10).split('-').reverse().join('/')
-      return '<g><title>' + dia + ': ' + d.activos + ' activos, ' + d.nuevos + ' nuevos</title>' +
-        '<rect x="' + (x + 2) + '" y="' + (H - 24 - ha) + '" width="' + (bw - 4) + '" height="' + ha + '" rx="3" fill="#2f6db3" opacity=".85"/>' +
-        '<rect x="' + (x + 2) + '" y="' + (H - 24 - hn) + '" width="' + (bw - 4) + '" height="' + hn + '" rx="3" fill="#c8501f"/>' +
-        (i % 5 === 0 || i === dias.length - 1 ? '<text x="' + (x + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" fill="#536577">' + dia + '</text>' : '') + '</g>'
-    }).join('')
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" role="img" aria-label="Usuarios activos y nuevos por día">' +
-      '<line x1="' + pad + '" x2="' + (W - pad) + '" y1="' + (H - 24) + '" y2="' + (H - 24) + '" stroke="#d5dfe6"/>' + barras +
-      '<text x="' + pad + '" y="14" font-size="12" fill="#536577">máx. ' + fmt(max) + '</text></svg>' +
-      '<div class="leyenda"><span><i style="background:#2f6db3"></i>Activos ese día</span><span><i style="background:#c8501f"></i>Nuevos ese día</span></div>'
+  function salir() { try { sessionStorage.removeItem('zumi:admin') } catch (e) {} clave = ''; entrar() }
+  function falla(e) {
+    if (e && e.estado === 401) return salir(), entrar('Esa clave no es correcta.')
+    if (e && e.estado === 503) return entrar('El panel no está habilitado en el servidor (falta ADMIN_TOKEN).')
+    entrar('No pude conectar con el servidor. Puede estar despertando: intenta de nuevo en 30 segundos.')
   }
 
-  function lista(filas, nombre, valor) {
-    if (!filas.length) return '<p class="vacio">Sin datos todavía.</p>'
-    var max = Math.max.apply(null, filas.map(valor))
+  // ---------- Gráficos (SVG) ----------
+  function barras(dias, series, colores, nombres) {
+    if (!dias || !dias.length) return '<p class="vacio">Aún no hay días con datos.</p>'
+    var W = 1000, H = 220, pad = 28
+    var max = 1; dias.forEach(function (d) { series.forEach(function (s) { max = Math.max(max, Number(d[s]) || 0) }) })
+    var bw = (W - pad * 2) / dias.length
+    var cuerpo = dias.map(function (d, i) {
+      var x = pad + i * bw, dia = String(d.dia).slice(5, 10).split('-').reverse().join('/')
+      var titulo = dia + ': ' + series.map(function (s, k) { return (d[s] || 0) + ' ' + nombres[k].toLowerCase() }).join(', ')
+      var rects = series.map(function (s, k) { var h = ((Number(d[s]) || 0) / max) * (H - 50); var w = (bw - 4) / series.length; return '<rect x="' + (x + 2 + k * w) + '" y="' + (H - 24 - h) + '" width="' + Math.max(1, w - 1) + '" height="' + h + '" rx="2" fill="' + colores[k] + '"/>' }).join('')
+      var paso = Math.max(1, Math.round(dias.length / 8))
+      return '<g><title>' + esc(titulo) + '</title>' + rects + (i % paso === 0 || i === dias.length - 1 ? '<text x="' + (x + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" fill="#536577">' + dia + '</text>' : '') + '</g>'
+    }).join('')
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" role="img"><line x1="' + pad + '" x2="' + (W - pad) + '" y1="' + (H - 24) + '" y2="' + (H - 24) + '" stroke="#ecd9c4"/>' + cuerpo + '<text x="' + pad + '" y="14" font-size="12" fill="#536577">máx. ' + fmt(max) + '</text></svg>' +
+      '<div class="leyenda">' + series.map(function (s, k) { return '<span><i style="background:' + colores[k] + '"></i>' + nombres[k] + '</span>' }).join('') + '</div>'
+  }
+  function lista(filas, nombre, valor, extra) {
+    if (!filas || !filas.length) return '<p class="vacio">Sin datos todavía.</p>'
+    var max = Math.max.apply(null, filas.map(valor).concat([1]))
     return '<table>' + filas.map(function (f) {
-      return '<tr><td>' + esc(nombre(f)) + '<div class="barra" style="width:' + Math.max(4, (valor(f) / max) * 100) + '%"></div></td><td class="n">' + fmt(valor(f)) + '</td></tr>'
+      return '<tr><td>' + esc(nombre(f)) + (extra ? '<div style="color:var(--pizarra);font-size:12.5px">' + esc(extra(f)) + '</div>' : '') + '<div class="barra" style="width:' + Math.max(3, (valor(f) / max) * 100) + '%"></div></td><td class="n">' + fmt(valor(f)) + '</td></tr>'
     }).join('') + '</table>'
   }
 
-  function mostrar(d) {
-    var a = d.activos || {}
-    var plata = (d.suscripciones || []).reduce(function (s, x) { return s + x.mensual_clp }, 0)
-    var subs = (d.suscripciones || []).reduce(function (s, x) { return s + x.n }, 0)
-    var pct = d.instalaciones ? Math.round((d.con_avisos / d.instalaciones) * 100) : 0
-    app.innerHTML = '<header><img src="/img/zumi-icono.png" alt=""><h1>Panel de ZUMI<small>Actualizado ' + new Date(d.generado).toLocaleString('es-CL') + '</small></h1><button id="salir">Salir</button></header><main>' +
-      '<div class="kpis">' +
-      '<div class="kpi"><b>' + fmt(a.hoy) + '</b><span>Usuarios activos hoy</span></div>' +
-      '<div class="kpi"><b>' + fmt(a.semana) + '</b><span>Activos últimos 7 días</span></div>' +
-      '<div class="kpi"><b>' + fmt(a.mes) + '</b><span>Activos últimos 30 días</span></div>' +
-      '<div class="kpi"><b>' + fmt(d.instalaciones) + '</b><span>Instalaciones en total</span></div>' +
-      '<div class="kpi"><b>' + pct + '%</b><span>Con avisos activados (' + fmt(d.notificaciones) + ' teléfonos)</span></div>' +
-      '<div class="kpi"><b>$' + fmt(plata) + '</b><span>Ingreso mensual (' + fmt(subs) + ' suscripciones)</span></div>' +
-      '</div>' +
-      (function () {
-        var r = d.retencion || {}, pctr = function (n, b) { return b ? Math.round((n / b) * 100) + '%' : '—' }
-        return '<div class="kpis" style="margin-top:12px">' +
-          '<div class="kpi"><b>' + pctr(r.d1, r.d1_base) + '</b><span>Vuelven al día siguiente (de ' + fmt(r.d1_base) + ' nuevos)</span></div>' +
-          '<div class="kpi"><b>' + pctr(r.d7, r.d7_base) + '</b><span>Siguen en su 2ª semana (de ' + fmt(r.d7_base) + ')</span></div>' +
-          '<div class="kpi"><b>' + pct + '%</b><span>Activan los avisos (la meta: 70%)</span></div></div>'
-      })() +
-      '<section><h2>Avisos automáticos (SENAPRED y sismos)</h2>' + ((d.avisos || []).length ? '<table>' + d.avisos.map(function (a) {
-        return '<tr><td><b>' + esc(a.nivel) + '</b> · ' + esc(a.amenaza) + '<div style="color:var(--pizarra);font-size:13px">' + new Date(a.avisada).toLocaleString('es-CL') + '</div></td><td class="n">' + fmt(a.enviadas) + ' teléfonos<br><span style="font-weight:400;color:var(--pizarra)">' + (a.latencia_s != null ? 'en ' + (a.latencia_s < 120 ? a.latencia_s + ' s' : Math.round(a.latencia_s / 60) + ' min') : '') + '</span></td></tr>'
-      }).join('') + '</table>' : '<p class="vacio">Aún no hay alertas nuevas de SENAPRED desde que se activaron los avisos automáticos. Aquí verás cada aviso, a cuántos teléfonos llegó y cuánto tardó desde que SENAPRED lo publicó.</p>') + '</section>' +
-      '<section><h2>Fallas de la app (últimos 14 días)</h2>' + ((d.errores || []).length ? '<table>' + d.errores.map(function (e) {
-        return '<tr><td><b>' + esc(e.mensaje) + '</b><div style="color:var(--pizarra);font-size:13px">' + esc(e.lugar || '') + ' · ' + esc(e.plataforma || '') + (e.version ? ' · versión ' + esc(e.version) : '') + ' · última ' + new Date(e.ultima).toLocaleString('es-CL') + '</div></td><td class="n">' + fmt(e.veces) + ' veces</td></tr>'
-      }).join('') + '</table>' : '<p class="vacio">Sin fallas reportadas. Si un teléfono tiene un error, aparece aquí (anónimo) para arreglarlo.</p>') + '</section>' +
-      '<section><h2>Usuarios por día (últimos 30 días)</h2>' + grafico(d.dias || []) + '</section>' +
-      '<div class="dos"><section><h2>Comunas con más usuarios</h2>' + lista(d.comunas || [], function (f) { return f.nombre || f.cut }, function (f) { return f.n }) + '</section>' +
-      '<section><h2>Qué usan (últimos 30 días)</h2>' + lista(d.eventos || [], function (f) { return NOMBRES[f.tipo] || f.tipo }, function (f) { return f.n }) + '</section></div>' +
-      '<div class="dos"><section><h2>Dónde la usan</h2>' + lista(d.plataformas || [], function (f) { return { web: 'Navegador', pwa: 'Instalada en el teléfono (web)', android: 'App Android', ios: 'App iPhone' }[f.plataforma] || f.plataforma }, function (f) { return f.n }) + '</section>' +
-      '<section><h2>Suscripciones activas</h2>' + lista(d.suscripciones || [], function (f) { return f.plan === 'zumi' ? 'ZUMI+' : 'Familia' }, function (f) { return f.n }) + '</section></div>' +
-      '<footer>Todo se cuenta sin datos personales: cada instalación es un número al azar, sin nombre, teléfono ni ubicación exacta.</footer></main>'
-    document.getElementById('salir').onclick = function () { try { sessionStorage.removeItem('zumi:admin') } catch (e) {} ; clave = ''; entrar() }
+  // ---------- Marco ----------
+  function marco(contenido) {
+    var d = estado.resumen
+    var pest = [['resumen', 'Resumen'], ['clientes', 'Clientes'], ['comportamiento', 'Comportamiento'], ['ingresos', 'Ingresos'], ['salud', 'Salud'], ['config', 'Para vender']]
+    app.innerHTML = '<header><div class="cab"><img src="/img/zumi-icono.png" alt=""><h1>Panel de ZUMI<small>' + (d ? 'Actualizado ' + new Date(d.generado).toLocaleString('es-CL') : '') + '</small></h1>' +
+      '<div class="der"><label style="font-size:13px;color:var(--pizarra)">Ventana <select id="dias">' + [7, 30, 90].map(function (n) { return '<option value="' + n + '"' + (estado.dias === n ? ' selected' : '') + '>' + n + ' días</option>' }).join('') + '</select></label>' +
+      '<button id="refrescar">Actualizar</button><button id="salir">Salir</button></div></div>' +
+      '<nav class="pest" role="tablist">' + pest.map(function (p) { return '<button role="tab" data-p="' + p[0] + '" aria-selected="' + (estado.pestana === p[0]) + '">' + p[1] + '</button>' }).join('') + '</nav></header>' +
+      '<main>' + contenido + '<footer>Cada instalación es un número al azar; las cuentas muestran el nombre con el que la persona entró. Los eventos detallados se guardan 180 días.</footer></main>'
+    document.getElementById('salir').onclick = salir
+    document.getElementById('refrescar').onclick = function () { estado.resumen = null; estado.clientes = null; estado.eventos = null; cargar() }
+    document.getElementById('dias').onchange = function (e) { estado.dias = Number(e.target.value); estado.resumen = null; estado.eventos = null; cargar() }
+    app.querySelectorAll('nav.pest button').forEach(function (b) { b.onclick = function () { estado.pestana = b.dataset.p; estado.cliente = null; cargar() } })
   }
 
+  // ---------- Resumen ----------
+  function vResumen(d) {
+    var a = d.activos || {}, i = d.instalaciones || {}, c = d.cuentas || {}, e = d.embudo || {}, g = d.ingresos || {}, r = d.retencion || {}, cp = d.comportamiento || {}
+    var s = cp.sesion || {}
+    var zumiTotal = (cp.zumi || []).reduce(function (t, x) { return t + x.n }, 0)
+    return '<div class="kpis">' +
+      '<div class="kpi"><b>' + fmt(a.hoy) + '</b><span>Personas activas hoy</span></div>' +
+      '<div class="kpi"><b>' + fmt(a.semana) + '</b><span>Activas últimos 7 días</span></div>' +
+      '<div class="kpi"><b>' + fmt(a.mes) + '</b><span>Activas últimos 30 días</span></div>' +
+      '<div class="kpi"><b>' + fmt(i.instalaciones) + '</b><span>Instalaciones en total</span><small>+' + fmt(i.nuevas) + ' en ' + d.ventanaDias + ' días</small></div>' +
+      '<div class="kpi"><b>' + fmt(c.total) + '</b><span>Cuentas creadas</span><small>+' + fmt(c.nuevas) + ' en ' + d.ventanaDias + ' días</small></div>' +
+      '<div class="kpi"><b>' + plata(g.mrrClp) + '</b><span>Ingreso mensual recurrente</span><small>' + fmt(g.pagando) + ' pagando · ' + fmt(g.enPrueba) + ' en prueba</small></div>' +
+      '</div>' +
+      '<div class="kpis" style="margin-top:10px">' +
+      '<div class="kpi"><b>' + fmt(s.n) + '</b><span>Sesiones (' + d.ventanaDias + ' días)</span><small>' + seg(s.segundos) + ' promedio cada una</small></div>' +
+      '<div class="kpi"><b>' + fmt(zumiTotal) + '</b><span>Preguntas a ZUMI</span><small>' + pct((cp.zumi || []).filter(function (x) { return x.detalle === 'ia' }).reduce(function (t, x) { return t + x.n }, 0), zumiTotal) + ' las respondió la IA</small></div>' +
+      '<div class="kpi"><b>' + pct(r.d1, r.d1_base) + '</b><span>Vuelven al día siguiente</span><small>de ' + fmt(r.d1_base) + ' nuevos</small></div>' +
+      '<div class="kpi"><b>' + pct(r.d7, r.d7_base) + '</b><span>Siguen en su 2ª semana</span><small>de ' + fmt(r.d7_base) + '</small></div>' +
+      '<div class="kpi"><b>' + pct(r.d30, r.d30_base) + '</b><span>Siguen al mes</span><small>de ' + fmt(r.d30_base) + '</small></div>' +
+      '<div class="kpi"><b>' + pct(i.con_avisos, i.instalaciones) + '</b><span>Con avisos activados</span><small>meta: 70%</small></div>' +
+      '</div>' +
+      '<section><h2>Embudo: de instalar a pagar <small>desde el inicio</small></h2><div class="embudo">' +
+      '<div><b>' + fmt(e.instalaciones) + '</b><span>Instalaron</span></div>' +
+      '<div><b>' + fmt(e.cuentas) + '</b><span>Crearon cuenta</span><em>' + pct(e.cuentas, e.instalaciones) + '</em></div>' +
+      '<div><b>' + fmt(e.vieron_planes) + '</b><span>Vieron los planes</span><em>' + pct(e.vieron_planes, e.instalaciones) + '</em></div>' +
+      '<div><b>' + fmt(e.pruebas) + '</b><span>Probaron gratis</span><em>' + pct(e.pruebas, e.vieron_planes) + ' de los que vieron</em></div>' +
+      '<div><b>' + fmt(e.pagando) + '</b><span>Pagan hoy</span><em>' + pct(e.pagando, e.cuentas) + ' de las cuentas</em></div>' +
+      '</div>' + (!g.cobroActivo ? '<p class="vacio" style="margin:10px 0 0">El cobro está apagado: nadie ve precios todavía. Actívalo en «Para vender» cuando estés listo.</p>' : '') + '</section>' +
+      '<section><h2>Actividad por día <small>' + d.ventanaDias + ' días</small></h2>' + barras(d.serie, ['activos', 'nuevos', 'sesiones', 'preguntas'], ['#2f6db3', '#c8501f', '#1e7a4c', '#b7791f'], ['Activos', 'Nuevos', 'Sesiones', 'Preguntas a ZUMI']) + '</section>' +
+      '<div class="tres">' +
+      '<section><h2>Qué más tocan</h2>' + lista((cp.clics || []).slice(0, 10), function (f) { return f.detalle }, function (f) { return f.n }, function (f) { return f.personas + ' personas' }) + '</section>' +
+      '<section><h2>Pantallas</h2>' + lista(cp.pantallas || [], function (f) { return PANTALLAS[f.detalle] || f.detalle }, function (f) { return f.n }, function (f) { return f.personas + ' personas' }) + '</section>' +
+      '<section><h2>Comunas con más usuarios</h2>' + lista(d.comunas || [], function (f) { return f.nombre || f.cut }, function (f) { return f.n }, function (f) { return f.activas + ' activas esta semana' }) + '</section>' +
+      '</div>'
+  }
+
+  // ---------- Clientes ----------
+  function vClientes(l) {
+    var filas = (l && l.clientes) || []
+    var cab = '<div class="filtros"><input id="q" placeholder="Buscar por nombre o número" value="' + esc(estado.q) + '">' +
+      '<select id="filtro">' + [['todos', 'Todos'], ['pagando', 'Pagando'], ['prueba', 'En prueba gratis'], ['gratis', 'Plan gratis'], ['inactivos', 'Inactivos +30 días'], ['bloqueados', 'Bloqueados']].map(function (o) { return '<option value="' + o[0] + '"' + (estado.filtro === o[0] ? ' selected' : '') + '>' + o[1] + '</option>' }).join('') + '</select>' +
+      '<select id="orden">' + [['reciente', 'Más nuevos'], ['activo', 'Última entrada'], ['preguntas', 'Más preguntan'], ['valor', 'Más pagan'], ['nombre', 'Nombre']].map(function (o) { return '<option value="' + o[0] + '"' + (estado.orden === o[0] ? ' selected' : '') + '>' + o[1] + '</option>' }).join('') + '</select>' +
+      '<button id="buscar">Buscar</button><button id="anon" style="margin-left:auto">Instalaciones sin cuenta</button></div>'
+    var tabla = !filas.length ? '<p class="vacio">No hay cuentas con ese filtro todavía.</p>' :
+      '<div style="overflow:auto"><table><tr><th>Cliente</th><th>Plan</th><th>Desde</th><th>Última actividad</th><th>Dónde</th><th class="n">Sesiones 30 d</th><th class="n">Preguntas 30 d</th></tr>' +
+      filas.map(function (c) {
+        var est = c.prueba_vence && new Date(c.prueba_vence) > new Date() && !c.estado ? ['Prueba gratis ' + PLAN[c.prueba_plan], 'azul'] : c.estado ? ESTADO[c.estado] || [c.estado, ''] : ['Gratis', '']
+        return '<tr class="fila" data-id="' + c.id + '"><td><b>' + esc(c.nombre) + '</b>' + (c.bloqueado ? ' <span class="etq mal">bloqueado</span>' : '') + '<div style="color:var(--pizarra);font-size:12.5px">#' + c.id + (c.comuna ? ' · ' + esc(c.comuna) : '') + '</div></td>' +
+          '<td><span class="etq ' + est[1] + '">' + esc(c.plan ? PLAN[c.plan] + ' · ' : '') + est[0] + '</span>' + (c.monto ? '<div style="font-size:12.5px;color:var(--pizarra)">' + plata(c.monto) + '/' + (c.periodo === 'anual' ? 'año' : 'mes') + ' · ' + esc(c.origenNombre) + '</div>' : '') + '</td>' +
+          '<td>' + fecha(c.creado_en) + '</td><td>' + hace(c.ultima_actividad || c.ultimo_ingreso) + '</td><td>' + esc((c.plataformas || '').split(', ').map(function (p) { return PLAT[p] || p }).join(', ') || '—') + '</td><td class="n">' + fmt(c.sesiones_30) + '</td><td class="n">' + fmt(c.preguntas_30) + '</td></tr>'
+      }).join('') + '</table></div>'
+    var pags = l ? Math.ceil(l.total / l.porPagina) : 0
+    var pag = pags > 1 ? '<div class="pagina"><button id="ant"' + (estado.pagina <= 1 ? ' disabled' : '') + '>‹ Anterior</button><span style="align-self:center;font-size:14px">Página ' + estado.pagina + ' de ' + pags + ' · ' + fmt(l.total) + ' cuentas</span><button id="sig"' + (estado.pagina >= pags ? ' disabled' : '') + '>Siguiente ›</button></div>' : (l ? '<p class="vacio" style="margin-top:8px">' + fmt(l.total) + ' cuentas</p>' : '')
+    return '<section><h2>Clientes <small>toca uno para ver todo lo que hizo</small></h2>' + cab + tabla + pag + '</section>'
+  }
+  function vAnonimos(a) {
+    var filas = (a && a.instalaciones) || []
+    return '<section><button class="volver" id="volver">‹ Volver a clientes</button><h2>Instalaciones sin cuenta <small>' + fmt(a.sin_cuenta) + ' en total · ' + fmt(a.activos_semana) + ' activas esta semana</small></h2>' +
+      (!filas.length ? '<p class="vacio">Todavía no hay.</p>' : '<div style="overflow:auto"><table><tr><th>Instalación</th><th>Dónde</th><th>Comuna</th><th>Primera vez</th><th>Última vez</th><th class="n">Aperturas</th><th class="n">Preguntas</th><th class="n">Vio planes</th></tr>' +
+        filas.map(function (x) { return '<tr><td>…' + esc(x.huella) + (x.avisos ? ' <span class="etq ok">avisos</span>' : '') + '</td><td>' + esc(PLAT[x.plataforma] || x.plataforma) + (x.version ? ' · v' + esc(x.version) : '') + '</td><td>' + esc(x.comuna || '—') + '</td><td>' + fecha(x.primera_vez) + '</td><td>' + hace(x.ultima_vez) + '</td><td class="n">' + fmt(x.aperturas) + '</td><td class="n">' + fmt(x.preguntas) + '</td><td class="n">' + fmt(x.vio_planes) + '</td></tr>' }).join('') + '</table></div>') + '</section>'
+  }
+  function vCliente(c) {
+    var u = c.usuario, p = c.plan || {}
+    var est = ESTADO[p.estado] || (p.plan === 'gratis' ? ['Gratis', ''] : [p.estado || '—', ''])
+    var ev = c.eventos || []
+    var NOMBRE_T = { sesion: 'Sesión', pantalla: 'Pantalla', clic: 'Tocó', zumi: 'Le preguntó a ZUMI', voz: 'Voz', plan: 'Planes', sos: 'SOS', familia: 'Mi familia', mapa: 'Mapa', alerta: 'Alerta', compartir: 'Compartió', instalar: 'Instalar', cuenta: 'Cuenta', chat: 'Chat', viaje: 'Viaje', pelicula: 'Película' }
+    var detalleDe = function (e) { if (e.tipo === 'pantalla') return PANTALLAS[e.detalle] || e.detalle; if (e.tipo === 'zumi') return ZUMI[e.detalle] || e.detalle; if (e.tipo === 'sesion') return e.detalle === 'inicio' ? 'Abrió la app' : 'Estuvo ' + seg(e.valor) + ' con la app a la vista'; return e.detalle || '' }
+    return '<button class="volver" id="volver">‹ Volver a clientes</button>' +
+      '<section><div class="cliente-cab"><img src="' + esc(u.foto_url || '/img/zumi-icono.png') + '" alt="" referrerpolicy="no-referrer"><div><h2 style="margin:0;font-size:22px">' + esc(u.nombre) + (u.bloqueado ? ' <span class="etq mal">bloqueado</span>' : '') + '</h2><div style="color:var(--pizarra);font-size:14px">Cuenta #' + u.id + ' · desde ' + fecha(u.creado_en) + ' · última entrada ' + hace(u.ultimo_ingreso) + '</div></div>' +
+      '<div style="margin-left:auto;text-align:right"><span class="etq ' + est[1] + '" style="font-size:14px">' + esc(PLAN[p.plan] || p.plan || 'Gratis') + ' · ' + est[0] + '</span>' + (p.venceEn ? '<div style="font-size:12.5px;color:var(--pizarra);margin-top:4px">' + (p.estado === 'cancelada' ? 'vigente hasta' : p.estado === 'prueba' ? 'prueba hasta' : 'renueva') + ' ' + fecha(p.venceEn) + '</div>' : '') + '</div></div></section>' +
+      '<div class="tres">' +
+      '<section><h2>Sus teléfonos</h2>' + (c.instalaciones.length ? '<table>' + c.instalaciones.map(function (i) { return '<tr><td>' + esc(PLAT[i.plataforma] || i.plataforma) + (i.version ? ' · v' + esc(i.version) : '') + '<div style="color:var(--pizarra);font-size:12.5px">' + esc(i.comuna || '') + ' · ' + fmt(i.aperturas) + ' aperturas · ' + (i.avisos ? 'avisos activos' : 'sin avisos') + '</div></td><td class="n">' + hace(i.ultima_vez) + '</td></tr>' }).join('') + '</table>' : '<p class="vacio">Sin instalaciones enlazadas aún.</p>') + '</section>' +
+      '<section><h2>Pagos y pruebas</h2>' + (c.suscripciones.length ? '<table>' + c.suscripciones.map(function (s) { var e2 = ESTADO[s.estado] || [s.estado, '']; return '<tr><td>' + esc(PLAN[s.plan]) + ' ' + (s.periodo === 'anual' ? 'anual' : 'mensual') + ' · ' + esc(s.origenNombre) + '<div style="color:var(--pizarra);font-size:12.5px">desde ' + fecha(s.creada_en) + (s.vence_en ? ' · hasta ' + fecha(s.vence_en) : '') + '</div></td><td class="n"><span class="etq ' + e2[1] + '">' + e2[0] + '</span><div>' + (s.monto_clp ? plata(s.monto_clp) : '') + '</div></td></tr>' }).join('') + '</table>' : '<p class="vacio">Nunca ha pagado.</p>') +
+      (c.prueba ? '<p style="font-size:14px;margin:10px 0 0">Prueba gratis de ' + esc(PLAN[c.prueba.plan]) + ': del ' + fecha(c.prueba.empieza_en) + ' al ' + fecha(c.prueba.vence_en) + '</p>' : '') + '</section>' +
+      '<section><h2>Lo que más usa</h2>' + lista(c.masUsado || [], function (f) { return PANTALLAS[f.detalle] || f.detalle }, function (f) { return f.n }) + '</section>' +
+      '</div>' +
+      '<section><h2>Línea de tiempo <small>últimos ' + ev.length + ' eventos</small></h2>' + (ev.length ? ev.map(function (e) { return '<div class="linea"><time>' + fecha(e.creado_en, true) + '</time><span><b>' + esc(NOMBRE_T[e.tipo] || e.tipo) + '</b> ' + esc(detalleDe(e)) + ' <span style="color:var(--pizarra);font-size:12px">' + esc(PLAT[e.plataforma] || '') + '</span></span></div>' }).join('') : '<p class="vacio">Todavía no hay actividad registrada (la app empezó a anotar comportamiento con esta versión).</p>') + '</section>'
+  }
+
+  // ---------- Comportamiento ----------
+  function vComportamiento(d, ev) {
+    var cp = d.comportamiento || {}
+    var tipos = [['clic', 'Botones tocados'], ['pantalla', 'Pantallas'], ['zumi', 'Preguntas a ZUMI'], ['plan', 'Planes y compras'], ['voz', 'Voz'], ['sos', 'SOS'], ['cuenta', 'Cuentas'], ['sesion', 'Sesiones']]
+    var selector = '<div class="filtros">' + tipos.map(function (t) { return '<button data-t="' + t[0] + '" ' + (estado.tipoEv === t[0] ? 'style="background:var(--panda);color:#fff;border-color:var(--panda)"' : '') + '>' + t[1] + '</button>' }).join('') + '</div>'
+    var nombreDet = function (f) { if (estado.tipoEv === 'pantalla') return PANTALLAS[f.detalle] || f.detalle; if (estado.tipoEv === 'zumi') return ZUMI[f.detalle] || f.detalle; return f.detalle }
+    return '<div class="kpis">' + (cp.eventosPorTipo || []).slice(0, 6).map(function (t) { var n = {}; tipos.forEach(function (x) { n[x[0]] = x[1] }); return '<div class="kpi"><b>' + fmt(t.n) + '</b><span>' + esc(n[t.tipo] || t.tipo) + '</span></div>' }).join('') + '</div>' +
+      '<section><h2>Detalle por tipo <small>' + d.ventanaDias + ' días</small></h2>' + selector +
+      (ev ? '<div class="dos" style="margin-top:0"><div>' + lista(ev.porDetalle || [], nombreDet, function (f) { return f.n }, function (f) { return f.personas + ' personas' + (estado.tipoEv === 'sesion' && f.detalle === 'activo' ? ' · ' + seg(f.valor_medio) + ' promedio' : '') }) + '</div><div>' + barras(ev.porDia || [], ['n', 'personas'], ['#2f6db3', '#c8501f'], ['Veces', 'Personas']) + '</div></div>' : '<p class="vacio">Cargando…</p>') + '</section>' +
+      '<div class="dos">' +
+      '<section><h2>Qué les pasa al pedir el plan</h2>' + lista(cp.planes || [], function (f) { return ({ 'abierto:general': 'Abrieron la pantalla de planes', 'abierto:familia': 'Abrieron planes desde Mi familia', 'abierto:zumi': 'Abrieron planes al agotar preguntas', 'abierto:comunas': 'Abrieron planes al agregar comunas', 'crear-cuenta-para-prueba': 'Fueron a crear cuenta para probar', 'compra-cancelada': 'Cancelaron la compra en la tienda' })[f.detalle] || f.detalle }, function (f) { return f.n }, function (f) { return f.personas + ' personas' }) + '</section>' +
+      '<section><h2>De dónde salen las respuestas de ZUMI</h2>' + lista(cp.zumi || [], function (f) { return ZUMI[f.detalle] || f.detalle }, function (f) { return f.n }) + '<p class="vacio" style="margin-top:8px">Las de su memoria son gratis e instantáneas; las de la IA cuestan y tardan más.</p></section>' +
+      '</div>' +
+      '<div class="dos">' +
+      '<section><h2>Dónde la usan</h2>' + lista(d.plataformas || [], function (f) { return PLAT[f.plataforma] || f.plataforma }, function (f) { return f.n }, function (f) { return f.activas + ' activas esta semana' }) + '</section>' +
+      '<section><h2>Versiones de la app (30 días)</h2>' + lista(d.versiones || [], function (f) { return 'Versión ' + f.version }, function (f) { return f.n }) + '</section>' +
+      '</div>'
+  }
+
+  // ---------- Ingresos ----------
+  function vIngresos(d) {
+    var g = d.ingresos || {}, u = g.ultimos30 || {}, pr = g.pruebasGratis || {}, p = g.precios || {}
+    var precio = function (k) { var x = (p.planes || {})[k] || {}; return plata(x.mensual) + '/mes · ' + plata(x.anual) + '/año' }
+    return '<div class="kpis">' +
+      '<div class="kpi"><b>' + plata(g.mrrClp) + '</b><span>Ingreso mensual recurrente (MRR)</span><small>' + plata(g.arrClp) + ' al año</small></div>' +
+      '<div class="kpi"><b>' + fmt(g.pagando) + '</b><span>Suscripciones pagando</span></div>' +
+      '<div class="kpi"><b>' + fmt(g.enPrueba) + '</b><span>En prueba de la tienda</span></div>' +
+      '<div class="kpi"><b>' + fmt(pr.vigentes) + '</b><span>En prueba gratis sin tarjeta</span><small>' + fmt(pr.total) + ' en total · ' + fmt(pr.ultimos30) + ' este mes</small></div>' +
+      '<div class="kpi"><b>' + fmt(g.problemaPago) + '</b><span>Con problema de pago</span></div>' +
+      '<div class="kpi"><b>' + fmt(g.canceladasVigentes) + '</b><span>Canceladas (siguen hasta vencer)</span></div>' +
+      '</div>' +
+      '<div class="tres">' +
+      '<section><h2>Últimos 30 días</h2><table><tr><td>Altas (empezaron a pagar)</td><td class="n">' + fmt(u.altas) + '</td></tr><tr><td>Pruebas en la tienda</td><td class="n">' + fmt(u.pruebas) + '</td></tr><tr><td>Cancelaciones</td><td class="n">' + fmt(u.cancelaciones) + '</td></tr><tr><td>Vencidas</td><td class="n">' + fmt(u.vencidas) + '</td></tr></table></section>' +
+      '<section><h2>Por plan</h2>' + lista(Object.keys(g.porPlan || {}).map(function (k) { return { k: k, n: g.porPlan[k] } }), function (f) { return PLAN[f.k] || f.k }, function (f) { return f.n }) + '<h2 style="margin-top:14px">Por dónde pagan</h2>' + lista(Object.keys(g.porOrigen || {}).map(function (k) { return { k: k, n: g.porOrigen[k] } }), function (f) { return f.k }, function (f) { return f.n }) + '</section>' +
+      '<section><h2>Precios vigentes</h2><table><tr><td>ZUMI+</td><td class="n">' + precio('zumi') + '</td></tr><tr><td>Familia</td><td class="n">' + precio('familia') + '</td></tr><tr><td>Prueba gratis sin tarjeta</td><td class="n">' + fmt(p.pruebaDias) + ' días</td></tr><tr><td>Cobro</td><td class="n"><span class="etq ' + (g.cobroActivo ? 'ok' : 'mal') + '">' + (g.cobroActivo ? 'activo' : 'apagado') + '</span></td></tr></table><p class="vacio" style="margin-top:8px">Los precios se cambian con PRECIO_ZUMI_MENSUAL_CLP, PRECIO_ZUMI_ANUAL_CLP, PRECIO_MENSUAL_CLP y PRECIO_ANUAL_CLP en Render (y en la tienda de Google/Apple).</p></section>' +
+      '</div>' +
+      '<section><h2>Altas y bajas por mes</h2>' + barras((g.porMes || []).map(function (m) { return { dia: m.mes + '-01', altas: m.altas, bajas: m.bajas } }), ['altas', 'bajas'], ['#1e7a4c', '#b3261e'], ['Altas', 'Bajas']) + '</section>'
+  }
+
+  // ---------- Salud ----------
+  function vSalud(d) {
+    var v = d.voz || {}, ia = d.ia || {}
+    return '<div class="kpis">' +
+      '<div class="kpi"><b><span class="etq ' + (v.activa && !v.descansa ? 'ok' : v.activa ? 'ambar' : 'mal') + '" style="font-size:15px">' + (v.activa ? (v.descansa ? 'Sin cupo hoy' : 'Funcionando') : 'Apagada') + '</span></b><span>Voz de ZUMI (' + esc(v.proveedor || '—') + ')</span><small>' + fmt(v.frases_guardadas) + ' frases guardadas · ' + fmt(v.reproducciones) + ' reproducciones</small></div>' +
+      '<div class="kpi"><b>' + fmt(ia.preguntas_hoy) + '</b><span>Respuestas de la IA hoy</span><small>' + fmt(ia.personas_hoy) + ' personas</small></div>' +
+      '<div class="kpi"><b>' + fmt((d.errores || []).reduce(function (t, e) { return t + e.veces }, 0)) + '</b><span>Fallas en 14 días</span></div>' +
+      '</div>' +
+      (v.ultimoFallo ? '<section><h2>Último problema de la voz</h2><p style="font-size:14px;color:var(--pizarra)">' + new Date(v.ultimoFallo.en).toLocaleString('es-CL') + ' · ' + esc(v.ultimoFallo.error) + '</p></section>' : '') +
+      '<section><h2>Avisos automáticos (SENAPRED y sismos)</h2>' + ((d.avisos || []).length ? '<table>' + d.avisos.map(function (a) { return '<tr><td><b>' + esc(a.nivel) + '</b> · ' + esc(a.amenaza) + '<div style="color:var(--pizarra);font-size:12.5px">' + new Date(a.avisada).toLocaleString('es-CL') + '</div></td><td class="n">' + fmt(a.enviadas) + ' teléfonos<br><span style="font-weight:400;color:var(--pizarra)">' + (a.latencia_s != null ? 'en ' + (a.latencia_s < 120 ? a.latencia_s + ' s' : Math.round(a.latencia_s / 60) + ' min') : '') + '</span></td></tr>' }).join('') + '</table>' : '<p class="vacio">Aún no hay alertas nuevas desde que se activaron los avisos automáticos.</p>') + '</section>' +
+      '<section><h2>Fallas de la app (últimos 14 días)</h2>' + ((d.errores || []).length ? '<table>' + d.errores.map(function (e) { return '<tr><td><b>' + esc(e.mensaje) + '</b><div style="color:var(--pizarra);font-size:12.5px">' + esc(e.lugar || '') + ' · ' + esc(PLAT[e.plataforma] || e.plataforma || '') + (e.version ? ' · v' + esc(e.version) : '') + ' · última ' + new Date(e.ultima).toLocaleString('es-CL') + '</div></td><td class="n">' + fmt(e.veces) + ' veces</td></tr>' }).join('') + '</table>' : '<p class="vacio">Sin fallas reportadas.</p>') + '</section>'
+  }
+
+  // ---------- Para vender ----------
+  function vConfig(c) {
+    var listos = c.pasos.filter(function (p) { return p.ok }).length
+    return '<section><h2>Lista para vender <small>' + listos + ' de ' + c.pasos.length + ' listos</small></h2>' +
+      c.pasos.map(function (p) { return '<div class="paso"><i class="' + (p.ok ? '' : 'no') + '">' + (p.ok ? '✓' : '!') + '</i><div><b>' + esc(p.nombre) + '</b><span>' + esc(p.nota) + '</span></div></div>' }).join('') +
+      '<p class="vacio" style="margin-top:12px">Todo esto se configura en las variables de entorno de Render. El panel solo ve si están o no: nunca muestra las claves.</p></section>' +
+      '<section><h2>Lo que falta hacer tú (fuera del código)</h2><div class="paso"><i class="no">1</i><div><b>Play Console</b><span>Verificar identidad, el teléfono y el dispositivo; prueba cerrada con 12 testers por 14 días; subir el AAB.</span></div></div>' +
+      '<div class="paso"><i class="no">2</i><div><b>Productos de suscripción</b><span>Crear en Google Play (y App Store) los productos zumi_mensual, zumi_anual, familia_mensual, familia_anual con los mismos precios; conectarlos en RevenueCat y pegar la clave pública en REVENUECAT_ANDROID / REVENUECAT_IOS de GitHub.</span></div></div>' +
+      '<div class="paso"><i class="no">3</i><div><b>Webhook de RevenueCat</b><span>Apuntarlo a https://alertaclima-api.onrender.com/api/pagos/revenuecat con el secreto REVENUECAT_WEBHOOK_SECRET.</span></div></div>' +
+      '<div class="paso"><i class="no">4</i><div><b>Encender el cobro</b><span>COBRO_ACTIVO=true en Render. Desde ese momento aparecen precios, límites y la prueba gratis de ' + fmt(c.pruebaDias) + ' días.</span></div></div>' +
+      '<div class="paso"><i class="no">5</i><div><b>Voz con más cupo</b><span>Pedir a Google el nivel 2 de la API de Gemini (o un aumento de cupo) para que la voz no se agote a las 100 frases nuevas por día.</span></div></div>' +
+      '<div class="paso"><i class="no">6</i><div><b>Servidor sin dormirse</b><span>Pasar Render a un plan pago para que ZUMI responda al instante también a la primera persona del día.</span></div></div></section>'
+  }
+
+  // ---------- Carga y enrutado ----------
+  function render() {
+    var p = estado.pestana
+    if (p === 'resumen') return marco(vResumen(estado.resumen))
+    if (p === 'clientes') { marco(estado.cliente ? vCliente(estado.cliente) : estado.anonimos ? vAnonimos(estado.anonimos) : vClientes(estado.clientes)); return enlazarClientes() }
+    if (p === 'comportamiento') { marco(vComportamiento(estado.resumen, estado.eventos)); return app.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { estado.tipoEv = b.dataset.t; estado.eventos = null; cargar() } }) }
+    if (p === 'ingresos') return marco(vIngresos(estado.resumen))
+    if (p === 'salud') return marco(vSalud(estado.resumen))
+    if (p === 'config') return marco(vConfig(estado.config))
+  }
+  function enlazarClientes() {
+    var q = document.getElementById('q')
+    var buscar = function () { estado.q = q.value.trim(); estado.filtro = document.getElementById('filtro').value; estado.orden = document.getElementById('orden').value; estado.pagina = 1; estado.clientes = null; cargar() }
+    if (q) { document.getElementById('buscar').onclick = buscar; q.onkeydown = function (e) { if (e.key === 'Enter') buscar() }; document.getElementById('filtro').onchange = buscar; document.getElementById('orden').onchange = buscar }
+    var an = document.getElementById('anon'); if (an) an.onclick = function () { pedir('/api/admin/panel/anonimos').then(function (a) { estado.anonimos = a; render() }).catch(falla) }
+    var vo = document.getElementById('volver'); if (vo) vo.onclick = function () { estado.cliente = null; estado.anonimos = null; render() }
+    var ant = document.getElementById('ant'); if (ant) ant.onclick = function () { estado.pagina--; estado.clientes = null; cargar() }
+    var sig = document.getElementById('sig'); if (sig) sig.onclick = function () { estado.pagina++; estado.clientes = null; cargar() }
+    app.querySelectorAll('tr.fila').forEach(function (tr) { tr.onclick = function () { pedir('/api/admin/panel/cliente/' + tr.dataset.id).then(function (c) { estado.cliente = c; render(); window.scrollTo(0, 0) }).catch(falla) } })
+  }
   function cargar() {
     if (!clave) return entrar()
-    app.innerHTML = '<p style="text-align:center;margin-top:80px;color:var(--pizarra)">Cargando el panel…</p>'
-    fetch(API + '/api/metricas/resumen', { headers: { authorization: 'Bearer ' + clave }, cache: 'no-store' })
-      .then(function (r) { if (r.status === 401) throw { estado: 401 }; if (!r.ok) throw { estado: r.status }; return r.json() })
-      .then(function (d) { try { sessionStorage.setItem('zumi:admin', clave) } catch (e) {} ; mostrar(d) })
-      .catch(function (e) {
-        if (e && e.estado === 401) { try { sessionStorage.removeItem('zumi:admin') } catch (x) {} ; clave = ''; return entrar('Esa clave no es correcta.') }
-        entrar('No pude conectar con el servidor. Puede estar despertando: intenta de nuevo en 30 segundos.')
-      })
+    if (!estado.resumen) app.innerHTML = '<p style="text-align:center;margin-top:80px;color:var(--pizarra)">Cargando el panel…</p>'
+    var tareas = []
+    if (!estado.resumen) tareas.push(pedir('/api/admin/panel/resumen?dias=' + estado.dias).then(function (d) { estado.resumen = d }))
+    if (estado.pestana === 'clientes' && !estado.clientes) tareas.push(pedir('/api/admin/panel/clientes?q=' + encodeURIComponent(estado.q) + '&filtro=' + estado.filtro + '&orden=' + estado.orden + '&pagina=' + estado.pagina).then(function (l) { estado.clientes = l }))
+    if (estado.pestana === 'comportamiento' && !estado.eventos) tareas.push(pedir('/api/admin/panel/eventos?tipo=' + estado.tipoEv + '&dias=' + estado.dias).then(function (e) { estado.eventos = e }))
+    if (estado.pestana === 'config' && !estado.config) tareas.push(pedir('/api/admin/panel/configuracion').then(function (c) { estado.config = c }))
+    Promise.all(tareas).then(function () { try { sessionStorage.setItem('zumi:admin', clave) } catch (e) {} render() }).catch(falla)
   }
   cargar()
-  setInterval(function () { if (clave && document.visibilityState === 'visible' && document.querySelector('.kpis')) cargar() }, 120000)
+  setInterval(function () { if (clave && document.visibilityState === 'visible' && estado.pestana === 'resumen' && !estado.cliente) { estado.resumen = null; cargar() } }, 180000)
 })()
 </script>
 </body>

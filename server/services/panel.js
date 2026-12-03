@@ -20,7 +20,7 @@ export function creaPanel(pool) {
           COUNT(DISTINCT huella) FILTER (WHERE dia > CURRENT_DATE - 30)::int AS mes
         FROM metricas_dias WHERE dia > CURRENT_DATE - 30`), {}),
       seguro(una(`SELECT COUNT(*)::int AS instalaciones, COUNT(*) FILTER (WHERE avisos)::int AS con_avisos,
-          COUNT(*) FILTER (WHERE primera_vez > CURRENT_DATE - $1)::int AS nuevas,
+          COUNT(*) FILTER (WHERE primera_vez > CURRENT_DATE - $1::int)::int AS nuevas,
           COUNT(*) FILTER (WHERE usuario_id IS NOT NULL)::int AS con_cuenta
         FROM metricas_instalaciones`, [d]), {}),
       seguro(una(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE creado_en > now() - make_interval(days => $1))::int AS nuevas,
