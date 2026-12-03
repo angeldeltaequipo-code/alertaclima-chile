@@ -131,7 +131,6 @@ const CHILE = [
   [-76.0, -56.0],
   [-66.0, -17.4],
 ]
-const AMBAR = '#ffc93c'
 const RIO = '#1a73e8'
 
 // Identificador corto y estable para cada cuadro de radar (las URL solo difieren en el medio).
@@ -175,6 +174,31 @@ function sincronizar(mapa, guardados, lista, crear) {
       guardados.delete(k)
     }
   }
+}
+
+// Borde de la comuna animado: los trazos avanzan («hormigas en marcha») y el brillo respira.
+// Sin animación si la persona pidió menos movimiento; se pausa con la app en segundo plano.
+const PASOS_BORDE = [
+  [0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0],
+  [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5],
+]
+function animarBordeComuna(mapa) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    mapa.setPaintProperty('comuna', 'line-dasharray', [3, 2])
+    return
+  }
+  if (mapa.__bordeAnimado) return
+  mapa.__bordeAnimado = true
+  let i = 0
+  const id = setInterval(() => {
+    if (document.hidden || !mapa.getLayer('comuna')) return
+    i = (i + 1) % PASOS_BORDE.length
+    mapa.setPaintProperty('comuna', 'line-dasharray', PASOS_BORDE[i])
+    // brillo que respira (unos 3 segundos por ciclo)
+    const t = (Math.sin(Date.now() / 480) + 1) / 2
+    mapa.setPaintProperty('comuna-brillo', 'line-opacity', 0.25 + t * 0.4)
+  }, 70)
+  mapa.once('remove', () => clearInterval(id))
 }
 
 export default function Mapa({
@@ -307,8 +331,12 @@ export default function Mapa({
       mapa.addLayer({ id: 'nubes', type: 'raster', source: 'nubes', layout: { visibility: 'none' }, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0.9, 8.5, 0.35, 10, 0], 'raster-fade-duration': 300 } }, primerTexto)
 
       mapa.addSource('comuna', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-      mapa.addLayer({ id: 'comuna-halo', type: 'line', source: 'comuna', paint: { 'line-color': '#000', 'line-opacity': 0.35, 'line-width': 5 } })
-      mapa.addLayer({ id: 'comuna', type: 'line', source: 'comuna', paint: { 'line-color': AMBAR, 'line-width': 3, 'line-dasharray': [2, 1.5] } })
+      // Tu comuna, bien marcada: un leve tinte adentro, un brillo que respira y un borde que «camina».
+      mapa.addLayer({ id: 'comuna-relleno', type: 'fill', source: 'comuna', paint: { 'fill-color': '#ffd23f', 'fill-opacity': 0.07 } }, primerTexto)
+      mapa.addLayer({ id: 'comuna-brillo', type: 'line', source: 'comuna', layout: { 'line-join': 'round' }, paint: { 'line-color': '#ffd23f', 'line-width': 16, 'line-blur': 10, 'line-opacity': 0.45 } })
+      mapa.addLayer({ id: 'comuna-halo', type: 'line', source: 'comuna', layout: { 'line-join': 'round' }, paint: { 'line-color': '#1a1300', 'line-opacity': 0.55, 'line-width': 7 } })
+      mapa.addLayer({ id: 'comuna', type: 'line', source: 'comuna', layout: { 'line-join': 'round' }, paint: { 'line-color': '#ffd23f', 'line-width': 4, 'line-dasharray': [0, 4, 3] } })
+      animarBordeComuna(mapa)
 
       mapa.addSource('rios', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       mapa.addLayer({ id: 'rios-halo', type: 'line', source: 'rios', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'enfocado'], 11, 8], 'line-opacity': 0.9 } })

@@ -184,30 +184,74 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
   // Hablando: tomas de él conversando, encadenadas al azar mientras dure la voz.
   const hablando = estado === 'hablando'
   const tomas = lista.filter((n) => n.startsWith('habla'))
+  // empieza cada toma en un cuadro con la boca cerrada (la primera sílaba abre la boca junto con la voz)
+  const inicioCerrado = (n) => {
+    const p = bocas.current[escena]?.[n]
+    if (!p) return 0.2
+    const i = [...p].findIndex((c, k) => k >= 5 && Number(c) <= 1)
+    return i > 0 ? i / (bocas.current[escena].fps ?? 24) : 0.2
+  }
   useEffect(() => {
     if (hablando && tomas.length) {
       const n = tomas[Math.floor(Math.random() * tomas.length)]
-      reproducir(n, { desde: 0.2 })
+      reproducir(n, { desde: inicioCerrado(n) })
     } else if (!hablando && activo?.startsWith('habla')) setActivo(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hablando])
 
-  // La boca sigue a la voz: la toma hablando avanza solo mientras suena la voz (energía del audio de
-  // ZUMI, cuadro a cuadro). En cada pausa entre palabras o frases el video se detiene, y sigue al
-  // volver a sonar. Así nunca mueve la boca en silencio ni antes de hablar.
+  // La boca sigue a la voz. Cada toma hablando trae medido, cuadro a cuadro, qué tan abierta tiene la boca
+  // (boca.json). Mientras suena la voz, el video va más rápido cuando su boca no calza con el volumen
+  // (para llegar antes a la siguiente sílaba); en cada silencio salta a un cuadro cercano con la boca
+  // cerrada y espera ahí. Así nunca queda con la boca abierta callado ni la mueve antes de hablar.
+  const bocas = useRef({})
+  useEffect(() => {
+    if (bocas.current[escena] !== undefined) return
+    bocas.current[escena] = null
+    fetch(`${RUTA_VIDEOS}${escena}/boca.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => (bocas.current[escena] = d))
+      .catch(() => {})
+  }, [escena])
   useEffect(() => {
     if (!hablando || !activo?.startsWith('habla')) return
     const v = capas.current[activo]
     if (!v) return
+    const datos = bocas.current[escena]
+    const pista = datos?.[activo]
+    const fps = datos?.fps ?? 24
+    const abierta = (seg) => (pista ? Number(pista[Math.min(pista.length - 1, Math.max(0, Math.round(seg * fps)))] ?? 0) / 9 : null)
+    // el cuadro más cercano (hacia adelante, hasta medio segundo) con la boca cerrada
+    const cerrada = (desde) => {
+      if (!pista) return null
+      const i0 = Math.round(desde * fps)
+      for (let d = 0; d <= fps / 2; d++) {
+        const i = (i0 + d) % pista.length
+        if (Number(pista[i]) <= 2) return i / fps
+      }
+      return null
+    }
     let raf = 0
     let ultimoSonido = performance.now()
+    let callado = false
     const paso = (t) => {
       const e = energiaVoz()
       if (e > 0.06) ultimoSonido = t
-      const callado = t - ultimoSonido > 140
-      if (callado && !v.paused) v.pause()
-      else if (!callado && v.paused) v.play().catch(() => {})
-      v.playbackRate = e > 0.5 ? 1.12 : e > 0.25 ? 1 : 0.9
+      const ahoraCallado = t - ultimoSonido > 120
+      if (ahoraCallado && !callado) {
+        callado = true
+        const o = abierta(v.currentTime)
+        const destino = o != null && o > 0.3 ? cerrada(v.currentTime) : null
+        if (destino != null) v.currentTime = destino
+        v.pause()
+      } else if (!ahoraCallado && callado) {
+        callado = false
+        v.play().catch(() => {})
+      }
+      if (!callado) {
+        const o = abierta(v.currentTime)
+        // sin datos de la boca: solo el ritmo según el volumen (como antes)
+        v.playbackRate = o == null ? (e > 0.5 ? 1.12 : e > 0.25 ? 1 : 0.9) : Math.min(1.5, 0.92 + Math.abs(Math.min(1, e * 1.4) - o) * 0.75)
+      }
       raf = requestAnimationFrame(paso)
     }
     raf = requestAnimationFrame(paso)
@@ -231,7 +275,7 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
     if (hablando && nombre.startsWith('habla') && tomas.length) {
       const otras = tomas.filter((t) => t !== nombre)
       const n = (otras.length ? otras : tomas)[Math.floor(Math.random() * (otras.length || tomas.length))]
-      if (!reproducir(n, { desde: 0.2 })) setActivo(null)
+      if (!reproducir(n, { desde: inicioCerrado(n) })) setActivo(null)
     } else setActivo(null)
   }
 
