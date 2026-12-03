@@ -21,16 +21,29 @@ test('la consulta solo usa filtros conocidos y tipos inventados se rechazan', as
   await assert.rejects(lugaresCercanos({ tipo: 'cajero', lat: 10, lng: 10 }), /inválida/)
 })
 
-test('si cerca hay pocos, se busca más lejos (pueblos chicos)', async () => {
-  const radios = []
-  const fetchFn = async (u, o) => {
-    const q = decodeURIComponent(o.body.slice(5))
-    radios.push(Number(q.match(/around:(\d+)/)[1]))
-    const els = q.includes('around:4000') ? [] : [el(9, -35.80, -71.60, { amenity: 'fuel', brand: 'Copec' }), el(8, -35.78, -71.59, { amenity: 'fuel' }), el(7, -35.85, -71.62, { amenity: 'fuel' })]
-    return { ok: true, json: async () => ({ elements: els }) }
+test('si cerca hay pocos, se busca más lejos (pueblos chicos), con Nominatim', async () => {
+  const urls = []
+  const fetchFn = async (u) => {
+    urls.push(u)
+    const lejos = !u.includes('viewbox=-71.5600')
+    const lista = lejos ? [{ osm_type: 'node', osm_id: 9, lat: '-35.80', lon: '-71.60', type: 'fuel', category: 'amenity', name: 'Copec' }, { osm_type: 'node', osm_id: 8, lat: '-35.78', lon: '-71.59', type: 'fuel', category: 'amenity' }, { osm_type: 'node', osm_id: 7, lat: '-35.85', lon: '-71.62', type: 'fuel', category: 'amenity' }, { osm_type: 'way', osm_id: 1, lat: '-35.7', lon: '-71.5', type: 'river', category: 'waterway', name: 'Río' }] : []
+    return { ok: true, json: async () => lista }
   }
   const r = await lugaresCercanos({ tipo: 'bencinera', lat: -35.7, lng: -71.5 }, { fetchFn })
-  assert.ok(radios.includes(25000))
+  assert.equal(urls.length, 2)
+  assert.match(urls[0], /nominatim.*bounded=1.*q=fuel/)
   assert.equal(r.length, 3)
   assert.ok(r[0].m <= r[1].m)
+})
+
+test('cajero en Nominatim busca cajeros y bancos (en pueblos el banco del centro es el cajero)', async () => {
+  const urls = []
+  const fetchFn = async (u) => {
+    urls.push(u)
+    return { ok: true, json: async () => (u.includes('q=bank') ? [{ osm_type: 'node', osm_id: 5, lat: '-35.7490', lon: '-71.5840', type: 'bank', category: 'amenity', name: 'Banco Estado' }] : [{ osm_type: 'node', osm_id: 6, lat: '-35.8440', lon: '-71.6090', type: 'atm', category: 'amenity', name: 'Banco Falabella' }]) }
+  }
+  const r = await lugaresCercanos({ tipo: 'cajero', lat: -35.7536, lng: -71.5837 }, { fetchFn })
+  assert.equal(r[0].nombre, 'Banco Estado')
+  assert.ok(r[0].m < 600)
+  assert.ok(urls.some((u) => u.includes('q=atm')) && urls.some((u) => u.includes('q=bank')))
 })

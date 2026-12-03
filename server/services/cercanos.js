@@ -27,6 +27,29 @@ export const TIPOS = {
   bano: { nombre: 'Baño', partes: ['[amenity=toilets]'] },
 }
 
+// Buscador Nominatim (OpenStreetMap): frase especial → tipos aceptados. Responde en ~1 s (Overpass suele colgarse).
+export const NOMINATIM = {
+  cajero: [['atm', 'bank'], ['atm', 'bank']],
+  banco: [['bank'], ['bank']],
+  bencinera: [['fuel'], ['fuel']],
+  farmacia: [['pharmacy'], ['pharmacy', 'chemist']],
+  hospital: [['hospital'], ['hospital']],
+  clinica: [['clinic'], ['clinic', 'doctors']],
+  consultorio: [['clinic', 'doctors'], ['clinic', 'doctors', 'centre']],
+  supermercado: [['supermarket'], ['supermarket', 'convenience']],
+  carabineros: [['police'], ['police']],
+  bomberos: [['fire station'], ['fire_station']],
+  colegio: [['school'], ['school']],
+  restaurante: [['restaurant', 'fast food'], ['restaurant', 'fast_food']],
+  cafe: [['cafe'], ['cafe']],
+  alojamiento: [['hotel', 'hostel', 'guest house'], ['hotel', 'hostel', 'guest_house', 'motel']],
+  estacionamiento: [['parking'], ['parking']],
+  ferreteria: [['hardware store'], ['hardware', 'doityourself']],
+  panaderia: [['bakery'], ['bakery']],
+  veterinaria: [['veterinary'], ['veterinary']],
+  bano: [['toilets'], ['toilets']],
+}
+
 const ETIQUETA = { atm: 'Cajero', bank: 'Banco', fuel: 'Bencinera', pharmacy: 'Farmacia', hospital: 'Hospital', clinic: 'Centro de salud', doctors: 'Consulta médica', police: 'Carabineros', fire_station: 'Bomberos', supermarket: 'Supermercado', convenience: 'Almacén' }
 
 export const metros = (a, b) => {
@@ -63,6 +86,42 @@ export function interpretar(d, tipo, punto, max = 10) {
   return lista.sort((a, b) => peso(a) - peso(b)).slice(0, max)
 }
 
+/** Respuesta de Nominatim → misma forma que Overpass (para usar el mismo orden y etiquetas). */
+export function desdeNominatim(lista, tipo) {
+  const ok = new Set(NOMINATIM[tipo][1])
+  return {
+    elements: lista
+      .filter((x) => ok.has(x.type))
+      .map((x) => ({ type: x.osm_type, id: x.osm_id, lat: Number(x.lat), lon: Number(x.lon), tags: { [x.category === 'shop' ? 'shop' : 'amenity']: x.type, name: x.name || undefined, 'addr:street': x.address?.road, 'addr:housenumber': x.address?.house_number } })),
+  }
+}
+
+// Nominatim pide máximo un pedido por segundo: se ponen en fila.
+let fila = Promise.resolve()
+const enFila = (fn) => {
+  const p = fila.then(fn, fn)
+  fila = p.then(
+    () => new Promise((ok) => setTimeout(ok, 1100)),
+    () => new Promise((ok) => setTimeout(ok, 1100)),
+  )
+  return p
+}
+
+async function nominatim(tipo, { lat, lng }, grados, fetchFn) {
+  const caja = [lng - grados, lat + grados, lng + grados, lat - grados].map((x) => x.toFixed(4)).join(',')
+  const elementos = []
+  for (const frase of NOMINATIM[tipo][0]) {
+    const u = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=40&bounded=1&viewbox=${caja}&q=${encodeURIComponent(frase)}`
+    const lista = await enFila(async () => {
+      const r = await fetchFn(u, { headers: { 'User-Agent': CABECERAS['User-Agent'], 'Accept-Language': 'es' }, signal: AbortSignal.timeout(8000) })
+      if (!r.ok) throw new Error(`nominatim ${r.status}`)
+      return r.json()
+    })
+    elementos.push(...desdeNominatim(lista, tipo).elements)
+  }
+  return { elements: elementos }
+}
+
 const cache = new Map() // `${tipo}|${zona}` -> { hasta, lugares }
 const CACHE_MS = 6 * 3600e3
 
@@ -75,11 +134,18 @@ export async function lugaresCercanos({ tipo, lat, lng }, { fetchFn = fetch } = 
   const clave = `${tipo}|${zona}`
   const c = cache.get(clave)
   if (c && Date.now() < c.hasta) return conDistancia(c.lugares, punto)
-  // Primero cerca (4 km); si hay pocos, se abre a 25 km (pueblos chicos, campo).
+  // Primero cerca (~6 km); si hay pocos, se abre a ~30 km (pueblos chicos, campo).
+  // Nominatim primero (rápido); si falla, Overpass en varios servidores.
   let lugares = []
-  for (const radio of [4000, 25000]) {
-    const d = await primeraRespuesta(consulta(tipo, punto, radio), fetchFn)
-    lugares = interpretar(d, tipo, punto, 15)
+  for (const [grados, radio] of [[0.06, 6000], [0.3, 30000]]) {
+    let d
+    try {
+      d = await nominatim(tipo, punto, grados, fetchFn)
+    } catch (e) {
+      console.error('Cercanos (Nominatim):', e.message)
+      d = await primeraRespuesta(consulta(tipo, punto, radio), fetchFn)
+    }
+    lugares = interpretar(d, tipo, punto, 15).filter((x) => x.m <= radio * 1.2)
     if (lugares.length >= 3) break
   }
   cache.set(clave, { hasta: Date.now() + CACHE_MS, lugares })
