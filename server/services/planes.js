@@ -11,6 +11,9 @@
 // - Cortesía: el equipo regala el plan (pruebas, prensa).
 // - Bienvenida (apagada por defecto): con BIENVENIDA_DIAS > 0, cada persona tiene ZUMI Familia gratis esos
 //   días desde que crea su cuenta (para una promoción). Después pasa a Gratis, salvo que elija un plan.
+// - Prueba gratis (como las apps de Shopify): PRUEBA_DIAS días de ZUMI+ o Familia, sin tarjeta, una sola
+//   vez por cuenta y por teléfono. Al terminar vuelve sola al plan Gratis: nunca se cobra nada sin que la
+//   persona elija un plan. La app avisa los días que quedan.
 //
 // Todo queda apagado mientras COBRO_ACTIVO no sea "true": nadie ve límites ni precios.
 import { createHmac, timingSafeEqual } from 'node:crypto'
@@ -51,6 +54,9 @@ export async function planDe(db, usuarioId) {
   )
   const s = rows[0]
   if (s) return { plan: s.plan, estado: s.estado, origen: s.origen, periodo: s.periodo, venceEn: s.vence_en, id: String(s.id) }
+  // prueba gratis sin tarjeta, vigente
+  const { rows: pr } = await db.query('SELECT plan, vence_en FROM pruebas_gratis WHERE usuario_id = $1 AND vence_en > now()', [usuarioId]).catch(() => ({ rows: [] }))
+  if (pr[0]) return { plan: pr[0].plan, estado: 'prueba', origen: 'prueba', periodo: null, venceEn: pr[0].vence_en, diasRestantes: Math.max(1, Math.ceil((new Date(pr[0].vence_en) - Date.now()) / 864e5)) }
   // sin suscripción: los primeros meses desde que creó su cuenta, ZUMI Familia de regalo
   const dias = bienvenidaDias()
   if (dias > 0) {
@@ -341,3 +347,32 @@ export async function metricas(db) {
     conversion: u[0].n ? Math.round((pagando.length / u[0].n) * 1000) / 10 : 0,
   }
 }
+
+// ---------------- Prueba gratis sin tarjeta ----------------
+const INSTALACION = /^[\w-]{8,64}$/
+
+/** ¿Puede empezar la prueba? (nunca la usó esta cuenta ni este teléfono, y no tiene un plan pagado) */
+export async function pruebaDisponible(db, usuarioId, instalacion) {
+  if (!cobroActivo() || precios().pruebaDias <= 0 || !usuarioId) return false
+  const inst = INSTALACION.test(instalacion ?? '') ? instalacion : null
+  const { rows } = await db.query('SELECT 1 FROM pruebas_gratis WHERE usuario_id = $1 OR ($2::text IS NOT NULL AND instalacion = $2) LIMIT 1', [usuarioId, inst])
+  if (rows.length) return false
+  const p = await planDe(db, usuarioId)
+  return p.plan === 'gratis' || p.estado === 'bienvenida'
+}
+
+/** Empieza la prueba gratis de un plan. Devuelve el plan vigente. */
+export async function empezarPrueba(db, usuarioId, { plan = 'zumi', instalacion } = {}) {
+  if (!['zumi', 'familia'].includes(plan)) throw new ErrorValidacion('Plan desconocido')
+  if (!(await pruebaDisponible(db, usuarioId, instalacion))) throw new ErrorValidacion('La prueba gratis ya se usó en esta cuenta o en este teléfono.', 409)
+  const inst = INSTALACION.test(instalacion ?? '') ? instalacion : null
+  const dias = precios().pruebaDias
+  try {
+    await db.query(`INSERT INTO pruebas_gratis (usuario_id, instalacion, plan, vence_en) VALUES ($1, $2, $3, now() + make_interval(days => $4))`, [usuarioId, inst, plan, dias])
+  } catch (e) {
+    if (e.code === '23505') throw new ErrorValidacion('La prueba gratis ya se usó en esta cuenta o en este teléfono.', 409)
+    throw e
+  }
+  return planDe(db, usuarioId)
+}
+

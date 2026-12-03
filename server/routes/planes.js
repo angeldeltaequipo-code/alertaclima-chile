@@ -8,7 +8,9 @@ import {
   avisoFlow,
   cancelarWeb,
   cobroActivo,
+  empezarPrueba,
   eventoRevenueCat,
+  pruebaDisponible,
   limitesDe,
   flowActivo,
   metricas,
@@ -36,7 +38,17 @@ export function planesRouter() {
       // Si pagó en la web, se confirma con Flow de vez en cuando (por si se perdió un aviso).
       await sincronizarFlow(pool, req.usuario.id, { soloViejas: true }).catch((e) => console.error('Sincronizar Flow:', e.message))
       const p = await planDe(pool, req.usuario.id)
-      res.set('Cache-Control', 'no-store').json({ ...p, limites: limitesDe(p.plan), cobroActivo: cobroActivo() })
+      const prueba = await pruebaDisponible(pool, req.usuario.id, req.get('x-zumi-instalacion')).catch(() => false)
+      res.set('Cache-Control', 'no-store').json({ ...p, limites: limitesDe(p.plan), cobroActivo: cobroActivo(), pruebaDisponible: prueba })
+    } catch (e) {
+      next(e)
+    }
+  })
+  // Prueba gratis sin tarjeta (una vez por cuenta y por teléfono)
+  r.post('/prueba', exigirCuenta(pool), async (req, res, next) => {
+    try {
+      const p = await empezarPrueba(pool, req.usuario.id, { plan: req.body?.plan, instalacion: req.get('x-zumi-instalacion') })
+      res.json({ ...p, limites: limitesDe(p.plan), cobroActivo: cobroActivo(), pruebaDisponible: false })
     } catch (e) {
       next(e)
     }

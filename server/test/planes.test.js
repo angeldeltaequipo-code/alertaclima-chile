@@ -137,7 +137,7 @@ test('3 niveles: precios por plan, límites y plan según el producto de la tien
 test('bienvenida (promoción, apagada por defecto): ZUMI Familia gratis N días desde que se crea la cuenta', async () => {
   const { planDe } = await import('../services/planes.js')
   process.env.BIENVENIDA_DIAS = '90'
-  const db = (creado) => ({ query: async (sql) => (/FROM suscripciones/.test(sql) ? { rows: [] } : { rows: [{ creado_en: creado }] }) })
+  const db = (creado) => ({ query: async (sql) => (/FROM (suscripciones|pruebas_gratis)/.test(sql) ? { rows: [] } : { rows: [{ creado_en: creado }] }) })
   const hace = (d) => new Date(Date.now() - d * 864e5)
   const nuevo = await planDe(db(hace(10)), 5)
   assert.equal(nuevo.plan, 'familia')
@@ -147,4 +147,42 @@ test('bienvenida (promoción, apagada por defecto): ZUMI Familia gratis N días 
   assert.equal((await planDe(db(hace(1)), null)).plan, 'gratis')
   delete process.env.BIENVENIDA_DIAS
   assert.equal((await planDe(db(hace(1)), 5)).plan, 'gratis')
+})
+
+test('prueba gratis sin tarjeta: una vez por cuenta y por teléfono, y después vuelve a Gratis', async () => {
+  const { empezarPrueba, pruebaDisponible, planDe } = await import('../services/planes.js')
+  const antes = process.env.COBRO_ACTIVO
+  process.env.COBRO_ACTIVO = 'true'
+  const pruebas = []
+  const db = {
+    query: async (sql, p) => {
+      if (/FROM suscripciones/.test(sql)) return { rows: [] }
+      if (/SELECT creado_en/.test(sql)) return { rows: [] }
+      if (/SELECT plan, vence_en FROM pruebas_gratis/.test(sql)) return { rows: pruebas.filter((x) => x.usuario_id === p[0] && x.vence_en > new Date()) }
+      if (/SELECT 1 FROM pruebas_gratis/.test(sql)) return { rows: pruebas.filter((x) => x.usuario_id === p[0] || (p[1] && x.instalacion === p[1])) }
+      if (/INSERT INTO pruebas_gratis/.test(sql)) {
+        pruebas.push({ usuario_id: p[0], instalacion: p[1], plan: p[2], vence_en: new Date(Date.now() + p[3] * 864e5) })
+        return { rows: [] }
+      }
+      throw new Error('sql inesperado: ' + sql)
+    },
+  }
+  assert.equal(await pruebaDisponible(db, 1, 'telefono-ana-1'), true)
+  const p = await empezarPrueba(db, 1, { plan: 'zumi', instalacion: 'telefono-ana-1' })
+  assert.equal(p.plan, 'zumi')
+  assert.equal(p.estado, 'prueba')
+  assert.equal(p.diasRestantes, 7)
+  // misma cuenta, o cuenta nueva en el mismo teléfono: no se repite
+  await assert.rejects(empezarPrueba(db, 1, { plan: 'familia' }), /ya se usó/)
+  await assert.rejects(empezarPrueba(db, 2, { plan: 'zumi', instalacion: 'telefono-ana-1' }), /ya se usó/)
+  assert.equal(await pruebaDisponible(db, 3, 'otro-telefono-9'), true)
+  // terminada: vuelve sola a Gratis y no se ofrece de nuevo
+  pruebas[0].vence_en = new Date(Date.now() - 1000)
+  assert.equal((await planDe(db, 1)).plan, 'gratis')
+  assert.equal(await pruebaDisponible(db, 1, 'telefono-ana-1'), false)
+  // sin cobro activo no hay prueba (todos tienen todo)
+  process.env.COBRO_ACTIVO = 'false'
+  assert.equal(await pruebaDisponible(db, 5, 'x-telefono-5'), false)
+  if (antes === undefined) delete process.env.COBRO_ACTIVO
+  else process.env.COBRO_ACTIVO = antes
 })

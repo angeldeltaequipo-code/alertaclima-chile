@@ -33,5 +33,7 @@ export function usePlan({ enLinea, token }) {
   const limites = !cobro ? LIMITES_LIBRES : (mio?.limites ?? config?.limites?.gratis ?? LIMITES_LIBRES)
   // Regalo de bienvenida: ZUMI Familia gratis los primeros 3 meses desde que se creó la cuenta
   const regalo = mio?.estado === 'bienvenida' && mio.venceEn ? { venceEn: new Date(mio.venceEn), dias: Math.max(0, Math.ceil((new Date(mio.venceEn) - Date.now()) / 864e5)) } : null
-  return { cobro, plan, familia: plan === 'familia', pago: (plan === 'familia' || plan === 'zumi') && !regalo, regalo, mio, limites, precios: config?.precios ?? null, pagos: config?.pagos ?? {}, refrescar }
+  // Prueba gratis sin tarjeta (como las apps de Shopify): días que quedan; al terminar vuelve sola a Gratis
+  const prueba = mio?.estado === 'prueba' && mio.origen === 'prueba' && mio.venceEn ? { venceEn: new Date(mio.venceEn), dias: Math.max(1, Math.ceil((new Date(mio.venceEn) - Date.now()) / 864e5)) } : null
+  return { cobro, plan, familia: plan === 'familia', pago: (plan === 'familia' || plan === 'zumi') && !regalo && !prueba, regalo, prueba, pruebaDisponible: Boolean(mio?.pruebaDisponible), mio, limites, precios: config?.precios ?? null, pagos: config?.pagos ?? {}, refrescar }
 }

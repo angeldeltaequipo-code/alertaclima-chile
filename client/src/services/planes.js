@@ -3,10 +3,13 @@
 import { API_URL } from './reportes'
 import { sesionActual } from './sesion'
 import { esNativa, plataforma } from './nativo'
+import { idInstalacion } from './metricas'
 
 const conSesion = () => {
   const t = sesionActual()?.token
-  return t ? { authorization: `Bearer ${t}` } : {}
+  const inst = idInstalacion()
+  // el teléfono va en cada pedido: la prueba gratis es una sola vez por cuenta y por teléfono
+  return { ...(t ? { authorization: `Bearer ${t}` } : {}), ...(inst ? { 'x-zumi-instalacion': inst } : {}) }
 }
 
 export const LIMITES_LIBRES = { comunas: 10, familiares: 5, zumiDia: 300, historialDias: 365 }
@@ -39,6 +42,9 @@ export async function pagarEnWeb(plan, periodo, correo) {
 }
 
 export const cancelarWeb = () => enviar('/cancelar')
+
+/** Prueba gratis sin tarjeta (una sola vez): al terminar vuelve sola al plan Gratis. */
+export const empezarPruebaGratis = (plan) => enviar('/prueba', { plan })
 
 // ---------- App de tiendas (RevenueCat) ----------
 const CLAVES_RC = { ios: import.meta.env.VITE_RC_IOS, android: import.meta.env.VITE_RC_ANDROID }

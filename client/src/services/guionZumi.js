@@ -185,10 +185,16 @@ function lineasVenta(c) {
     const cuando = n.regaloDias <= 1 ? 'Mañana se termina' : `En ${n.regaloDias} días se termina`
     if (p.zumi?.mensual) l.unshift(`${cuando} tu regalo de ZUMI Familia. Las alertas, el SOS y tu familia siguen gratis siempre. Si quieres seguir conversando conmigo sin límite, ZUMI+ cuesta ${PLATA(p.zumi.mensual)} al mes.`)
   }
+  // prueba gratis sin tarjeta que se acaba: aviso honesto (vuelve sola a Gratis, no se cobra nada)
+  if (n.cobro && n.pruebaDias != null && n.pruebaDias <= 2 && !n.yaOfrecioHoy) {
+    const p = n.precios?.planes ?? {}
+    const cuando = n.pruebaDias <= 1 ? 'Mañana termina' : 'En dos días termina'
+    l.unshift(`${cuando} tu prueba gratis. No se te va a cobrar nada: vuelves solo al plan Gratis, con las alertas y el SOS de siempre.${p.zumi?.mensual ? ` Si quieres seguir conversando conmigo sin límite, ZUMI+ cuesta ${PLATA(p.zumi.mensual)} al mes.` : ''}`)
+  }
   // el plan pagado: solo si el cobro está activo, la persona está en gratis, y una vez al día como máximo
   if (n.cobro && n.plan === 'gratis' && !n.yaOfrecioHoy) {
     const p = n.precios?.planes ?? {}
-    const prueba = n.precios?.pruebaDias ? ` Lo puedes probar ${n.precios.pruebaDias} días gratis.` : ''
+    const prueba = n.pruebaDisponible && n.precios?.pruebaDias ? ` Lo puedes probar ${n.precios.pruebaDias} días gratis, sin tarjeta.` : ''
     // primero ZUMI cuenta qué sabe hacer; la oferta llega recién en la tercera recomendación
     if (p.zumi?.mensual) l.splice(2, 0, `Con ZUMI+ conversamos todo lo que quieras y te aviso de hasta 5 comunas, por ejemplo donde viven tus hijos. Son ${PLATA(p.zumi.mensual)} al mes.${prueba}`)
     if (p.familia?.mensual) l.push(`Con ZUMI Familia cuido a hasta 5 personas de tu familia, cada una con sus avisos. Son ${PLATA(p.familia.mensual)} al mes para todos.`)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { cancelarWeb, compraEnApp, comprarEnTienda, gestionarEnTienda, ofertasTienda, pagarEnWeb, restaurarCompras } from '../services/planes'
+import { cancelarWeb, compraEnApp, comprarEnTienda, empezarPruebaGratis, gestionarEnTienda, ofertasTienda, pagarEnWeb, restaurarCompras } from '../services/planes'
 import { esNativa } from '../services/nativo'
 import { poseZumi } from './ZumiTeCuenta'
 
@@ -21,7 +21,7 @@ const TABLA = [
   ['Alertas oficiales, sismos, tsunamis y SOS', '✓', '✓', '✓'],
   ['GPS familiar cifrado y «Estoy bien»', '✓', '✓', '✓'],
   ['Viajes guiados por ZUMI con clima en ruta', '✓', '✓', '✓'],
-  ['Preguntas a ZUMI con inteligencia artificial', '5 al día', '150 al día', '300 al día'],
+  ['Preguntas a ZUMI con inteligencia artificial', '15 al día', '150 al día', '300 al día'],
   ['Comunas con avisos', '1', '5', '10'],
   ['Personas con ZUMI+', '—', '1', '5'],
   ['Historial', '7 días', '1 año', '1 año'],
@@ -116,6 +116,23 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
     }
   }
 
+  // Prueba gratis sin tarjeta, como las apps de Shopify: un toque y listo; al terminar vuelve sola a Gratis.
+  const ofrecerPrueba = plan.cobro && p.pruebaDias > 0 && (!cuenta.token || plan.pruebaDisponible)
+  const probarGratis = async () => {
+    setError(null)
+    if (!cuenta.token) return cuenta.pedir('plan')
+    setOcupado(true)
+    try {
+      await empezarPruebaGratis(nivel)
+      await plan.refrescar()
+      onCerrar()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   const contenido = (
     <div className="fixed inset-0 z-[4000] flex items-end justify-center bg-black/55 sm:items-center" onClick={onCerrar}>
       <div
@@ -142,6 +159,11 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
               <br />
               es gratis. Siempre.
             </h2>
+            {plan.prueba && (
+              <p className="mt-3 rounded-2xl bg-senal/15 px-3 py-2.5 text-[15px] leading-snug">
+                <b>Estás probando {plan.plan === 'zumi' ? 'ZUMI+' : 'Familia'} gratis.</b> Quedan {plan.prueba.dias} {plan.prueba.dias === 1 ? 'día' : 'días'}. Si no eliges un plan, vuelves solo a Gratis y no se cobra nada.
+              </p>
+            )}
             <p className="mt-2 text-[16px] leading-snug text-texto-2">{MOTIVOS[motivo] ?? 'Alertas, SOS, GPS familiar y viajes guiados no se cobran nunca. Con ZUMI+, ZUMI conversa contigo sin apuro y te avisa de todos tus lugares.'}</p>
 
             <div role="radiogroup" aria-label="Plan" className="mt-4 grid grid-cols-2 gap-2">
@@ -255,14 +277,24 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
               </p>
             )}
 
+            {ofrecerPrueba && (
+              <div className="mt-5">
+                <button type="button" disabled={ocupado} onClick={probarGratis} className="min-h-14 w-full rounded-full bg-senal text-[18px] font-semibold text-sobre-senal disabled:opacity-60">
+                  {ocupado ? 'Un momento…' : !cuenta.token ? `Crear cuenta y probar ${p.pruebaDias} días gratis` : `Probar ${NIVELES[nivel].nombre} ${p.pruebaDias} días gratis`}
+                </button>
+                <p className="mt-2 text-center text-[13.5px] leading-snug text-texto-2">Sin tarjeta y sin compromiso. Al terminar vuelves solo al plan Gratis: no se cobra nada si no eliges un plan.</p>
+                <p className="mt-4 text-center text-[13px] text-texto-2">¿Prefieres suscribirte de una vez?</p>
+              </div>
+            )}
+
             {!enApp && !plan.pagos?.web && <SuscribirEnApp />}
 
             <button
               type="button"
-              hidden={!enApp && !plan.pagos?.web && Boolean(cuenta.token)}
+              hidden={(!enApp && !plan.pagos?.web && Boolean(cuenta.token)) || (ofrecerPrueba && !cuenta.token)}
               disabled={ocupado || (!disponible && Boolean(cuenta.token))}
               onClick={empezar}
-              className="mt-5 min-h-14 w-full rounded-full bg-senal text-[18px] font-semibold text-sobre-senal disabled:opacity-60"
+              className={`min-h-14 w-full rounded-full text-[18px] font-semibold disabled:opacity-60 ${ofrecerPrueba ? 'mt-2 bg-superficie-2 text-texto' : 'mt-5 bg-senal text-sobre-senal'}`}
             >
               {ocupado
                 ? 'Un momento…'
@@ -272,13 +304,13 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
                     ? 'Muy pronto disponible'
                     : pidiendoCorreo
                       ? 'Registrar mi tarjeta en Flow'
-                      : p.pruebaDias > 0
+                      : p.pruebaDias > 0 && !ofrecerPrueba && !plan.prueba
                         ? `Probar ${p.pruebaDias} días gratis`
                         : `Activar ${NIVELES[nivel].nombre}`}
             </button>
 
             <p className="mt-3 text-center text-[13px] leading-snug text-texto-2">
-              {p.pruebaDias > 0 ? `Gratis por ${p.pruebaDias} días; después ` : ''}
+              {p.pruebaDias > 0 && !ofrecerPrueba && !plan.prueba ? `Gratis por ${p.pruebaDias} días; después ` : ''}
               {periodo === 'anual' ? `${precioAnio} cada año` : `${precioMes} cada mes`}. Se renueva solo y puedes cancelar cuando quieras
               {enApp ? ' desde los ajustes de tu teléfono' : ''}. Las alertas oficiales, el SOS y la evacuación siguen gratis siempre.
             </p>

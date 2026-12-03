@@ -225,11 +225,15 @@ export default function Ajustes({ tema, setTema, letra, setLetra, ahorro, notif,
               {plan.pago ? '💛' : '🎁'}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[18px] font-bold">{plan.regalo ? 'Plan Familia de regalo' : plan.familia ? 'Plan Familia' : plan.plan === 'zumi' ? 'Plan ZUMI+' : 'Plan gratis'}</span>
+              <span className="block text-[18px] font-bold">{plan.prueba ? `Probando ${plan.plan === 'zumi' ? 'ZUMI+' : 'Familia'} gratis` : plan.regalo ? 'Plan Familia de regalo' : plan.familia ? 'Plan Familia' : plan.plan === 'zumi' ? 'Plan ZUMI+' : 'Plan gratis'}</span>
               <span className="block text-[15px] text-texto-2">
-                {plan.regalo
-                  ? `Gratis hasta el ${plan.regalo.venceEn.toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })} (quedan ${plan.regalo.dias} días). Después, desde $3.990 al mes.`
-                  : plan.pago
+                {plan.prueba
+                  ? `Quedan ${plan.prueba.dias} ${plan.prueba.dias === 1 ? 'día' : 'días'}. Después vuelves solo al plan Gratis, sin cobros.`
+                  : plan.regalo
+                    ? `Gratis hasta el ${plan.regalo.venceEn.toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })} (quedan ${plan.regalo.dias} días). Después, desde $3.990 al mes.`
+                    : plan.pruebaDisponible
+                      ? `Prueba ZUMI+ ${plan.precios?.pruebaDias ?? 7} días gratis, sin tarjeta`
+                      : plan.pago
                     ? 'Ver detalles, renovación o cancelar'
                     : 'Conversa con ZUMI cuando quieras desde $3.990 al mes'}
               </span>

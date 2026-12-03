@@ -561,6 +561,8 @@ export default function App() {
       cobro: plan.cobro,
       plan: plan.plan,
       regaloDias: plan.regalo?.dias ?? null,
+      pruebaDias: plan.prueba?.dias ?? null,
+      pruebaDisponible: plan.pruebaDisponible,
       conCuenta: Boolean(cuenta.usuario),
       precios: plan.precios,
       avisos: notif.soporte === 'ok' ? Boolean(notif.activas) : null,
