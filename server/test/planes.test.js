@@ -186,3 +186,23 @@ test('prueba gratis sin tarjeta: una vez por cuenta y por teléfono, y después 
   if (antes === undefined) delete process.env.COBRO_ACTIVO
   else process.env.COBRO_ACTIVO = antes
 })
+
+test('sincronizar con RevenueCat (respaldo del webhook): guarda lo que la tienda dice', async () => {
+  const { sincronizarRevenueCat } = await import('../services/planes.js')
+  process.env.REVENUECAT_API_KEY = 'sk_prueba'
+  const guardadas = []
+  const db = { query: async (sql, p) => (/INSERT INTO suscripciones/.test(sql) ? (guardadas.push(p), { rows: [{ id: 1, nueva: true }] }) : { rows: [] }) }
+  const fetchFn = async (u, o) => {
+    assert.match(u, /subscribers\/u%3A7$/)
+    assert.equal(o.headers.authorization, 'Bearer sk_prueba')
+    return { ok: true, status: 200, json: async () => ({ subscriber: { subscriptions: {
+      zumi_anual: { expires_date: new Date(Date.now() + 100 * 864e5).toISOString(), store: 'play_store', period_type: 'normal', original_purchase_date: '2026-11-01T00:00:00Z' },
+      familia_mensual: { expires_date: new Date(Date.now() - 864e5).toISOString(), store: 'app_store', period_type: 'normal' },
+    } } }) }
+  }
+  const r = await sincronizarRevenueCat(db, 7, { fetchFn })
+  assert.equal(r.sincronizadas, 2)
+  assert.deepEqual(guardadas.map((g) => [g[1], g[3], g[4], g[7]]), [['google', 'anual', 'activa', 'zumi'], ['apple', 'mensual', 'vencida', 'familia']])
+  delete process.env.REVENUECAT_API_KEY
+  assert.deepEqual(await sincronizarRevenueCat(db, 7, { fetchFn }), { sincronizadas: 0 })
+})

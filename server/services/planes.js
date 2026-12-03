@@ -307,6 +307,49 @@ export async function eventoRevenueCat(db, evento) {
   return { estado }
 }
 
+/**
+ * Respaldo del webhook: se consulta a RevenueCat el estado real de la persona (API secreta,
+ * REVENUECAT_API_KEY) y se guardan sus suscripciones. Lo llama la app después de comprar o restaurar,
+ * y /yo de vez en cuando, por si se perdió un aviso. Sin la clave, no hace nada.
+ */
+export const revenueCatActivo = () => Boolean(process.env.REVENUECAT_API_KEY)
+export async function sincronizarRevenueCat(db, usuarioId, { fetchFn = fetch } = {}) {
+  if (!revenueCatActivo()) return { sincronizadas: 0 }
+  const r = await fetchFn(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(`u:${usuarioId}`)}`, {
+    headers: { authorization: `Bearer ${process.env.REVENUECAT_API_KEY}`, accept: 'application/json' },
+    signal: AbortSignal.timeout(8000),
+  })
+  if (r.status === 404) return { sincronizadas: 0 }
+  if (!r.ok) throw new Error(`RevenueCat ${r.status}`)
+  const d = await r.json()
+  const subs = d?.subscriber?.subscriptions ?? {}
+  let n = 0
+  for (const [productId, s] of Object.entries(subs)) {
+    const vence = s.expires_date ? new Date(s.expires_date) : null
+    let estado = 'activa'
+    if (s.billing_issues_detected_at) estado = 'problema_pago'
+    if (s.unsubscribe_detected_at) estado = 'cancelada'
+    if (vence && vence < new Date()) estado = 'vencida'
+    else if (s.period_type === 'trial' && estado === 'activa') estado = 'prueba'
+    const anual = /anual|annual|year/i.test(productId)
+    const plan = planDeProducto(productId)
+    const p = precios().planes[plan]
+    await guardarSuscripcion(db, {
+      usuarioId,
+      origen: s.store === 'play_store' ? 'google' : 'apple',
+      externoId: `rc:${productId}:${s.original_purchase_date ?? ''}`,
+      plan,
+      periodo: anual ? 'anual' : 'mensual',
+      estado,
+      montoClp: anual ? p.anual : p.mensual,
+      venceEn: vence,
+      detalle: { origen: 'sincronizacion', producto: productId },
+    })
+    n++
+  }
+  return { sincronizadas: n }
+}
+
 // ---------------- Cortesía y métricas ----------------
 export async function regalarPlan(db, usuarioId, dias) {
   const d = Number(dias)

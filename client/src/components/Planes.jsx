@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { cancelarWeb, compraEnApp, comprarEnTienda, empezarPruebaGratis, gestionarEnTienda, ofertasTienda, pagarEnWeb, restaurarCompras } from '../services/planes'
+import { cancelarWeb, compraEnApp, comprarEnTienda, empezarPruebaGratis, gestionarEnTienda, sincronizarTienda, ofertasTienda, pagarEnWeb, restaurarCompras } from '../services/planes'
 import { esNativa } from '../services/nativo'
 import { poseZumi } from './ZumiTeCuenta'
 import { rastro } from '../services/rastro'
@@ -95,8 +95,10 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
         const ok = await comprarEnTienda(usuarioId, ofertas[nivel][periodo])
         rastro('plan', ok ? `compra-ok:${nivel}:${periodo}` : 'compra-cancelada')
         if (ok) {
-          // El servidor se entera por RevenueCat; se consulta varias veces hasta que llegue.
-          for (let i = 0; i < 5; i++) {
+          // El servidor confirma con RevenueCat de inmediato; si el aviso tarda, se consulta unas veces más.
+          await sincronizarTienda().catch(() => {})
+          await plan.refrescar()
+          for (let i = 0; i < 4 && !(plan.mio?.plan && plan.mio.plan !== 'gratis'); i++) {
             await new Promise((r) => setTimeout(r, 2500))
             await plan.refrescar()
           }
@@ -341,6 +343,7 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
                       setOcupado(true)
                       try {
                         const ok = await restaurarCompras(usuarioId)
+                        if (ok) await sincronizarTienda().catch(() => {})
                         await plan.refrescar()
                         setError(ok ? null : 'No encontramos compras anteriores en esta cuenta de la tienda.')
                       } catch {

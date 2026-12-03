@@ -43,6 +43,9 @@ export async function pagarEnWeb(plan, periodo, correo) {
 
 export const cancelarWeb = () => enviar('/cancelar')
 
+/** Después de comprar o restaurar en la tienda: el servidor confirma con RevenueCat al tiro. */
+export const sincronizarTienda = () => enviar('/sincronizar-tienda')
+
 /** Prueba gratis sin tarjeta (una sola vez): al terminar vuelve sola al plan Gratis. */
 export const empezarPruebaGratis = (plan) => enviar('/prueba', { plan })
 

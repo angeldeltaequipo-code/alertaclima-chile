@@ -221,6 +221,7 @@ export function creaPanel(pool) {
         { clave: 'google', nombre: 'Inicio de sesión con Google', ok: hay('GOOGLE_CLIENT_ID'), nota: 'Para crear cuentas.' },
         { clave: 'apple', nombre: 'Inicio de sesión con Apple', ok: hay('APPLE_BUNDLE_ID'), nota: 'Obligatorio en iPhone si hay login con Google.' },
         { clave: 'revenuecat', nombre: 'RevenueCat (webhook)', ok: hay('REVENUECAT_WEBHOOK_SECRET'), nota: 'Cobros de Google Play y App Store. Sin esto, las compras no se registran.' },
+        { clave: 'revenuecat_api', nombre: 'RevenueCat (clave secreta de la API)', ok: hay('REVENUECAT_API_KEY'), nota: 'Respaldo: confirma cada compra directo con RevenueCat aunque el webhook falle.' },
         { clave: 'cobro', nombre: 'Cobro activo (COBRO_ACTIVO=true)', ok: cobroActivo(), nota: 'Mientras esté apagado, nadie ve precios ni límites.' },
         { clave: 'ia', nombre: 'IA de ZUMI (Gemini o Claude)', ok: hay('GEMINI_API_KEY') || hay('ANTHROPIC_API_KEY'), nota: 'Respuestas libres de ZUMI.' },
         { clave: 'voz', nombre: 'Voz de ZUMI', ok: vozActiva(), nota: vozSinCupo() ? 'Sin cupo diario ahora (se renueva cada día).' : 'Gemini TTS.' },

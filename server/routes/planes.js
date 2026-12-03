@@ -18,6 +18,7 @@ import {
   precios,
   regalarPlan,
   sincronizarFlow,
+  sincronizarRevenueCat,
   suscribirWeb,
   tarjetaRegistrada,
 } from '../services/planes.js'
@@ -40,6 +41,16 @@ export function planesRouter() {
       const p = await planDe(pool, req.usuario.id)
       const prueba = await pruebaDisponible(pool, req.usuario.id, req.get('x-zumi-instalacion')).catch(() => false)
       res.set('Cache-Control', 'no-store').json({ ...p, limites: limitesDe(p.plan), cobroActivo: cobroActivo(), pruebaDisponible: prueba })
+    } catch (e) {
+      next(e)
+    }
+  })
+  // Después de comprar o restaurar en la tienda: confirma con RevenueCat sin esperar el webhook
+  r.post('/sincronizar-tienda', exigirCuenta(pool), async (req, res, next) => {
+    try {
+      await sincronizarRevenueCat(pool, req.usuario.id).catch((e) => console.error('Sincronizar RevenueCat:', e.message))
+      const p = await planDe(pool, req.usuario.id)
+      res.set('Cache-Control', 'no-store').json({ ...p, limites: limitesDe(p.plan), cobroActivo: cobroActivo(), pruebaDisponible: false })
     } catch (e) {
       next(e)
     }
