@@ -131,7 +131,8 @@ const cache = new Map()
 // con IA, y sobrevive a los reinicios del servidor). Se guardan como máximo VOZ_CACHE_MAX frases (las más usadas).
 let base = null
 export const usarBaseDeVoz = (db) => (base = db)
-const CACHE_WAV_MAX = () => Number(process.env.VOZ_CACHE_WAV_MAX ?? 300)
+// Las frases WAV guardadas también sirven para el MP3 (se convierten sin gastar cupo): no se borran.
+const CACHE_WAV_MAX = () => Number(process.env.VOZ_CACHE_WAV_MAX ?? 8000)
 const CACHE_MP3_MAX = () => Number(process.env.VOZ_CACHE_MAX ?? 8000)
 async function deBase(k) {
   if (!base) return null

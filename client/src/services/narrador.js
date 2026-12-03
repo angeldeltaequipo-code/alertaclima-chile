@@ -10,7 +10,7 @@ import { riesgoAluvion } from './aluvion'
 import { faseLunar } from './cielo'
 import { direccionViento } from './clima'
 import * as labios from './labios'
-import { audioDesbloqueado, elementoAudio, guardarPendiente, pedirFrase, vozPropiaDisponible } from './vozZumi'
+import { audioDesbloqueado, elementoAudio, guardarPendiente, pedirFrase, vozDescansa, vozPropiaDisponible } from './vozZumi'
 import { API_URL } from './reportes'
 
 export const NOMBRE = 'ZUMI'
@@ -263,7 +263,7 @@ async function decir(frases, silencio) {
       pedir(i + 1) // la siguiente frase se va preparando mientras ZUMI habla
       let f = await pedir(i)
       if (turno !== yo) return false
-      if (!f) {
+      if (!f && !vozDescansa()) {
         // un reintento con calma (a veces la primera vez la frase tarda en generarse)
         await new Promise((ok) => setTimeout(ok, 1200))
         if (turno === yo) f = await pedirFrase(paraVoz(textoDe(frases[i]))).catch(() => null)

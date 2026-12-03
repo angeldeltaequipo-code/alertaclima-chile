@@ -15,6 +15,8 @@ let disponible = null
 // ¿La voz con IA se quedó sin cupo por hoy? Entonces no se precargan frases (no se gasta nada).
 let descansa = false
 
+export const vozDescansa = () => descansa
+
 export async function vozPropiaDisponible() {
   if (!API_URL || !usarVozPropia()) return false
   if (disponible !== null) return disponible
@@ -22,8 +24,9 @@ export async function vozPropiaDisponible() {
     const r = await fetch(`${API_URL}/api/voz/estado`, { signal: AbortSignal.timeout(12000) })
     const d = r.ok ? await r.json() : {}
     descansa = d.descansa === true
-    // descansando = sin cupo hoy: no se le piden frases (respuesta inmediata con la voz del teléfono)
-    disponible = d.activa === true && !descansa
+    // Sin cupo hoy («descansa»): se le siguen pidiendo frases, porque las ya guardadas suenan igual y no
+    // gastan cupo; las nuevas responden al tiro con error y ZUMI las muestra escritas en su globo.
+    disponible = d.activa === true
     if (descansa) setTimeout(() => (disponible = null), 10 * 60_000) // se vuelve a consultar en 10 minutos
   } catch {
     disponible = false
