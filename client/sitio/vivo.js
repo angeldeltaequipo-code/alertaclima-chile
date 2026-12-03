@@ -31,8 +31,8 @@
     document.querySelectorAll('.escenas button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.escena === n ? 'true' : 'false') })
     video.poster = '/app/zumi/cine/' + n + '.webp'
     video.src = '/app/zumi/cine/' + n + '.mp4'
-    if (!calma || !video.muted) video.play().catch(function () {})
-    if (tel.getAttribute('src') !== e.tel) {
+    if (!calma) video.play().catch(function () {})
+    if (tel && tel.getAttribute('src') !== e.tel) {
       tel.src = e.tel
       tel.poster = e.tel.replace('.mp4', '.jpg')
       tel.play?.().catch(() => {})
@@ -43,12 +43,34 @@
     document.querySelectorAll('.escenas button').forEach(function (b) {
       b.addEventListener('click', function () { tocado = true; clearInterval(reloj); mostrar(b.dataset.escena) })
     })
+    // La voz de ZUMI de verdad (la misma de la app). El video va siempre sin sonido: su audio grabado
+    // era una voz lenta que no es la de ZUMI.
+    var voz = new Audio(), hablando = false
+    voz.preload = 'auto'
+    function marcarBoton(on, msg) {
+      hablando = on
+      sonido.setAttribute('aria-pressed', String(on))
+      sonido.querySelector('span').textContent = msg || (on ? 'Silenciar' : 'Escuchar a ZUMI')
+    }
+    voz.onended = function () { marcarBoton(false) }
+    function decir(n) {
+      var t = ESCENAS[n].texto
+      marcarBoton(true, 'Cargando…')
+      voz.src = API + '/api/voz?t=' + encodeURIComponent(t) + '&f=mp3'
+      voz.play().then(function () { if (hablando) marcarBoton(true) }).catch(function () {
+        marcarBoton(false, 'Voz no disponible ahora')
+        setTimeout(function () { if (!hablando) marcarBoton(false) }, 2500)
+      })
+    }
+    video.muted = true
     sonido.addEventListener('click', function () {
       tocado = true; clearInterval(reloj)
-      video.muted = !video.muted
-      sonido.setAttribute('aria-pressed', String(!video.muted))
-      sonido.querySelector('span').textContent = video.muted ? 'Escuchar a ZUMI' : 'Silenciar'
-      if (!video.muted) { video.currentTime = 0; video.play().catch(function () {}) }
+      if (hablando) { voz.pause(); marcarBoton(false); return }
+      decir(actual)
+    })
+    // al cambiar de escena con la voz encendida, ZUMI dice la nueva
+    document.querySelectorAll('.escenas button').forEach(function (b) {
+      b.addEventListener('click', function () { if (hablando) { voz.pause(); decir(b.dataset.escena) } })
     })
     if (calma) video.removeAttribute('autoplay')
     else reloj = setInterval(function () { if (!tocado && !document.hidden) mostrar(orden[(orden.indexOf(actual) + 1) % orden.length]) }, 9000)

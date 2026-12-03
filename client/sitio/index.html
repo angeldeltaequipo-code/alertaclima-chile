@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ZUMI · Clima, alertas y tu familia en Chile</title>
 <meta name="description" content="ZUMI te cuida cuando llueve, tiembla o se quema el cerro. Alertas oficiales de SENAPRED, clima de tu comuna, tu familia en un mapa cifrado y viajes guiados, contados por un panda rojo. Gratis, en las 346 comunas de Chile.">
-<meta name="theme-color" content="#0f1d2e">
+<meta name="theme-color" content="#bfe3f6">
 <link rel="canonical" href="https://zumichile.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ZUMI · Clima, alertas y tu familia en Chile">
@@ -492,6 +492,90 @@ footer a{color:#fff}
 .seguridad-lista strong{display:block;font-size:18px;margin-bottom:4px}
 .seguridad-lista span{display:block;font-size:15.5px;line-height:1.45;opacity:.86}
 .ciudades3d,.looks,.seccion,.cierre{content-visibility:auto;contain-intrinsic-size:auto 900px}
+
+/* ===== Tema claro y cálido: ZUMI protagonista (sin fondos oscuros) ===== */
+:root{--cielo:#bfe3f6;--cielo-2:#e4f3fb;--crema:#fff6ea;--arena:#fde8d1;--tierra:#5a3a26}
+body{background:var(--crema)}
+.nav{background:rgba(228,243,251,.85)}
+.portada.cielo{position:relative;background:linear-gradient(180deg,var(--cielo) 0%,var(--cielo-2) 46%,var(--crema) 100%);color:var(--tinta);padding:52px 0 64px;overflow:hidden;isolation:isolate}
+.portada-centro{display:grid!important;grid-template-columns:1fr 1.05fr!important;grid-template-areas:"titulo zumi" "texto zumi";column-gap:56px!important;row-gap:0!important;align-items:center;text-align:left}
+.p-titulo{grid-area:titulo;align-self:end}.p-zumi{grid-area:zumi;display:flex;flex-direction:column;align-items:center}.p-texto{grid-area:texto;align-self:start}
+@media (max-width:860px){.portada-centro{grid-template-columns:1fr!important;grid-template-areas:"titulo" "zumi" "texto";text-align:center}.portada.cielo .acciones{justify-content:center}.portada.cielo .lead{margin-left:auto;margin-right:auto}}
+.portada.cielo h1{font-size:clamp(56px,8vw,112px);max-width:none;color:var(--tinta)}
+.nombre-zumi{color:var(--panda)}
+.sub-portada{margin-top:14px;font-size:clamp(22px,2.6vw,32px);font-weight:750;font-variation-settings:'wdth' 80;line-height:1.15;max-width:22em}
+.portada.cielo .lead{margin:18px 0 0;color:#3d5163;max-width:36em;font-size:clamp(17px,1.5vw,19px)}
+.portada.cielo .acciones{margin-top:24px}
+.portada.cielo .btn-borde{color:var(--tinta)}
+.escenario-grande{position:relative;width:min(100%,540px)}
+.portada.cielo .zumi-cine{position:relative;left:auto;top:auto;bottom:auto;width:100%;aspect-ratio:4/5;border-radius:36px;background:#f3e2cc;box-shadow:0 0 0 8px #fff,0 40px 80px -28px rgba(90,58,38,.55)}
+.portada.cielo .zumi-cine video{object-position:50% 38%}
+.portada.cielo .cine-sonido{white-space:nowrap;left:50%;transform:translateX(-50%);bottom:16px;padding:10px 16px;font-size:15px;background:rgba(20,32,44,.82)}
+.portada.cielo .globo-zumi{position:absolute;left:-18%;right:auto;top:6%;width:min(56%,250px);text-align:left;color:var(--tinta);border-radius:22px 22px 6px 22px;box-shadow:0 16px 34px -10px rgba(90,58,38,.35)}
+.portada.cielo .escenas{margin-top:26px}
+.portada.cielo .escenas button{background:#fff;color:var(--tinta);border-color:#f0d9c2}
+.portada.cielo .escenas button[aria-pressed="true"]{background:var(--panda);color:#fff;border-color:var(--panda)}
+.portada.cielo .nota-gratis{margin-top:22px;color:#4b5f71}
+.portada.cielo .fuentes-portada{color:#5d7183}
+.nubes{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.nubes span{position:absolute;background:#fff;border-radius:999px;opacity:.85;filter:blur(1px)}
+.nubes span::before,.nubes span::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.nubes span:nth-child(1){width:220px;height:56px;top:90px;left:6%}
+.nubes span:nth-child(1)::before{width:100px;height:100px;top:-50px;left:34px}
+.nubes span:nth-child(1)::after{width:70px;height:70px;top:-30px;left:118px}
+.nubes span:nth-child(2){width:180px;height:48px;top:220px;right:7%;opacity:.7}
+.nubes span:nth-child(2)::before{width:84px;height:84px;top:-42px;left:28px}
+.nubes span:nth-child(2)::after{width:58px;height:58px;top:-24px;left:96px}
+.nubes span:nth-child(3){width:140px;height:38px;top:520px;left:12%;opacity:.6}
+.nubes span:nth-child(3)::before{width:64px;height:64px;top:-32px;left:22px}
+.nubes span:nth-child(3)::after{width:44px;height:44px;top:-18px;left:74px}
+@media (prefers-reduced-motion:no-preference){.nubes span{animation:nube 38s ease-in-out infinite alternate}.nubes span:nth-child(2){animation-duration:46s}@keyframes nube{to{transform:translateX(40px)}}}
+@media (max-width:700px){
+  .portada.cielo{padding-top:30px}
+  .escenario-grande{width:100%;margin-top:22px}
+  .p-texto{margin-top:8px}
+  .portada.cielo .globo-zumi{right:10px;top:auto;bottom:72px;left:10px;width:auto;border-radius:20px;min-height:0}
+  .nubes span:nth-child(3){display:none}
+}
+/* Secciones que eran azul noche: ahora claras y cálidas */
+.oscuro{background:var(--arena);color:var(--tinta)}
+.oscuro .lead,.oscuro .mini,.oscuro .fuentes-portada{color:#5b4a3d}
+.plan.destacado{background:#fff;color:var(--tinta);border-color:var(--panda);box-shadow:0 0 0 3px var(--panda),0 30px 60px -30px rgba(200,80,31,.6)}
+.plan.destacado .lema,.plan.destacado .precio small,.plan.destacado .anual{color:var(--pizarra)}
+.plan.destacado li::before{border-color:var(--verde)}
+.ficha{background:#fff;border-color:#c7dbe7;box-shadow:0 20px 40px -24px rgba(20,32,44,.35)}
+.ficha-cab h3,.ficha-ahora b,.ficha-ahora p{color:var(--tinta)}
+.ficha-cab p,.ficha .suave,.barra small,.nivel-sin{color:var(--pizarra)}
+.ficha-zumi{background:var(--arena)}.ficha-zumi p{color:var(--tierra)}
+.barra i{background:#d5e3ec}
+.nivel-ok,.nivel-preventiva{background:#e2f4ea;color:#1e6b43}
+.nivel-amarilla{background:#fdf1d0;color:#7a5600}
+.nivel-roja,.nivel-evacuacion{background:#fde2df;color:#9b1c14}
+.vivo-lado label,.mapa-estado{color:var(--tinta)}
+.vivo-lado input{background:#fff;border-color:#c7dbe7;color:var(--tinta)}
+.vivo-lado input::placeholder{color:#7d8f9f}
+.leyenda{color:var(--pizarra)}
+.oscuro .chip{background:#fff;border-color:#efd3b8;color:var(--tinta)}
+.oscuro .detalles li::before{box-shadow:0 0 0 5px #f6cdb3}
+.chile{background:var(--cielo-2);color:var(--tinta)}
+.chile-cab p,.cifras span{color:var(--pizarra)}
+.cifras{border-top-color:#c7dbe7}
+.cifras b{color:var(--tinta)}
+.mapa-chile circle{fill:#e98a55}
+.mapa-chile .halo{stroke:#e98a55}
+.mapa-chile .ciudad{fill:#5d7183}
+.historia{background:var(--crema);color:var(--tinta);border-top:0}
+.ciudades3d{border-top:0}
+.chips-3d li{background:#fff;border-color:#efd3b8}
+.consin.con{background:#fff;color:var(--tinta);box-shadow:0 0 0 2px var(--panda)}
+footer{background:#3b2a1f;color:#f3dfcd}
+.historia .lead,.paso-h p{color:var(--pizarra)}
+.paso-h h3{color:var(--tinta)}
+.paso-h ul{color:#3d5163}
+@media (max-width:900px){.historia-escena{background:linear-gradient(var(--crema) 85%,transparent)}}
+.video-ancho{box-shadow:0 0 0 8px #fff,0 40px 80px -30px rgba(90,58,38,.5)}
+.consin.con li{border-top-color:#f0d9c2}
+.oscuro .fuentes-portada{color:#5b4a3d}
 </style>
 </head>
 <body>
@@ -529,34 +613,37 @@ footer a{color:#fff}
 
 <main id="inicio">
 
-<section class="portada escenario">
-  <div class="envoltura">
-    <div>
-      <h1>ZUMI te cuida cuando llueve, tiembla o se quema el cerro.</h1>
-      <p class="lead">ZUMI es tu asistente con inteligencia artificial. Lee por ti las alertas oficiales, los sismos y el clima de tu comuna, te los explica en palabras simples y te avisa en el bolsillo. Y si un día pasa lo peor, su SOS te ayuda a pedir auxilio y a que tu familia sepa dónde estás. Le hablas como a un amigo.</p>
-      <div class="acciones">
-        <a class="btn btn-panda" href="/app/">Abrir ZUMI gratis</a>
-        <a class="btn btn-borde" href="#instalar">Dejarla en mi pantalla</a>
-      </div>
-      <p class="nota-gratis">Gratis y sin crear cuenta. Lo que protege la vida es gratis, siempre.</p>
-      <p class="fuentes-portada">Datos oficiales de <b>SENAPRED</b> · <b>SHOA</b> · <b>USGS</b> · <b>SERNAGEOMIN</b> · <b>NASA</b></p>
+<section class="portada escenario cielo">
+  <div class="nubes" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="envoltura portada-centro">
+    <div class="p-titulo">
+    <h1>Hola, soy <span class="nombre-zumi">ZUMI</span>.</h1>
+    <p class="sub-portada">Te cuido cuando llueve, tiembla o se quema el cerro.</p>
     </div>
-    <div class="escena-col">
-      <div class="escena">
-        <div class="tel" aria-hidden="true"><video id="esc-tel" src="video/charm.mp4" poster="video/charm.jpg" autoplay muted loop playsinline preload="metadata"></video></div>
-        <figure class="zumi-cine">
-          <video id="esc-video" src="/app/zumi/cine/hola.mp4" poster="/app/zumi/cine/hola.webp" autoplay muted loop playsinline preload="metadata" aria-label="ZUMI, el panda rojo, hablando"></video>
-          <button type="button" id="esc-sonido" class="cine-sonido" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg><span>Escuchar a ZUMI</span></button>
-        </figure>
-        <div class="globo-zumi" aria-live="polite"><b>ZUMI</b><span id="esc-texto">¡Hola! Soy ZUMI. Te cuento el clima de tu comuna y te aviso si pasa algo.</span></div>
-      </div>
-      <div class="escenas" aria-label="Elige una situación y mira qué te dice ZUMI">
-        <button type="button" data-escena="hola" aria-pressed="true">👋 Hola</button>
-        <button type="button" data-escena="lluvia" aria-pressed="false">☔ Va a llover</button>
-        <button type="button" data-escena="sismo" aria-pressed="false">🌎 Tiembla</button>
-        <button type="button" data-escena="calor" aria-pressed="false">🥵 Hace calor</button>
-        <button type="button" data-escena="mochila" aria-pressed="false">🎒 Mochila</button>
-      </div>
+    <div class="p-zumi">
+    <div class="escenario-grande">
+      <figure class="zumi-cine">
+        <video id="esc-video" src="/app/zumi/cine/hola.mp4" poster="/app/zumi/cine/hola.webp" autoplay muted loop playsinline preload="metadata" aria-label="ZUMI, el panda rojo, hablando"></video>
+        <button type="button" id="esc-sonido" class="cine-sonido" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg><span>Escuchar a ZUMI</span></button>
+      </figure>
+      <div class="globo-zumi" aria-live="polite"><b>ZUMI</b><span id="esc-texto">¡Hola! Soy ZUMI. Te cuento el clima de tu comuna y te aviso si pasa algo.</span></div>
+    </div>
+    <div class="escenas" aria-label="Elige una situación y mira qué te dice ZUMI">
+      <button type="button" data-escena="hola" aria-pressed="true">👋 Hola</button>
+      <button type="button" data-escena="lluvia" aria-pressed="false">☔ Va a llover</button>
+      <button type="button" data-escena="sismo" aria-pressed="false">🌎 Tiembla</button>
+      <button type="button" data-escena="calor" aria-pressed="false">🥵 Hace calor</button>
+      <button type="button" data-escena="mochila" aria-pressed="false">🎒 Mochila</button>
+    </div>
+    </div>
+    <div class="p-texto">
+    <p class="lead">Leo por ti las alertas oficiales, los sismos y el clima de tu comuna, te los explico en palabras simples y te aviso en el bolsillo. Si pasa lo peor, mi SOS te ayuda a pedir auxilio y a que tu familia sepa dónde estás.</p>
+    <div class="acciones">
+      <a class="btn btn-panda" href="/app/">Abrir ZUMI gratis</a>
+      <a class="btn btn-borde" href="#instalar">Dejarla en mi pantalla</a>
+    </div>
+    <p class="nota-gratis">Gratis y sin crear cuenta. Lo que protege la vida es gratis, siempre.</p>
+    <p class="fuentes-portada">Datos oficiales de <b>SENAPRED</b> · <b>SHOA</b> · <b>USGS</b> · <b>SERNAGEOMIN</b> · <b>NASA</b></p>
     </div>
   </div>
 </section>
@@ -778,19 +865,19 @@ footer a{color:#fff}
     <div class="candado" aria-hidden="true">
       <svg viewBox="0 0 420 300">
         <g font-family="Archivo,sans-serif" font-size="14" font-weight="700">
-          <rect x="10" y="110" width="110" height="80" rx="18" fill="#16283d" stroke="#2b3f55"/>
-          <text x="65" y="146" text-anchor="middle" fill="#fff">Tu teléfono</text>
-          <text x="65" y="168" text-anchor="middle" fill="#7fd3a5" font-size="12">cifra aquí</text>
-          <rect x="155" y="110" width="110" height="80" rx="18" fill="#16283d" stroke="#2b3f55"/>
-          <text x="210" y="146" text-anchor="middle" fill="#fff">Servidor</text>
-          <text x="210" y="168" text-anchor="middle" fill="#8ea3b8" font-size="12">solo ve candados</text>
-          <rect x="300" y="110" width="110" height="80" rx="18" fill="#16283d" stroke="#2b3f55"/>
-          <text x="355" y="146" text-anchor="middle" fill="#fff">Tu familia</text>
-          <text x="355" y="168" text-anchor="middle" fill="#7fd3a5" font-size="12">descifra aquí</text>
+          <rect x="10" y="110" width="110" height="80" rx="18" fill="#ffffff" stroke="#efd3b8"/>
+          <text x="65" y="146" text-anchor="middle" fill="#14202c">Tu teléfono</text>
+          <text x="65" y="168" text-anchor="middle" fill="#1e7a4c" font-size="12">cifra aquí</text>
+          <rect x="155" y="110" width="110" height="80" rx="18" fill="#ffffff" stroke="#efd3b8"/>
+          <text x="210" y="146" text-anchor="middle" fill="#14202c">Servidor</text>
+          <text x="210" y="168" text-anchor="middle" fill="#536577" font-size="12">solo ve candados</text>
+          <rect x="300" y="110" width="110" height="80" rx="18" fill="#ffffff" stroke="#efd3b8"/>
+          <text x="355" y="146" text-anchor="middle" fill="#14202c">Tu familia</text>
+          <text x="355" y="168" text-anchor="middle" fill="#1e7a4c" font-size="12">descifra aquí</text>
           <path d="M122 150 H153 M267 150 H298" stroke="#c8501f" stroke-width="3" stroke-dasharray="5 5"/>
           <g transform="translate(193 40)"><rect x="0" y="22" width="34" height="28" rx="6" fill="#c8501f"/><path d="M7 22 V14 a10 10 0 0 1 20 0 V22" fill="none" stroke="#c8501f" stroke-width="5"/></g>
-          <text x="210" y="240" text-anchor="middle" fill="#b7c5d3" font-weight="600">La clave viaja en el enlace de invitación,</text>
-          <text x="210" y="260" text-anchor="middle" fill="#b7c5d3" font-weight="600">nunca pasa por nuestros servidores.</text>
+          <text x="210" y="240" text-anchor="middle" fill="#5b4a3d" font-weight="600">La clave viaja en el enlace de invitación,</text>
+          <text x="210" y="260" text-anchor="middle" fill="#5b4a3d" font-weight="600">nunca pasa por nuestros servidores.</text>
         </g>
       </svg>
     </div>
@@ -859,7 +946,7 @@ footer a{color:#fff}
           <li>Alertas oficiales, sismos, tsunamis y SOS</li>
           <li>GPS familiar cifrado y «Estoy bien»</li>
           <li>Viajes guiados con clima en ruta</li>
-          <li>5 preguntas al día a ZUMI</li>
+          <li>15 preguntas al día a ZUMI</li>
           <li>Avisos de 1 comuna</li>
         </ul>
         <a class="btn btn-borde" href="/app/">Abrir ZUMI gratis</a>
@@ -900,7 +987,7 @@ footer a{color:#fff}
           <tr><td>Alertas oficiales, sismos, tsunamis y SOS</td><td class="si">Sí</td><td class="si">Sí</td><td class="si">Sí</td></tr>
           <tr><td>GPS familiar cifrado y «Estoy bien»</td><td class="si">Sí</td><td class="si">Sí</td><td class="si">Sí</td></tr>
           <tr><td>Viajes guiados con clima en ruta</td><td class="si">Sí</td><td class="si">Sí</td><td class="si">Sí</td></tr>
-          <tr><td>Preguntas a ZUMI al día</td><td>5</td><td>150</td><td>300</td></tr>
+          <tr><td>Preguntas a ZUMI al día</td><td>15</td><td>150</td><td>300</td></tr>
           <tr><td>Comunas con avisos</td><td>1</td><td>5</td><td>10</td></tr>
           <tr><td>Personas con ZUMI+</td><td>—</td><td>1</td><td>5</td></tr>
           <tr><td>Historial</td><td>7 días</td><td>1 año</td><td>1 año</td></tr>
