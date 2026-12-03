@@ -19,6 +19,7 @@ import { cuentaRouter } from './routes/cuenta.js'
 import { chatRouter } from './routes/chat.js'
 import { riesgosRouter } from './routes/riesgos.js'
 import { focosRouter } from './routes/focos.js'
+import { cercanosRouter } from './routes/cercanos.js'
 import { creaFocos } from './services/focos.js'
 import { comunidadRouter } from './routes/comunidad.js'
 import { vozRouter } from './routes/voz.js'
@@ -50,7 +51,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
     // la IA de ZUMI cuesta: tope por IP además del cupo por persona (alcanza para una casa o un CGNAT)
     app.use('/api/zumi/preguntar', limitePorIp({ ventanaMs: 10 * 60e3, max: 150 }))
     app.use('/api/metricas/error', limitePorIp({ ventanaMs: 10 * 60e3, max: 20 }))
-    app.use(['/api/lugar', '/api/calle', '/api/evacuacion', '/api/observacion', '/api/camaras'], limitePorIp({ ventanaMs: 5 * 60e3, max: 300 }))
+    app.use(['/api/lugar', '/api/calle', '/api/cercanos', '/api/evacuacion', '/api/observacion', '/api/camaras'], limitePorIp({ ventanaMs: 5 * 60e3, max: 300 }))
     app.use(['/api/admin', '/api/metricas/resumen', '/api/soporte/admin'], limitePorIp({ ventanaMs: 15 * 60e3, max: 300 }))
   }
 
@@ -64,6 +65,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
   app.use('/api/observacion', observacionRouter())
   app.use('/api/camaras', camarasRouter())
   app.use('/api/evacuacion', evacuacionRouter())
+  app.use('/api/cercanos', cercanosRouter())
   app.use('/api/push', pushRouter({ enviarPush }))
   app.use('/api/cuenta', cuentaRouter({ verificar: verificarGoogle }))
   app.use('/api/chat', chatRouter({ emitirChat }))

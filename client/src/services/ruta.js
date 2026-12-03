@@ -6,6 +6,7 @@ import REGIONES from '../data/comunas.json'
 import { buscarComunas, comunaPorCut, normalizar } from './comunas'
 import { LUGARES } from './viajes'
 import { describir, puntoDeComuna } from './clima'
+import { API_URL } from './reportes'
 
 const COMUNAS = REGIONES.flatMap((r) => r.comunas.map((c) => ({ ...c, region: r.nombre })))
 const R = 6371
@@ -99,25 +100,25 @@ const TIPOS = {
 }
 // «lo más cercano»: palabra → filtro de OpenStreetMap
 const CERCANOS = [
-  [/^farmacias?$/, '[amenity=pharmacy]', 'Farmacia'],
-  [/^(bencineras?|servicentros?|gasolineras?|combustible|copec|shell|petrobras|aramco)$/, '[amenity=fuel]', 'Bencinera'],
-  [/^(hospital(es)?|urgencias?|sapu|sar)$/, '[amenity=hospital]', 'Hospital'],
-  [/^(cl[ií]nicas?)$/, '[amenity=clinic]', 'Clínica'],
-  [/^(cesfam|consultorios?)$/, '[amenity~"clinic|doctors"]', 'Consultorio'],
-  [/^(supermercados?|s[uú]per)$/, '[shop=supermarket]', 'Supermercado'],
-  [/^(cajeros?|cajero autom[aá]tico)$/, '[amenity=atm]', 'Cajero'],
-  [/^(bancos?)$/, '[amenity=bank]', 'Banco'],
-  [/^(carabineros|comisar[ií]as?|ret[eé]n)$/, '[amenity=police]', 'Carabineros'],
-  [/^(bomberos|bomba)$/, '[amenity=fire_station]', 'Bomberos'],
-  [/^(colegios?|escuelas?)$/, '[amenity=school]', 'Colegio'],
-  [/^(restaurant(es)?|restoranes?|comida)$/, '[amenity~"restaurant|fast_food"]', 'Restaurante'],
-  [/^(caf[eé]s?|cafeter[ií]as?)$/, '[amenity=cafe]', 'Café'],
-  [/^(hoteles?|hostales?|alojamiento)$/, '[tourism~"hotel|hostel|guest_house"]', 'Alojamiento'],
-  [/^(estacionamientos?)$/, '[amenity=parking]', 'Estacionamiento'],
-  [/^(ferreter[ií]as?)$/, '[shop=hardware]', 'Ferretería'],
-  [/^(panader[ií]as?)$/, '[shop=bakery]', 'Panadería'],
-  [/^(veterinarias?)$/, '[amenity=veterinary]', 'Veterinaria'],
-  [/^(ba[nñ]os?|ba[nñ]o p[uú]blico)$/, '[amenity=toilets]', 'Baño'],
+  [/^farmacias?$/, '[amenity=pharmacy]', 'Farmacia', 'farmacia'],
+  [/^(bencineras?|servicentros?|gasolineras?|combustible|copec|shell|petrobras|aramco)$/, '[amenity=fuel]', 'Bencinera', 'bencinera'],
+  [/^(hospital(es)?|urgencias?|sapu|sar)$/, '[amenity=hospital]', 'Hospital', 'hospital'],
+  [/^(cl[ií]nicas?)$/, '[amenity=clinic]', 'Clínica', 'clinica'],
+  [/^(cesfam|consultorios?)$/, '[amenity~"clinic|doctors"]', 'Consultorio', 'consultorio'],
+  [/^(supermercados?|s[uú]per)$/, '[shop=supermarket]', 'Supermercado', 'supermercado'],
+  [/^(cajeros?|cajero autom[aá]tico)$/, '[amenity=atm]', 'Cajero', 'cajero'],
+  [/^(bancos?)$/, '[amenity=bank]', 'Banco', 'banco'],
+  [/^(carabineros|comisar[ií]as?|ret[eé]n)$/, '[amenity=police]', 'Carabineros', 'carabineros'],
+  [/^(bomberos|bomba)$/, '[amenity=fire_station]', 'Bomberos', 'bomberos'],
+  [/^(colegios?|escuelas?)$/, '[amenity=school]', 'Colegio', 'colegio'],
+  [/^(restaurant(es)?|restoranes?|comida)$/, '[amenity~"restaurant|fast_food"]', 'Restaurante', 'restaurante'],
+  [/^(caf[eé]s?|cafeter[ií]as?)$/, '[amenity=cafe]', 'Café', 'cafe'],
+  [/^(hoteles?|hostales?|alojamiento)$/, '[tourism~"hotel|hostel|guest_house"]', 'Alojamiento', 'alojamiento'],
+  [/^(estacionamientos?)$/, '[amenity=parking]', 'Estacionamiento', 'estacionamiento'],
+  [/^(ferreter[ií]as?)$/, '[shop=hardware]', 'Ferretería', 'ferreteria'],
+  [/^(panader[ií]as?)$/, '[shop=bakery]', 'Panadería', 'panaderia'],
+  [/^(veterinarias?)$/, '[amenity=veterinary]', 'Veterinaria', 'veterinaria'],
+  [/^(ba[nñ]os?|ba[nñ]o p[uú]blico)$/, '[amenity=toilets]', 'Baño', 'bano'],
 ]
 
 const metros = (a, b) => {
@@ -138,14 +139,27 @@ export function categoriaCercana(texto) {
     .replace(/\b(m[aá]s )?cercan[oa]s?\b|\bcerca( de (m[ií]|aqu[ií]))?\b|\bla\b|\bel\b|\buna?\b|\bhay\b|\bd[oó]nde\b|[?¿!¡.,]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-  for (const [re, filtro, nombre] of CERCANOS) if (re.test(t)) return { filtro, nombre }
+  for (const [re, filtro, nombre, tipo] of CERCANOS) if (re.test(t)) return { filtro, nombre, tipo }
   return null
 }
 
-async function cercanos({ filtro, nombre }, cerca, signal) {
+async function cercanos({ filtro, nombre, tipo }, cerca, signal) {
+  // Primero el servidor de ZUMI (consulta OpenStreetMap por nosotros, más confiable y con caché);
+  // si no hay servidor o falla, directo a Overpass.
+  if (API_URL && tipo) {
+    try {
+      const corte = AbortSignal.timeout(14000)
+      const r = await fetch(`${API_URL}/api/cercanos?tipo=${tipo}&lat=${cerca.lat.toFixed(5)}&lng=${cerca.lng.toFixed(5)}`, { signal: AbortSignal.any ? AbortSignal.any([signal, corte].filter(Boolean)) : corte })
+      if (r.ok) {
+        const { lugares = [] } = await r.json()
+        return lugares.slice(0, 8).map((x) => ({ id: x.id, nombre: x.nombre, sub: conDistancia([x.clase !== x.nombre ? x.clase : '', x.dir].filter(Boolean).join(' · '), x, cerca), lat: x.lat, lng: x.lng, tipo: 'lugar' }))
+      }
+    } catch (e) {
+      if (signal?.aborted) throw e
+    }
+  }
   const q = `[out:json][timeout:12];nwr(around:8000,${cerca.lat},${cerca.lng})${filtro};out center 40;`
-  // el servicio público a veces tarda mucho: si no responde en 5 s, quedan los resultados del buscador
-  const corte = AbortSignal.timeout(5000)
+  const corte = AbortSignal.timeout(6000)
   const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: `data=${encodeURIComponent(q)}`, signal: AbortSignal.any ? AbortSignal.any([signal, corte].filter(Boolean)) : corte })
   if (!r.ok) return []
   const d = await r.json()
@@ -222,10 +236,11 @@ export async function buscarDireccion(texto, { signal, cerca } = {}) {
         return []
       }),
     ])
-    const porNombre = p.filter((x) => !x.calle && metros(cerca, x) < 30000).sort((a, b) => metros(cerca, a) - metros(cerca, b))
+    const porNombre = p.filter((x) => !x.calle && metros(cerca, x) < 15000).sort((a, b) => metros(cerca, a) - metros(cerca, b))
     const res = [...l]
-    for (const x of porNombre) if (!res.some((v) => metros(v, x) < 80) && res.length < 8) res.push({ ...x, sub: conDistancia(x.sub, x, cerca) })
-    if (res.length) return res
+    // los resultados por nombre solo completan si el mapa trajo pocos; siempre ordenados por distancia
+    for (const x of l.length >= 3 ? [] : porNombre) if (!res.some((v) => metros(v, x) < 80) && res.length < 8) res.push({ ...x, sub: conDistancia(x.sub, x, cerca) })
+    if (res.length) return res.sort((a, b) => metros(cerca, a) - metros(cerca, b))
   }
   const conNumero = /\d/.test(texto) && /[a-záéíóúñ]{3,}/i.test(texto)
   const fallo = (e) => {
