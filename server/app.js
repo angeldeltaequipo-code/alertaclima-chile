@@ -2,6 +2,8 @@ import { lugarRouter } from './routes/lugar.js'
 import { calleRouter } from './routes/calle.js'
 import { soporteRouter } from './routes/soporte.js'
 import { metricasRouter } from './routes/metricas.js'
+import { panelRouter } from './routes/panel.js'
+import { creaPanel } from './services/panel.js'
 import { metricasMemoria, metricasPg } from './services/metricas.js'
 import { almacenMemoria, almacenPg } from './services/soporte.js'
 import { pool } from './db/pool.js'
@@ -51,6 +53,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
     // la IA de ZUMI cuesta: tope por IP además del cupo por persona (alcanza para una casa o un CGNAT)
     app.use('/api/zumi/preguntar', limitePorIp({ ventanaMs: 10 * 60e3, max: 150 }))
     app.use('/api/metricas/error', limitePorIp({ ventanaMs: 10 * 60e3, max: 20 }))
+    app.use('/api/metricas/rastro', limitePorIp({ ventanaMs: 10 * 60e3, max: 120 }))
     app.use(['/api/lugar', '/api/calle', '/api/cercanos', '/api/evacuacion', '/api/observacion', '/api/camaras'], limitePorIp({ ventanaMs: 5 * 60e3, max: 300 }))
     app.use(['/api/admin', '/api/metricas/resumen', '/api/soporte/admin'], limitePorIp({ ventanaMs: 15 * 60e3, max: 300 }))
   }
@@ -79,6 +82,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
   app.use('/api/planes', planesRouter())
   app.use('/api/pagos', pagosRouter())
   app.use('/api/admin/planes', adminPlanesRouter())
+  if (process.env.DATABASE_URL) app.use('/api/admin/panel', panelRouter({ panel: creaPanel(pool) }))
   app.use('/api/admin/aliados', adminAliadosRouter())
   app.use('/api/aliados', aliadosRouter())
   app.use('/api/admin', adminRouter({ avisarComunas, emitir: emitirReporte, enviarPush, emitirChat }))

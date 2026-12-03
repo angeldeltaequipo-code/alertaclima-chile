@@ -9,6 +9,7 @@ import { alActualizar, iniciarSenapred } from './services/senapred.js'
 import { avisarSenapred } from './services/avisos-senapred.js'
 import { avisarSismos } from './services/avisos-sismos.js'
 import { precalentarVoz } from './services/voz/precalentar.js'
+import { metricasPg } from './services/metricas.js'
 
 const PUERTO = Number(process.env.PORT ?? 3000)
 
@@ -80,6 +81,8 @@ http.listen(PUERTO, () => {
         .then((r) => r.length && console.log('Avisos de sismo enviados:', JSON.stringify(r)))
         .catch((e) => console.error('Avisos de sismo fallaron:', e.message))
     setTimeout(revisarSismos, 20_000)
+    // los eventos de comportamiento detallados se guardan 180 días
+    setInterval(() => metricasPg(pool).podar().catch((e) => console.error('Podar eventos:', e.message)), 24 * 3600_000).unref?.()
     // voz de las respuestas de la memoria, lista de antemano (en segundo plano, de a una)
     setTimeout(() => precalentarVoz().catch((e) => console.error('Precalentar voz:', e.message)), 90_000)
     vigiaSismos = setInterval(revisarSismos, 2 * 60_000)

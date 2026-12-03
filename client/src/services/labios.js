@@ -36,6 +36,7 @@ const avisar = (v) => {
   oyentes.forEach((f) => f(v))
 }
 export function alCambiarBoca(fn) {
+  if (typeof window !== 'undefined') window.__zumiBocas = (window.__zumiBocas ?? 0) + 1 // pruebas automáticas
   oyentes.add(fn)
   fn(actual)
   return () => oyentes.delete(fn)

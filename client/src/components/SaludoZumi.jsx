@@ -41,6 +41,7 @@ function informe({ quien, datos }) {
 
 export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEscuchar, onGesto, onCerrar, onFamilia }) {
   const [paso, setPaso] = useState(() => (yaSaludo() ? null : 'hola'))
+  const [expandido, setExpandido] = useState(false)
   const [error, setError] = useState(null)
   const textoRef = useRef({})
   useEffect(() => {
@@ -109,7 +110,10 @@ export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEsc
 
   return (
     <section className="saludo-zumi mb-3" aria-live="polite" aria-label="ZUMI te saluda">
-      <p key={paso} className="saludo-globo">{TEXTO[paso]}</p>
+      {/* Texto corto y translúcido: ZUMI se sigue viendo. Tocarlo lo muestra completo. */}
+      <button type="button" key={paso} onClick={() => setExpandido((x) => !x)} className="saludo-globo w-full text-left" aria-expanded={expandido}>
+        <span className={expandido ? '' : 'line-clamp-2'}>{TEXTO[paso]}</span>
+      </button>
       {error && <p className="mt-2 text-[14px] text-[#ffd27a]">{error}</p>}
       {OPCIONES[paso].length > 0 && (
         <div className={`mt-2.5 grid gap-2 ${OPCIONES[paso].length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>

@@ -48,3 +48,18 @@ test('los errores de la app llegan limpios: sin datos en direcciones, correos ni
   assert.equal(validarError({ mensaje: '' }), null)
   assert.equal(validarError({ mensaje: 'x', plataforma: '<script>' }).plataforma, 'web')
 })
+
+test('rastro: valida el lote de comportamiento, limpia detalles y descarta tipos desconocidos', async () => {
+  const { validarRastro } = await import('../services/metricas.js')
+  const r = validarRastro({ id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', plataforma: 'android', version: '1.2.3', comuna: '13101', eventos: [
+    { t: 'pantalla', d: 'radar' }, { t: 'clic', d: 'SOS <script>' }, { t: 'sesion', d: 'fin', v: 95.6 }, { t: 'hackeo', d: 'x' }, { t: 'zumi', d: 'ia pepe@correo.cl 12345678' },
+  ] }, 7)
+  assert.equal(r.usuarioId, 7)
+  assert.equal(r.plataforma, 'android')
+  assert.equal(r.eventos.length, 4)
+  assert.equal(r.eventos[1].detalle, 'SOS script')
+  assert.equal(r.eventos[2].valor, 96)
+  assert.equal(r.eventos[3].detalle, 'ia [correo] [n]')
+  assert.equal(validarRastro({ id: 'corto', eventos: [] }), null)
+  assert.equal(validarRastro({ id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', eventos: [{ t: 'nada' }] }), null)
+})

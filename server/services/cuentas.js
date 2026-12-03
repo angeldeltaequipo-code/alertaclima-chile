@@ -88,7 +88,7 @@ export async function ingresarConGoogle(pool, credencial, { verificar = verifica
     const c = correoBienvenida(u.nombre)
     enviarCorreo({ para: datos.email, asunto: c.asunto, html: c.html, texto: c.texto })
   }
-  return { usuario: publico(u), sesion: firmarSesion(u.id) }
+  return { usuario: { ...publico(u), nueva: Boolean(u.nueva) }, sesion: firmarSesion(u.id) }
 }
 
 // ---------------- Iniciar sesión con Apple ----------------
@@ -147,7 +147,7 @@ export async function ingresarConApple(pool, { credencial, nombre, apellido }, {
     const c = correoBienvenida(u.nombre)
     enviarCorreo({ para: datos.email, asunto: c.asunto, html: c.html, texto: c.texto })
   }
-  return { usuario: publico(u), sesion: firmarSesion(u.id) }
+  return { usuario: { ...publico(u), nueva: Boolean(u.nueva) }, sesion: firmarSesion(u.id) }
 }
 
 export const publico = (u) => ({ id: String(u.id), nombre: u.nombre, foto: u.foto_url, desde: u.creado_en })

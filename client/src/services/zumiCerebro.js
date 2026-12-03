@@ -103,6 +103,8 @@ function conSaber(ctx, saber) {
 export async function preguntarZumi(preguntaDicha, datos, historial = [], opciones = {}) {
   const pregunta = corregirDictado(preguntaDicha)
   const r = await preguntarZumiBase(pregunta, datos, historial, opciones)
+  // panel del dueño: de dónde salió la respuesta (memoria de ZUMI, IA o respaldo sin internet)
+  import('./rastro').then((m) => m.rastro('zumi', r?.fuente === 'ia' ? 'ia' : r?.fuente === 'zumi' ? (r.rapida ? 'memoria' : 'memoria-lenta') : (r?.fuente ?? 'sin-respuesta'))).catch(() => {})
   if (r?.fuente === 'zumi' && sentimientoDe(pregunta) && PIDE_ALGO.test(pregunta) && !/^(uy, )?te entiendo/i.test(r.texto)) {
     return { ...r, texto: `Te entiendo. ${r.texto}` }
   }

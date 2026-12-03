@@ -123,7 +123,12 @@ export default function App() {
   // Panel de métricas (sin datos personales): un latido al día por instalación
   useEffect(() => {
     if (cut) import('./services/metricas').then((m) => m.latido(cut)).catch(() => {})
+    import('./services/rastro').then((r) => r.fijarComuna(cut)).catch(() => {})
   }, [cut])
+  // Comportamiento para el panel del dueño (pantallas, botones, sesiones)
+  useEffect(() => {
+    import('./services/rastro').then((r) => r.instalarRastro()).catch(() => {})
+  }, [])
   // Widget de la pantalla de inicio (app nativa): se actualiza con lo último que se cargó.
   useEffect(() => {
     import('./services/widget').then((w) => w.actualizarWidget({ comuna, clima: clima.datos, alertas: alertas.estado })).catch(() => {})
@@ -154,8 +159,13 @@ export default function App() {
   const [reabrirPlanes, setReabrirPlanes] = useState(null)
   useEffect(() => {
     const abrir = (e) => setPlanes(e.detail ?? 'general')
+    const anotar = (e) => import('./services/rastro').then((r) => r.rastro('plan', `abierto:${e.detail ?? 'general'}`)).catch(() => {})
+    window.addEventListener('ac:abrir-planes', anotar)
     window.addEventListener('ac:abrir-planes', abrir)
-    return () => window.removeEventListener('ac:abrir-planes', abrir)
+    return () => {
+      window.removeEventListener('ac:abrir-planes', abrir)
+      window.removeEventListener('ac:abrir-planes', anotar)
+    }
   }, [])
   // Si pidió el plan sin cuenta: al terminar de iniciar sesión vuelve a la pantalla de planes.
   useEffect(() => {
@@ -276,7 +286,11 @@ export default function App() {
   const [sos, setSos] = useState(false)
   // Abrir el SOS desde cualquier pantalla (portada, voz)
   useEffect(() => {
-    const f = (e) => comuna && setSos(e.detail === 'atrapado' ? 'atrapado' : true)
+    const f = (e) => {
+      if (!comuna) return
+      setSos(e.detail === 'atrapado' ? 'atrapado' : true)
+      import('./services/rastro').then((r) => r.rastro('sos', e.detail === 'atrapado' ? 'atrapado' : 'abierto')).catch(() => {})
+    }
     window.addEventListener('ac:sos', f)
     return () => window.removeEventListener('ac:sos', f)
   }, [comuna])
@@ -428,6 +442,9 @@ export default function App() {
 
   // …/app/?perfil (desde el botón «Entrar con Google» del sitio) abre directo tu cuenta en Ajustes
   const [vista, setVistaState] = useState(() => (new URLSearchParams(location.search).has('perfil') ? 'ajustes' : 'ahora')) // al abrir, siempre ZUMI primero
+  useEffect(() => {
+    import('./services/rastro').then((r) => r.rastro('pantalla', vista)).catch(() => {})
+  }, [vista])
   const [mapaMontado, setMapaMontado] = useState(vista === 'radar')
   // Pestañas ya abiertas: se montan la primera vez que se visitan y quedan vivas después.
   const [visitadas, setVisitadas] = useState(() => new Set([vista]))

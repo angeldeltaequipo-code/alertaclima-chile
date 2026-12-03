@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { cancelarWeb, compraEnApp, comprarEnTienda, empezarPruebaGratis, gestionarEnTienda, ofertasTienda, pagarEnWeb, restaurarCompras } from '../services/planes'
 import { esNativa } from '../services/nativo'
 import { poseZumi } from './ZumiTeCuenta'
+import { rastro } from '../services/rastro'
 
 const clp = (n) => `$${Math.round(n).toLocaleString('es-CL')}`
 
@@ -90,7 +91,9 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
     if (enApp) {
       setOcupado(true)
       try {
+        rastro('plan', `comprar:${nivel}:${periodo}`)
         const ok = await comprarEnTienda(usuarioId, ofertas[nivel][periodo])
+        rastro('plan', ok ? `compra-ok:${nivel}:${periodo}` : 'compra-cancelada')
         if (ok) {
           // El servidor se entera por RevenueCat; se consulta varias veces hasta que llegue.
           for (let i = 0; i < 5; i++) {
@@ -109,6 +112,7 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
     if (!pidiendoCorreo) return setPidiendoCorreo(true)
     setOcupado(true)
     try {
+      rastro('plan', `web:${nivel}:${periodo}`)
       await pagarEnWeb(nivel, periodo, correo.trim())
     } catch (e) {
       setError(e.message)
@@ -120,10 +124,14 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
   const ofrecerPrueba = plan.cobro && p.pruebaDias > 0 && (!cuenta.token || plan.pruebaDisponible)
   const probarGratis = async () => {
     setError(null)
-    if (!cuenta.token) return cuenta.pedir('plan')
+    if (!cuenta.token) {
+      rastro('plan', 'crear-cuenta-para-prueba')
+      return cuenta.pedir('plan')
+    }
     setOcupado(true)
     try {
       await empezarPruebaGratis(nivel)
+      rastro('plan', `prueba-iniciada:${nivel}`)
       await plan.refrescar()
       onCerrar()
     } catch (e) {

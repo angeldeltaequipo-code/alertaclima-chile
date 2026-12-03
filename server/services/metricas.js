@@ -25,12 +25,46 @@ export function validarError(b) {
   return { mensaje, lugar, plataforma, version }
 }
 
-export function validarLatido(b = {}) {
+// ---- Comportamiento (rastro): lotes de eventos que manda la app cada pocos segundos ----
+export const TIPOS_RASTRO = new Set(['sesion', 'pantalla', 'clic', 'zumi', 'voz', 'plan', 'sos', 'familia', 'mapa', 'alerta', 'compartir', 'instalar', 'cuenta', 'chat', 'viaje', 'pelicula'])
+const limpiarDetalle = (t) =>
+  corto(t, 80)
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]')
+    .replace(/\d{7,}/g, '[n]')
+    .replace(/[^\p{L}\p{N} _:./+¿?¡!,'«»°%\[\]-]/gu, '')
+/** Un lote { id, plataforma, version, comuna, eventos:[{t,d,v}] } → { huella, plataforma, version, comuna, eventos } o null. */
+export function validarRastro(b = {}, usuarioId = null) {
+  const id = String(b.id ?? '')
+  if (!/^[a-zA-Z0-9-]{16,64}$/.test(id) || !Array.isArray(b.eventos)) return null
+  const eventos = b.eventos
+    .slice(0, 60)
+    .map((e) => {
+      const tipo = String(e?.t ?? '')
+      if (!TIPOS_RASTRO.has(tipo)) return null
+      const detalle = limpiarDetalle(e.d) || null
+      const valor = Number.isFinite(Number(e.v)) ? Math.max(0, Math.min(10_000_000, Math.round(Number(e.v)))) : null
+      return { tipo, detalle, valor }
+    })
+    .filter(Boolean)
+  if (!eventos.length) return null
+  return {
+    huella: huellaDe(id),
+    usuarioId: usuarioId ?? null,
+    plataforma: PLATAFORMAS.has(b.plataforma) ? b.plataforma : 'web',
+    version: /^[\w.\-]{1,30}$/.test(b.version ?? '') ? b.version : null,
+    comuna: /^\d{5}$/.test(String(b.comuna ?? '')) ? String(b.comuna) : null,
+    eventos,
+  }
+}
+
+export function validarLatido(b = {}, usuarioId = null) {
   const id = String(b.id ?? '')
   if (!/^[a-zA-Z0-9-]{16,64}$/.test(id)) return null
   return {
     huella: huellaDe(id),
+    usuarioId: usuarioId ?? null,
     plataforma: PLATAFORMAS.has(b.plataforma) ? b.plataforma : 'web',
+    version: /^[\w.\-]{1,30}$/.test(b.version ?? '') ? b.version : null,
     comuna: /^\d{5}$/.test(String(b.comuna ?? '')) ? String(b.comuna) : null,
     avisos: b.avisos === true,
   }
@@ -40,9 +74,11 @@ export function metricasPg(pool) {
   return {
     async latido(l) {
       await pool.query(
-        `INSERT INTO metricas_instalaciones (huella, plataforma, comuna_cut, avisos) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (huella) DO UPDATE SET plataforma = EXCLUDED.plataforma, comuna_cut = COALESCE(EXCLUDED.comuna_cut, metricas_instalaciones.comuna_cut), avisos = EXCLUDED.avisos`,
-        [l.huella, l.plataforma, l.comuna, l.avisos],
+        `INSERT INTO metricas_instalaciones (huella, plataforma, comuna_cut, avisos, usuario_id, version, ultima_vez, aperturas) VALUES ($1, $2, $3, $4, $5, $6, now(), 1)
+         ON CONFLICT (huella) DO UPDATE SET plataforma = EXCLUDED.plataforma, comuna_cut = COALESCE(EXCLUDED.comuna_cut, metricas_instalaciones.comuna_cut), avisos = EXCLUDED.avisos,
+           usuario_id = COALESCE(EXCLUDED.usuario_id, metricas_instalaciones.usuario_id), version = COALESCE(EXCLUDED.version, metricas_instalaciones.version),
+           ultima_vez = now(), aperturas = metricas_instalaciones.aperturas + 1`,
+        [l.huella, l.plataforma, l.comuna, l.avisos, l.usuarioId, l.version],
       )
       await pool.query('INSERT INTO metricas_dias (huella) VALUES ($1) ON CONFLICT DO NOTHING', [l.huella])
     },
@@ -56,6 +92,30 @@ export function metricasPg(pool) {
     },
     async evento(tipo) {
       await pool.query('INSERT INTO metricas_eventos (tipo, n) VALUES ($1, 1) ON CONFLICT (dia, tipo) DO UPDATE SET n = metricas_eventos.n + 1', [tipo])
+    },
+    async rastro(r) {
+      const n = r.eventos.length
+      const cols = r.eventos.map((_, i) => `($1, $2, $3, $4, $5, $${6 + i * 3}, $${7 + i * 3}, $${8 + i * 3})`).join(',')
+      await pool.query(`INSERT INTO eventos_uso (huella, usuario_id, plataforma, version, comuna_cut, tipo, detalle, valor) VALUES ${cols}`, [
+        r.huella,
+        r.usuarioId,
+        r.plataforma,
+        r.version,
+        r.comuna,
+        ...r.eventos.flatMap((e) => [e.tipo, e.detalle, e.valor]),
+      ])
+      // la instalación se enlaza a la cuenta en cuanto se sabe (y se anota la última actividad)
+      await pool.query(
+        `INSERT INTO metricas_instalaciones (huella, plataforma, comuna_cut, usuario_id, version, ultima_vez) VALUES ($1, $2, $3, $4, $5, now())
+         ON CONFLICT (huella) DO UPDATE SET usuario_id = COALESCE(EXCLUDED.usuario_id, metricas_instalaciones.usuario_id), ultima_vez = now(), version = COALESCE(EXCLUDED.version, metricas_instalaciones.version)`,
+        [r.huella, r.plataforma, r.comuna, r.usuarioId, r.version],
+      )
+      await pool.query('INSERT INTO metricas_dias (huella) VALUES ($1) ON CONFLICT DO NOTHING', [r.huella])
+      return n
+    },
+    /** Limpieza: los eventos detallados se guardan 180 días (las cifras agregadas quedan en el resumen). */
+    async podar() {
+      await pool.query("DELETE FROM eventos_uso WHERE creado_en < now() - interval '180 days'")
     },
     async resumen() {
       const uno = async (sql, p = []) => (await pool.query(sql, p)).rows
@@ -108,6 +168,11 @@ export function metricasMemoria() {
     async evento(t) {
       ev.set(t, (ev.get(t) ?? 0) + 1)
     },
+    async rastro(r) {
+      for (const e of r.eventos) ev.set(`${e.tipo}:${e.detalle ?? ''}`, (ev.get(`${e.tipo}:${e.detalle ?? ''}`) ?? 0) + 1)
+      return r.eventos.length
+    },
+    async podar() {},
     async error(e) {
       errores.push(e)
     },

@@ -1,6 +1,8 @@
 // «Looks» de ZUMI: sus estilos (creados con Google Flow / Gemini). Desliza o toca las flechas para
 // cambiarle la ropa; el que elijas queda guardado y ZUMI te saluda con él.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import BocaPegada, { cajaDeBoca } from './BocaPegada'
+import BOCAS from '../../public/zumi/looks/bocas.json'
 
 // videos: momentos en que ZUMI se mueve (cada tanto, solo); toque: lo que hace cuando lo tocas.
 // De día y de noche pueden ser distintos (la ventana de la sala cambia).
@@ -21,7 +23,17 @@ export const LOOKS = [
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
 const K = 'ac:zumi-look'
 
-export default function ZumiLooks({ onTocar }) {
+/** Dónde queda la boca del look en pantalla (la foto va con object-fit: cover y posición 50% 38%). */
+function cajaBoca(lookId, ancho, alto) {
+  const l = BOCAS.looks[lookId]
+  if (!l || !ancho || !alto) return null
+  const iw = BOCAS.ancho
+  const ih = l.alto ?? BOCAS.alto
+  const k = Math.max(ancho / iw, alto / ih)
+  return cajaDeBoca({ ...l, ancho: iw, boca: BOCAS.boca }, { left: (ancho - iw * k) * 0.5, top: (alto - ih * k) * 0.38, width: iw * k })
+}
+
+export default function ZumiLooks({ onTocar, hablando = false }) {
   const [i, setI] = useState(() => {
     try {
       const v = localStorage.getItem(K)
@@ -33,8 +45,25 @@ export default function ZumiLooks({ onTocar }) {
   const [dicho, setDicho] = useState(null)
   const [clip, setClip] = useState(null) // video que se está viendo encima de la foto
   const [dia] = useState(esDeDia)
+  const hablandoRef = useRef(hablando)
+  hablandoRef.current = hablando
+  // si empieza a hablar, el clip suelto se corta: la boca pegada es la que habla
+  useEffect(() => {
+    if (hablando) setClip(null)
+  }, [hablando])
   const inicio = useRef(null)
   const video = useRef(null)
+  const caja = useRef(null)
+  const [medida, setMedida] = useState({ ancho: 0, alto: 0 })
+  useLayoutEffect(() => {
+    const el = caja.current
+    if (!el) return
+    const medir = () => setMedida({ ancho: el.clientWidth, alto: el.clientHeight })
+    medir()
+    const ro = new ResizeObserver(medir)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const lk = LOOKS[i]
   const clipsDe = (x) => x.videos?.[dia ? 'dia' : 'noche'] ?? []
   const reproducir = (nombre) => nombre && setClip(`${nombre}:${Date.now()}`)
@@ -46,7 +75,7 @@ export default function ZumiLooks({ onTocar }) {
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
     if (!lista.length || calma) return
     let t = setTimeout(function otro() {
-      if (!document.hidden) reproducir(lista[Math.floor(Math.random() * lista.length)])
+      if (!document.hidden && !hablandoRef.current) reproducir(lista[Math.floor(Math.random() * lista.length)])
       t = setTimeout(otro, 7000 + Math.random() * 5000)
     }, 2500)
     return () => clearTimeout(t)
@@ -72,7 +101,8 @@ export default function ZumiLooks({ onTocar }) {
   const l = LOOKS[i]
   return (
     <div
-      className="zumi-looks absolute inset-0 overflow-hidden bg-[#1b1410]"
+      ref={caja}
+      className={`zumi-looks absolute inset-0 overflow-hidden bg-[#1b1410] ${hablando ? 'zumi-look-habla' : ''}`}
       onPointerDown={(e) => (inicio.current = e.clientX)}
       onPointerUp={(e) => {
         const dx = e.clientX - (inicio.current ?? e.clientX)
@@ -111,9 +141,14 @@ export default function ZumiLooks({ onTocar }) {
           aria-hidden="true"
         />
       )}
+      {(() => {
+        const fotoId = dia && l.fotoDia ? l.fotoDia : l.id
+        const c = cajaBoca(fotoId, medida.ancho, medida.alto)
+        return c && !clip ? <BocaPegada key={fotoId} hablando={hablando} caja={c} /> : null
+      })()}
       <div className="escenario-velo pointer-events-none absolute inset-0" aria-hidden="true" />
       {dicho && (
-        <p className="vidrio absolute top-[6.6rem] right-3 left-3 mx-auto max-w-sm rounded-2xl px-3 py-2 text-[14px] leading-snug" aria-live="polite">
+        <p className="subtitulo-zumi absolute right-4 bottom-[36%] left-4 mx-auto max-w-sm rounded-2xl px-3 py-1.5 text-center text-[14px] leading-snug" aria-live="polite">
           {dicho}
         </p>
       )}
@@ -125,7 +160,7 @@ export default function ZumiLooks({ onTocar }) {
           ›
         </button>
       </div>
-      <p className="vidrio pointer-events-none absolute top-[4.4rem] left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[12px] font-semibold whitespace-nowrap opacity-90">
+      <p className="vidrio pointer-events-none absolute bottom-[36%] left-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap opacity-80">
         Look {l.nombre} · {i + 1}/{LOOKS.length}
       </p>
     </div>

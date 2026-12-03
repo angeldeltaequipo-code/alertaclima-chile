@@ -438,7 +438,12 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           />
         </div>
       ) : presencia === 'looks' ? (
-        <ZumiLooks onTocar={tocarCharm} />
+        <>
+          <ZumiLooks onTocar={tocarCharm} hablando={suena && !pelicula} />
+          {/* el tiempo y el ánimo de hoy también se ven con el look puesto */}
+          {escena === 'lluvia' && <div className="lluvia-look pointer-events-none absolute inset-0" aria-hidden="true" />}
+          {animo && <div className="animo-zumi pointer-events-none absolute inset-0" data-animo={animo} aria-hidden="true" />}
+        </>
       ) : (
         <>
           {/* ZUMI a pantalla completa, cara a cara: la cámara se acerca y los controles van sobre el video */}
@@ -542,10 +547,12 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           guion.setDicho(null)
           setK((x) => (x + 1) % frases.length)
         }}
-        className="globo-escenario absolute top-[3.6rem] right-3 left-3 z-[2] mx-auto max-w-md rounded-3xl px-3.5 py-2 text-left text-[15px] leading-snug"
+        // Lo que dice va abajo, como subtítulo de cine: nunca le tapa la cara
+        style={{ bottom: hud + 6 }}
+        className="globo-escenario subtitulo-zumi absolute right-4 left-4 z-[2] mx-auto max-w-md rounded-2xl px-3 py-1.5 text-center text-[15px] leading-snug"
         aria-live="polite"
       >
-        <span key={globo} className="globo-texto line-clamp-3">{globo}</span>
+        <span key={globo} className="globo-texto line-clamp-2">{globo}</span>
       </button>}
       {/* Para hablarle: el botón ZUMI de abajo (mantener apretado). Sin micrófono repetido aquí arriba. */}
 

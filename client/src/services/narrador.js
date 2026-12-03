@@ -90,7 +90,10 @@ export function paraVoz(texto) {
 
 const oyentes = new Set()
 let estado = { hablando: false, sonando: false, frase: -1, frases: [] }
-const avisar = () => oyentes.forEach((f) => f(estado))
+const avisar = () => {
+  if (typeof window !== 'undefined') (window.__zumiNarrador ??= []).push({ t: Date.now(), hablando: estado.hablando, sonando: estado.sonando, frase: estado.frase, n: estado.frases?.length ?? 0 }) // pruebas automáticas
+  oyentes.forEach((f) => f(estado))
+}
 // «sonando»: la voz realmente está sonando (no mientras se prepara la frase). ZUMI solo mueve la boca entonces.
 const sonar = (v) => {
   if (estado.sonando === v) return
@@ -270,10 +273,12 @@ async function decir(frases, silencio) {
       }
       if (turno !== yo) return false
       if (f) {
+        if (i === 0) import('./rastro').then((m) => m.rastro('voz', 'habla')).catch(() => {})
         await reproducirFrase(f, paraVoz(textoDe(frases[i])))
         URL.revokeObjectURL(f.url)
         continue
       }
+      if (i === 0 && propia) import('./rastro').then((m) => m.rastro('voz', 'sin-voz')).catch(() => {})
     }
     // Sin voz (silenciado o navegador sin lectura): avanza al ritmo de lectura de los subtítulos.
     if (!s) {
