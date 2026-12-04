@@ -2,6 +2,7 @@
 // Se arma con datos (Open-Meteo + alertas oficiales de la base), sin inteligencia artificial, para que
 // sea confiable y salga igual aunque la IA esté ocupada. Se guarda 20 minutos por comuna.
 import { alertasDeComuna } from './alertas.js'
+import { ErrorValidacion } from './reportes.js'
 
 const ZONA = 'America/Santiago'
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -80,23 +81,21 @@ export function redactarParte({ comuna, fecha = new Date(), hoy, manana, alertas
 }
 
 export async function parteDiario(db, cut, { fetchFn = fetch, ahora = () => Date.now() } = {}) {
-  if (!/^\d{5}$/.test(cut ?? '')) {
-    const e = new Error('Comuna inválida')
-    e.estado = 400
-    throw e
-  }
+  if (!/^\d{5}$/.test(cut ?? '')) throw new ErrorValidacion('Comuna inválida')
   const c = cache.get(cut)
   if (c && ahora() - c.t < 20 * 60e3) return c.v
   const comuna = await centroComuna(db, cut)
-  if (!comuna) {
-    const e = new Error('Comuna no encontrada')
-    e.estado = 404
-    throw e
-  }
+  if (!comuna) throw new ErrorValidacion('Comuna no encontrada', 404)
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${comuna.lat.toFixed(3)}&longitude=${comuna.lng.toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,uv_index_max&forecast_days=2&timezone=${encodeURIComponent(ZONA)}`
-  const r = await fetchFn(u, { signal: AbortSignal.timeout(15000) })
-  if (!r.ok) throw new Error(`open-meteo ${r.status}`)
-  const j = await r.json()
+  let j
+  try {
+    const r = await fetchFn(u, { signal: AbortSignal.timeout(15000) })
+    if (!r.ok) throw new Error(`open-meteo ${r.status}`)
+    j = await r.json()
+  } catch (e) {
+    console.error('Parte: pronóstico', e.message)
+    throw new ErrorValidacion(`No pude leer el pronóstico ahora (${e.message}). Intenta en un minuto.`, 502)
+  }
   const d = j.daily
   const dia = (i) => (d?.time?.[i] ? { codigo: d.weather_code[i], max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], lluvia: d.precipitation_probability_max?.[i] ?? 0, viento: d.wind_gusts_10m_max?.[i] ?? 0, uv: d.uv_index_max?.[i] ?? 0 } : null)
   const alertas = await alertasDeComuna(db, cut).catch(() => [])
