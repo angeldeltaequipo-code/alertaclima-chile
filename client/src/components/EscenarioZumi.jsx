@@ -1,7 +1,7 @@
 // La portada de la app es ZUMI en persona: vive en su escenario (su casa de día, de noche o con lluvia;
 // el estudio en rojo si hay alerta), te saluda al llegar, reacciona cuando lo tocas y está a un toque
 // de una conversación por voz. El clima de ahora va encima, para leerlo de un vistazo.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ZumiCine from './ZumiCine'
 import Zumi3D from './Zumi3D'
 import ZumiCharm from './ZumiCharm'
@@ -73,7 +73,7 @@ const CHARLA_ANIMO = {
   sueno: [['Aaah… ya es tarde. Yo vigilo el cielo mientras duermes.', 'saludo'], ['Buenas noches. Si pasa algo, te aviso.', 'saludo']],
 }
 
-export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreguntar, onPelicula, puedeLlamar = true, conCuenta = false }) {
+export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreguntar, onPelicula, puedeLlamar = true, conCuenta = false, cargando = false }) {
   const escena = escenaDeZumi(datos)
   const animo = animoDeZumi(datos, escena)
   const principal = datos.alertas?.alertas && alertaPrincipal(datos.alertas.alertas)
@@ -245,7 +245,8 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
 
   // Alto exacto de la pantalla disponible: ZUMI ocupa todo lo que se ve, y al deslizar aparecen las funciones.
   const [alto, setAlto] = useState(0)
-  useEffect(() => {
+  // antes del primer pintado, para que el escenario no cambie de alto a la vista
+  useLayoutEffect(() => {
     const cont = raiz.current?.closest('#vista-ahora')
     if (!cont) return
     // el tamaño de letra «Grande» usa zoom: el alto se divide por ese zoom para calzar exacto
@@ -483,7 +484,7 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
         <div className={`pelicula-portada absolute inset-0 z-[4] bg-black ${saliendo ? 'saliendo' : ''}`}>
           <video
             key={pelicula}
-            src={`${RUTA_CINE}${pelicula}.mp4`}
+            src={`${RUTA_CINE}${pelicula}-m.mp4`}
             poster={`${RUTA_CINE}${pelicula}.webp`}
             autoPlay
             muted
@@ -571,6 +572,12 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           />
         )}
         {/* El clima ya está arriba (en la barra): aquí solo una línea discreta, para que ZUMI se vea entero */}
+        {!conversando && cargando && !ahora?.texto && (
+          <p className="mb-2 flex items-center gap-2 text-[14.5px] font-semibold text-white/85 [text-shadow:0_1px_8px_rgba(0,0,0,.6)]" aria-live="polite">
+            <span className="punto-vivo" aria-hidden="true" />
+            <span className="truncate">Un segundo, miro el cielo de {datos.comuna?.nombre ?? 'tu comuna'}…</span>
+          </p>
+        )}
         {!conversando && ahora?.texto && (
           <p className="mb-2 flex items-center gap-2 text-[14.5px] font-semibold text-white/85 [text-shadow:0_1px_8px_rgba(0,0,0,.6)]">
             <span className="punto-vivo" aria-hidden="true" />

@@ -9,12 +9,13 @@
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  /* archivo estable (public/fuentes) para poder precargarla desde index.html */
+  src: url('/fuentes/inter.woff2') format('woff2-variations');
 }
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
-  font-display: swap;
+  font-display: optional; /* solo si ya está en caché: la primera carga no la espera */
   font-weight: 100 800;
   src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
 }

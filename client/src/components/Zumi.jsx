@@ -55,8 +55,17 @@ export function BotonZumi({ onAbrir, traje }) {
       clearTimeout(t)
     }
   }, [])
+  // la invitación «Tócame…» se va sola a los 7 s (no debe tapar los controles del mapa ni de ajustes)
+  useEffect(() => {
+    if (!globo) return
+    const t = setTimeout(() => {
+      setGlobo(false)
+      guardar('zumi:presentado', true)
+    }, 7000)
+    return () => clearTimeout(t)
+  }, [globo])
   return (
-    <div className={`zumi-flotante pointer-events-none fixed right-3 bottom-[5.25rem] z-[900] flex items-end gap-2 transition-[transform,opacity] duration-300 ${(oculto && !hablando) || enEscena ? 'translate-x-[130%] opacity-0' : ''}`}>
+    <aside aria-label="ZUMI, tu narrador" className={`zumi-flotante pointer-events-none fixed right-3 bottom-[5.25rem] z-[900] flex items-end gap-2 transition-[transform,opacity] duration-300 ${(oculto && !hablando) || enEscena ? 'translate-x-[130%] opacity-0' : ''}`}>
       {globo && (
         <p className="globo-zumi pointer-events-auto max-w-[200px] rounded-2xl rounded-br-sm px-3 py-2 text-[14px] leading-snug font-bold">
           ¡Hola! Soy {NOMBRE}. Tócame y te cuento cómo está el clima.
@@ -74,6 +83,6 @@ export function BotonZumi({ onAbrir, traje }) {
       >
         <PortalZumi tam={58} traje={traje} hablando={hablando} />
       </button>
-    </div>
+    </aside>
   )
 }

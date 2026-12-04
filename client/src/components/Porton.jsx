@@ -6,7 +6,7 @@ import { esNativa, plataforma } from '../services/nativo'
 import { ocupar } from '../services/narrador'
 
 const BotonGoogle = lazy(() => import('./BotonGoogle'))
-const ZumiCine = lazy(() => import('./ZumiCine'))
+import ZumiCine from './ZumiCine'
 
 const URL_PLAY = import.meta.env.VITE_URL_PLAY || ''
 const URL_APP_STORE = import.meta.env.VITE_URL_APP_STORE || ''
@@ -22,7 +22,7 @@ const PROMESAS = [
  * 'sin-sesion' (hay que entrar), 'sin-conexion' (no se pudo consultar) .
  */
 export default function Porton({ cuenta, estado, onReintentar }) {
-  const escena = new Date().getHours() >= 20 || new Date().getHours() < 7 ? 'noche' : 'sala'
+  const [escena] = useState(() => (new Date().getHours() >= 20 || new Date().getHours() < 7 ? 'noche' : 'sala'))
   const [gesto, setGesto] = useState('saludo')
   const caja = useRef(null)
   useEffect(() => {
@@ -41,9 +41,7 @@ export default function Porton({ cuenta, estado, onReintentar }) {
     <div ref={caja} tabIndex={-1} className="porton fixed inset-0 z-[1100] flex flex-col overflow-hidden bg-black text-white outline-none" role="dialog" aria-modal="true" aria-labelledby="t-porton">
       {/* ZUMI saluda arriba; el degradado deja legible lo de abajo */}
       <div className="relative min-h-0 flex-1">
-        <Suspense fallback={null}>
-          <ZumiCine escena={escena} estado="reposo" gesto={gesto} posicion={[0.5, 0.3]} />
-        </Suspense>
+        <ZumiCine escena={escena} estado="reposo" gesto={gesto} posicion={[0.5, 0.3]} />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black to-transparent" aria-hidden="true" />
         <div className="safe-top absolute top-0 left-0 flex items-center gap-2 p-3">
           <img src={`${import.meta.env.BASE_URL}zumi/zumi-portal-256.webp`} alt="" width="28" height="28" className="rounded-lg" />
@@ -68,7 +66,8 @@ export default function Porton({ cuenta, estado, onReintentar }) {
           ))}
         </ul>
 
-        <div className="mt-4">
+        {/* alto fijo: el botón llega después de consultar al servidor y nada debe saltar */}
+        <div className={`mt-4 ${nativa && ios ? 'min-h-[118px]' : 'min-h-[56px]'}`}>
           {estado === 'cargando' && (
             <div className="mx-auto flex min-h-12 max-w-[360px] items-center justify-center rounded-full bg-white/10 text-[15px] text-white/80" aria-live="polite">
               Conectando con ZUMI…
@@ -88,8 +87,7 @@ export default function Porton({ cuenta, estado, onReintentar }) {
             </div>
           )}
           <p className="mx-auto mt-2.5 max-w-[360px] text-center text-[12px] leading-snug text-white/60">
-            {estado === 'sin-sesion' ? `Gratis, en un toque. Entrar con ${ios && nativa ? 'Apple o ' : ''}Google es la única forma de usar ZUMI: así tu familia te encuentra y tus ajustes te siguen en cualquier teléfono.` : ''}{' '}
-            Al continuar aceptas los{' '}
+            Gratis, en un toque. Entrar con {ios && nativa ? 'Apple o ' : ''}Google es la única forma de usar ZUMI: así tu familia te encuentra y tus ajustes te siguen en cualquier teléfono. Al continuar aceptas los{' '}
             <a href={`${import.meta.env.BASE_URL}terminos.html`} className="underline" target="_blank" rel="noopener">
               términos
             </a>{' '}

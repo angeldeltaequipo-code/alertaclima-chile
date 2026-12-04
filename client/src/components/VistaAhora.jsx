@@ -120,8 +120,9 @@ export default function VistaAhora({ clima, comuna, enLinea, nombre = null, resu
     const sinSenal = !enLinea
     if (!error && !sinSenal)
       return (
-        <div className="space-y-3 px-4 py-4">
-          <Cargando />
+        <div className="space-y-3 px-4 pt-3 pb-24">
+          {/* ZUMI aparece de inmediato, mientras llega el clima (nada de esqueletos grises) */}
+          {zumi ? zumi({ hoy: null, cargando: true }) : <Cargando />}
           {resumen}
           {invitacion}
           {reportes}

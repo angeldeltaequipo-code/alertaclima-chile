@@ -91,7 +91,7 @@ const DetalleAlertas = lazySeguro(() => import('./components/DetalleAlertas'))
 const Bienvenida = lazySeguro(() => import('./components/Bienvenida'))
 const SelectorComuna = lazySeguro(() => import('./components/SelectorComuna'))
 const PuertaCuenta = lazySeguro(() => import('./components/PuertaCuenta'))
-const Porton = lazySeguro(() => import('./components/Porton'))
+import Porton from './components/Porton'
 const FichaFoco = lazySeguro(() => import('./components/FichaFoco'))
 const TrasSismo = lazySeguro(() => import('./components/TrasSismo'))
 const PantallaSOS = lazySeguro(() => import('./components/SOS').then((m) => ({ default: m.PantallaSOS })))
@@ -628,9 +628,7 @@ export default function App() {
   // La única forma de entrar es con cuenta (Google; Apple en iPhone). Mientras no la haya, solo se ve el portón.
   if (cuenta.porton) {
     return (
-      <Suspense fallback={<div className="fixed inset-0 bg-black" aria-busy="true" />}>
-        <Porton cuenta={cuenta} estado={cuenta.porton} onReintentar={cuenta.reintentar} />
-      </Suspense>
+      <Porton cuenta={cuenta} estado={cuenta.porton} onReintentar={cuenta.reintentar} />
     )
   }
 
@@ -655,6 +653,7 @@ export default function App() {
       />
 
       <main className="relative z-[1] min-h-0 flex-1">
+        <h1 className="sr-only">ZUMI{comuna ? ` · ${comuna.nombre}` : ''}</h1>
         {/* Ahora */}
         {vista === 'ahora' && (
           <TirarParaActualizar
@@ -698,12 +697,11 @@ export default function App() {
                   (NIVELES[(alertas.estado?.alertas && alertaPrincipal(alertas.estado.alertas))?.nivel]?.gravedad ?? 0) >= 2 ||
                   (riesgos.datos?.sismos ?? []).some((q) => q.magnitud >= 6 && Date.now() - new Date(q.hora).getTime() < 6 * 3600e3)
                 }
-                zumi={
-                  clima.datos &&
-                  (({ hoy }) => (
+                zumi={({ hoy, cargando = false }) => (
                     <EscenarioZumi
                       datos={{ ...datosZumi, nombre: cuenta.usuario?.nombre }}
                       hoy={hoy}
+                      cargando={cargando}
                       puedeLlamar={puedeLlamarZumi}
                       conCuenta={cuenta.estado === 'con-sesion'}
                       onLlamar={() => {
@@ -714,8 +712,7 @@ export default function App() {
                       onPreguntar={(pregunta, porVoz, contexto) => setZumi({ pregunta, porVoz: Boolean(porVoz), contexto: contexto ?? null })}
                       onPelicula={(id) => setZumi(id)}
                     />
-                  ))
-                }
+                  )}
                 familia={
                   <>
                     <GPSFamiliar

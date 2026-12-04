@@ -141,7 +141,7 @@ function HojaViaje({ onCerrar, onEmpezar }) {
       >
         <div className="mx-auto mb-2 h-1.5 w-12 rounded-full bg-current/20" aria-hidden="true" />
         <div className="flex items-center gap-3">
-          <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-12 rounded-full" />
+          <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.webp`} alt="" loading="lazy" width="48" height="48" className="size-12 rounded-full" />
           <h2 id="t-hoja-viaje" className="flex-1 text-[22px] leading-tight font-bold">
             Viajar con ZUMI
           </h2>
@@ -287,7 +287,7 @@ export default function ControlesMapa({
               titulo="Viajar"
               sub="Por Chile"
               clase="boton-viajar"
-              icono={<img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-8 shrink-0 rounded-full" />}
+              icono={<img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.webp`} alt="" loading="lazy" className="size-8 shrink-0 rounded-full" />}
               explica={EXPLICA_VIAJE}
               etiquetaExplica="Escuchar qué es Viajar"
             />

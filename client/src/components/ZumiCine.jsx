@@ -64,7 +64,7 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
           actual.current?.ok(true)
           actual.current = { id, ok }
           marcarVista(id)
-          v.src = `${RUTA_CINE}${id}.mp4`
+          v.src = `${RUTA_CINE}${id}-m.mp4`
           v.muted = silencio
           v.currentTime = 0
           v.onended = () => terminar(true)
@@ -104,16 +104,18 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
 
   // Ya con ZUMI vivo en pantalla, se deja lista una toma hablando y su saludo (para responder al tiro).
   useEffect(() => {
-    if (!listo) return
-    const t = setTimeout(() => {
-      for (const n of [lista.find((x) => x.startsWith('habla')), 'saludo', 'pensar']) {
+    if (!listo || ahorroDatos()) return
+    // después de que la pantalla ya respira (3 s) y cuando el teléfono está libre
+    const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 200))
+    const t = setTimeout(() => idle(() => {
+      for (const n of [lista.find((x) => x.startsWith('habla')), 'saludo']) {
         const v = n && capas.current[n]
         if (v && v.readyState === 0 && v.networkState !== 2) {
           v.preload = 'auto'
           v.load()
         }
       }
-    }, 1200)
+    }), 3000)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listo, escena])
@@ -305,7 +307,11 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
   const c = medida ? caja(medida.w, medida.h, posicion, encuadre, zoom, zona) : null
   const pr = c && PANTALLA[escena]
   const rect = pr ? [Math.max(8, c.left + pr[0] * c.width), c.top + pr[1] * c.height, Math.min(medida.w - 8, c.left + (pr[0] + pr[2]) * c.width) - Math.max(8, c.left + pr[0] * c.width), pr[3] * c.height] : null
-  const estilo = c ? { left: c.left, top: c.top, width: c.width, height: c.height } : { inset: 0, width: '100%', height: '100%' }
+  // Posición y tamaño por transform (no por left/top/width): los ajustes de encuadre no cuentan como
+  // «salto de diseño» y el navegador los compone sin volver a maquetar.
+  const estilo = c
+    ? { left: 0, top: 0, width: ESCENA.ancho, height: ESCENA.alto, transform: `translate(${c.left}px, ${c.top}px) scale(${c.width / ESCENA.ancho})`, transformOrigin: '0 0', willChange: 'transform' }
+    : { inset: 0, width: '100%', height: '100%' }
 
   return (
     <div ref={raiz} className={`zumi-cine absolute inset-0 overflow-hidden bg-[#1b1410] ${className}`}>
@@ -313,7 +319,7 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
       {c?.relleno && (
         <img src={POSTER(escena)} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl brightness-50" />
       )}
-      <img src={POSTER(escena)} alt="" className="absolute max-w-none" style={estilo} decoding="async" fetchPriority="high" />
+      <img src={POSTER(escena)} alt="" className="absolute max-w-none" style={estilo} decoding="sync" loading="eager" fetchPriority="high" onLoad={() => window.__quitarSplash?.()} />
       {!ahorro &&
         lista.map((nombre) => {
           const esReposo = nombre === 'reposo'

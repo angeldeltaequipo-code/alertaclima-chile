@@ -63,3 +63,5 @@ else
       <Raiz />
     </StrictMode>,
   )
+// Si la primera pantalla no tiene escenario (sin conexión, etc.), la portada se va igual
+setTimeout(() => window.__quitarSplash?.(), 2500)

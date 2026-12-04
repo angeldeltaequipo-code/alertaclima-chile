@@ -169,7 +169,7 @@ export default function ZumiMarioneta({ escena = 'sala', estado = 'reposo', gest
           if (c.pelicula) c.pelicula.ok(true)
           c.pelicula = { id, ok }
           marcarVista(id)
-          v.src = `${RUTA_CINE}${id}.mp4`
+          v.src = `${RUTA_CINE}${id}-m.mp4`
           v.muted = silencio
           v.currentTime = 0
           v.onended = () => terminar(true)

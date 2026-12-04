@@ -6,10 +6,15 @@
     <title>ZUMI</title>
     <meta name="description" content="Alertas oficiales, sismos, SOS y tu familia en el mapa, con tu amigo ZUMI." />
     <meta name="theme-color" content="#000000" />
+    <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="ZUMI" />
     <link rel="icon" type="image/png" href="./icono-192.png" />
+    <link rel="preload" href="./fuentes/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preconnect" href="https://alertaclima-api.onrender.com" />
+    <link rel="preconnect" href="https://api.open-meteo.com" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <script>
       // Aplica el tema guardado antes de pintar, para evitar un destello claro.
@@ -18,17 +23,30 @@
         if (t !== 'claro' && t !== 'oscuro')
           t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro'
         document.documentElement.dataset.tema = t
+        // la foto de ZUMI que se verá primero (de día la sala, de noche su pieza): se pide desde ya
+        var h = new Date().getHours(), esc = h >= 20 || h < 7 ? 'noche' : 'sala'
+        var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = './zumi/referencias/' + esc + '.webp'; l.fetchPriority = 'high'
+        document.head.appendChild(l)
       } catch (e) {}
     </script>
   </head>
   <body>
-    <div id="root">
-      <!-- Lo primero que se ve mientras carga la app (React lo reemplaza al arrancar) -->
-      <div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#fff;font:600 18px system-ui,sans-serif">
-        <img src="./zumi/zumi-portal-256.webp" width="128" height="128" alt="" fetchpriority="high" style="border-radius:50%" />
-        <span>ZUMI</span>
-      </div>
+    <div id="root"></div>
+    <!-- Lo primero que se ve: la foto de ZUMI en su escena (la misma que la app pinta después, sin salto).
+         La quita la app apenas su escenario está en pantalla (o a los 6 s, pase lo que pase). -->
+    <div id="splash" style="position:fixed;inset:0;z-index:2000;background:#000;transition:opacity .35s">
+      <img id="splash-img" alt="" fetchpriority="high" decoding="async" style="position:absolute;left:0;right:0;top:0;width:100%;height:72%;object-fit:cover;object-position:50% 30%" />
+      <div style="position:absolute;left:0;right:0;top:60%;height:12%;background:linear-gradient(transparent,#000)"></div>
+      <div style="position:absolute;left:0;right:0;bottom:14%;text-align:center;color:#fff;font:800 22px system-ui,sans-serif;text-shadow:0 1px 4px #000">ZUMI</div>
     </div>
+    <script>
+      try {
+        var h = new Date().getHours(), e = h >= 20 || h < 7 ? 'noche' : 'sala'
+        document.getElementById('splash-img').src = './zumi/referencias/' + e + '.webp'
+        window.__quitarSplash = function () { var s = document.getElementById('splash'); if (!s) return; s.style.opacity = '0'; setTimeout(function () { s.remove() }, 380) }
+        setTimeout(window.__quitarSplash, 6000)
+      } catch (e) {}
+    </script>
     <noscript>ZUMI necesita JavaScript activado para funcionar.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>

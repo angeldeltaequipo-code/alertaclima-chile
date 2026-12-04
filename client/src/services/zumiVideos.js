@@ -15,4 +15,4 @@ export const ESCENA = { ancho: 900, alto: 1613 }
 export const ESPECIALES = ['verano', 'invierno', 'cueca']
 export const ahorroDatos = () => typeof navigator !== 'undefined' && !!navigator.connection?.saveData
 export const RUTA_VIDEOS = `${import.meta.env.BASE_URL}zumi/marioneta/`
-export const POSTER = (escena) => `${import.meta.env.BASE_URL}zumi/referencias/${escena}.jpg`
+export const POSTER = (escena) => `${import.meta.env.BASE_URL}zumi/referencias/${escena}.webp`

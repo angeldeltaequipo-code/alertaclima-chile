@@ -72,7 +72,7 @@ export default function VistaCalle({ punto, onCerrar }) {
       {mensaje && (
         <div className="absolute inset-0 grid place-items-center p-6 text-center">
           <div className="max-w-sm">
-            <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="mx-auto size-16 rounded-full" />
+            <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.webp`} alt="" loading="lazy" className="mx-auto size-16 rounded-full" />
             <p className="mt-3 text-[16px] leading-snug" aria-live="polite">
               {mensaje}
             </p>

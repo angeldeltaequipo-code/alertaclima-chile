@@ -221,7 +221,7 @@ export default function Bienvenida({ onElegir, onBuscar, cuenta }) {
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black" aria-hidden="true" />
         <div className="safe-top absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-3">
           <span className="flex items-center gap-2 text-[17px] font-black tracking-tight">
-            <img src={`${import.meta.env.BASE_URL}icono-192.png`} alt="" width="28" height="28" className="rounded-lg" />
+            <img src={`${import.meta.env.BASE_URL}icono-64.webp`} alt="" width="28" height="28" className="rounded-lg" />
             ZUMI
           </span>
           {paso > 0 ? (

@@ -30,7 +30,7 @@
     var e = ESCENAS[n]
     document.querySelectorAll('.escenas button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.escena === n ? 'true' : 'false') })
     video.poster = '/app/zumi/cine/' + n + '.webp'
-    video.src = '/app/zumi/cine/' + n + '.mp4'
+    video.src = '/app/zumi/cine/' + n + '-m.mp4'
     if (!calma) video.play().catch(function () {})
     if (tel && tel.getAttribute('src') !== e.tel) {
       tel.src = e.tel
@@ -72,8 +72,13 @@
     document.querySelectorAll('.escenas button').forEach(function (b) {
       b.addEventListener('click', function () { if (hablando) { voz.pause(); decir(b.dataset.escena) } })
     })
-    if (calma) video.removeAttribute('autoplay')
-    else reloj = setInterval(function () { if (!tocado && !document.hidden) mostrar(orden[(orden.indexOf(actual) + 1) % orden.length]) }, 9000)
+    // El video parte recién cuando la página ya se pintó (la foto de ZUMI aparece al tiro; el video después)
+    if (!calma) {
+      var arrancar = function () { video.preload = 'auto'; video.play().catch(function () {}) }
+      if (document.readyState === 'complete') setTimeout(arrancar, 300)
+      else window.addEventListener('load', function () { setTimeout(arrancar, 300) })
+    }
+    if (!calma) reloj = setInterval(function () { if (!tocado && !document.hidden) mostrar(orden[(orden.indexOf(actual) + 1) % orden.length]) }, 9000)
   }
 
   // ---------- Mapa de Chile en vivo ----------
