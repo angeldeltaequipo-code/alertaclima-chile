@@ -6,6 +6,7 @@ import MapaSismos from './MapaSismos'
 import FichaSismo from './FichaSismo'
 import Hoja from './Hoja'
 import LoQueSeComenta from './LoQueSeComenta'
+import AlertaHeladas from './AlertaHeladas'
 import { picos } from '../services/comunidad'
 import { GUIAS, colorMagnitud, descripcionMagnitud, distanciaKm, volcanesCercanos } from '../services/riesgos'
 import { hace } from '../services/reportes'
@@ -324,6 +325,8 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
           </section>
         </>
       )}
+
+      <AlertaHeladas punto={punto} comuna={comuna} />
 
       {comunidad && <LoQueSeComenta comunidad={comunidad} items={comunidadItems} comuna={comuna} />}
 

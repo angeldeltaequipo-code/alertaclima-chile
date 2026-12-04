@@ -7,6 +7,7 @@ import { leerSesion, usuarioPorId } from './services/cuentas.js'
 import { precalentar, usarBaseDeVoz } from './services/voz/index.js'
 import { alActualizar, iniciarSenapred } from './services/senapred.js'
 import { avisarSenapred } from './services/avisos-senapred.js'
+import { revisarHeladas } from './services/heladas.js'
 import { avisarSismos } from './services/avisos-sismos.js'
 import { precalentarVoz } from './services/voz/precalentar.js'
 import { metricasPg } from './services/metricas.js'
@@ -86,6 +87,8 @@ http.listen(PUERTO, () => {
     // voz de las respuestas de la memoria, lista de antemano (en segundo plano, de a una)
     setTimeout(() => precalentarVoz().catch((e) => console.error('Precalentar voz:', e.message)), 90_000)
     vigiaSismos = setInterval(revisarSismos, 2 * 60_000)
+    // heladas: a las 20–21 h mira la mínima de la noche; a las 2–4 h confirma con la temperatura real
+    setInterval(() => revisarHeladas(pool).then((r) => r.avisos && console.log('Avisos de helada:', JSON.stringify(r))).catch((e) => console.error('Heladas:', e.message)), 30 * 60_000).unref?.()
   }
   precalentar() // voz de ZUMI lista para la primera frase
 })

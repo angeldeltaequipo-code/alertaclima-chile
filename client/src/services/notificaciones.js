@@ -129,6 +129,12 @@ async function suscripcionNativa() {
   }
 }
 
+/** El identificador de avisos de este teléfono (si ya están activados), para ligarle alertas propias. */
+export async function endpointActual() {
+  const sub = await suscripcionActual(false)
+  return sub?.endpoint ?? null
+}
+
 async function suscripcionActual(crear) {
   if (esNativa()) return suscripcionNativa()
   const reg = await Promise.race([
