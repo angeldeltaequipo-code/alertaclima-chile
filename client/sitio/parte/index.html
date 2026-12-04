@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El parte de ZUMI · para radios y municipios</title>
+<meta name="description" content="El parte diario de ZUMI: clima, alertas oficiales y recomendaciones de tu comuna, listo para leer al aire. Gratis, cada mañana.">
+<link rel="icon" href="../zumi-icono-96.webp">
+<style>
+:root{--panda:#c8501f;--panda-hondo:#a63f14;--cielo:#dff0fb;--tinta:#1c1208;--tinta2:#5b4a3f;--papel:#fff;--linea:#e8dccf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cielo);color:var(--tinta);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.env{max-width:720px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left)) 64px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+header img{width:48px;height:48px;border-radius:14px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0;letter-spacing:-.02em}
+.sub{color:var(--tinta2);margin:6px 0 0}
+label{display:block;font-weight:600;margin:18px 0 6px}
+select,button{font:inherit}
+select{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--linea);background:#fff;padding:0 12px;font-size:17px}
+.parte{background:var(--papel);border:1px solid var(--linea);border-radius:22px;padding:20px;margin-top:18px;font-size:19px;line-height:1.6}
+.parte p{margin:0}
+.meta{color:var(--tinta2);font-size:14px;margin-top:10px}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{min-height:48px;border-radius:999px;border:0;padding:0 20px;font-weight:700;font-size:16px;cursor:pointer}
+.primario{background:var(--panda-hondo);color:#fff}
+.secundario{background:#fff;border:2px solid var(--linea);color:var(--tinta)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--panda);outline-offset:2px}
+.nota{margin-top:28px;font-size:15px;color:var(--tinta2)}
+.nota b{color:var(--tinta)}
+.vacio{color:var(--tinta2)}
+</style>
+</head>
+<body>
+<div class="env">
+  <header>
+    <img src="../zumi-icono-96.webp" alt="" width="48" height="48">
+    <div>
+      <h1>El parte de ZUMI</h1>
+      <p class="sub">Clima, alertas oficiales y consejos de tu comuna, listos para leer al aire. Gratis, cada mañana.</p>
+    </div>
+  </header>
+
+  <label for="comuna">Comuna</label>
+  <select id="comuna" aria-describedby="ayuda"></select>
+  <p id="ayuda" class="meta">Se actualiza solo cada 20 minutos. Puedes dejar esta página abierta en la radio.</p>
+
+  <section class="parte" aria-live="polite">
+    <p id="texto" class="vacio">Elige una comuna para ver el parte de hoy.</p>
+    <p id="meta" class="meta"></p>
+    <div class="acciones">
+      <button id="copiar" class="primario" type="button" hidden>Copiar el texto</button>
+      <button id="escuchar" class="secundario" type="button" hidden>Escuchar con la voz de ZUMI</button>
+      <button id="actualizar" class="secundario" type="button" hidden>Actualizar</button>
+    </div>
+  </section>
+
+  <p class="nota"><b>Para radios y municipios.</b> Pueden leerlo tal cual o adaptarlo; solo pedimos que mencionen que es «el parte de ZUMI, zumichile.com». La versión en texto plano para automatizar está en <code>alertaclima-api.onrender.com/api/parte/CÓDIGO?formato=texto</code> (el código de la comuna aparece en la dirección al elegirla).</p>
+  <p class="nota">Fuentes: Open-Meteo para el clima y SENAPRED para las alertas oficiales. ZUMI no predice terremotos ni reemplaza a los organismos oficiales.</p>
+</div>
+<script>
+(function () {
+  var API = 'https://alertaclima-api.onrender.com'
+  var sel = document.getElementById('comuna'), texto = document.getElementById('texto'), meta = document.getElementById('meta')
+  var copiar = document.getElementById('copiar'), escuchar = document.getElementById('escuchar'), actualizar = document.getElementById('actualizar')
+  var audio = null
+  fetch('comunas.json').then(function (r) { return r.json() }).then(function (lista) {
+    var grupos = {}
+    lista.forEach(function (c) { (grupos[c[2]] = grupos[c[2]] || []).push(c) })
+    sel.innerHTML = '<option value="">Elige tu comuna…</option>' + Object.keys(grupos).map(function (r) {
+      return '<optgroup label="' + r + '">' + grupos[r].map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>' }).join('') + '</optgroup>'
+    }).join('')
+    var cut = (location.hash.match(/comuna=(\d{5})/) || [])[1]
+    if (cut) { sel.value = cut; cargar(cut) }
+  })
+  function cargar(cut) {
+    if (!cut) return
+    history.replaceState(null, '', '#comuna=' + cut)
+    texto.className = 'vacio'; texto.textContent = 'Un segundo, ZUMI mira el cielo…'; meta.textContent = ''
+    ;[copiar, escuchar, actualizar].forEach(function (b) { b.hidden = true })
+    fetch(API + '/api/parte/' + cut).then(function (r) { if (!r.ok) throw new Error('servidor'); return r.json() }).then(function (p) {
+      texto.className = ''; texto.textContent = p.texto
+      meta.textContent = p.comuna + ', ' + p.region + ' · generado ' + new Date(p.fecha).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })
+      ;[copiar, escuchar, actualizar].forEach(function (b) { b.hidden = false })
+      escuchar.textContent = 'Escuchar con la voz de ZUMI'
+      copiar.onclick = function () { navigator.clipboard.writeText(p.texto).then(function () { copiar.textContent = '¡Copiado!'; setTimeout(function () { copiar.textContent = 'Copiar el texto' }, 2000) }) }
+      escuchar.onclick = function () {
+        if (audio) { audio.pause(); audio = null; escuchar.textContent = 'Escuchar con la voz de ZUMI'; return }
+        // la voz se pide por frases (el servidor acepta hasta 400 caracteres por vez)
+        var frases = p.texto.match(/[^.!?]+[.!?]+/g) || [p.texto], i = 0
+        escuchar.textContent = 'Detener'
+        function siguiente() {
+          if (i >= frases.length) { audio = null; escuchar.textContent = 'Escuchar con la voz de ZUMI'; return }
+          audio = new Audio(API + '/api/voz?t=' + encodeURIComponent(frases[i++].trim()) + '&f=mp3')
+          audio.onended = siguiente; audio.onerror = siguiente
+          audio.play().catch(siguiente)
+        }
+        siguiente()
+      }
+    }).catch(function () { texto.textContent = 'No pude traer el parte ahora. Intenta de nuevo en un minuto.' })
+  }
+  sel.addEventListener('change', function () { cargar(sel.value) })
+  actualizar.addEventListener('click', function () { cargar(sel.value) })
+})()
+</script>
+</body>
+</html>

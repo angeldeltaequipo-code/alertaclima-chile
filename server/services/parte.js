@@ -1,0 +1,82 @@
+// El parte diario de ZUMI para radios y municipios: un texto corto, en chileno, listo para leer al aire.
+// Se arma con datos (Open-Meteo + alertas oficiales de la base), sin inteligencia artificial, para que
+// sea confiable y salga igual aunque la IA esté ocupada. Se guarda 20 minutos por comuna.
+import { alertasDeComuna } from './alertas.js'
+
+const ZONA = 'America/Santiago'
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const NIVEL = { preventiva: 'alerta temprana preventiva', amarilla: 'alerta amarilla', roja: 'alerta roja', evacuacion: 'orden de evacuación' }
+
+export function describirCielo(codigo) {
+  if (codigo === 0) return 'despejado'
+  if (codigo <= 2) return 'parcialmente nublado'
+  if (codigo === 3) return 'nublado'
+  if (codigo <= 48) return 'con neblina'
+  if (codigo <= 57) return 'con llovizna'
+  if (codigo <= 67) return 'con lluvia'
+  if (codigo <= 77) return 'con nieve'
+  if (codigo <= 82) return 'con chubascos'
+  if (codigo <= 86) return 'con chubascos de nieve'
+  return 'con tormenta eléctrica'
+}
+
+const cache = new Map()
+
+export async function centroComuna(db, cut) {
+  const { rows } = await db.query('SELECT nombre, region_nombre, ST_Y(ST_PointOnSurface(geom)) AS lat, ST_X(ST_PointOnSurface(geom)) AS lng FROM comunas WHERE cut = $1', [cut])
+  return rows[0] ?? null
+}
+
+/** Arma el parte a partir de los datos ya obtenidos (puro, para probarlo). */
+export function redactarParte({ comuna, fecha = new Date(), hoy, manana, alertas = [] }) {
+  const f = new Date(fecha.toLocaleString('en-US', { timeZone: ZONA }))
+  const dia = `${DIAS[f.getDay()]} ${f.getDate()} de ${MESES[f.getMonth()]}`
+  const partes = []
+  partes.push(`Buenos días, les habla ZUMI. Este es el parte para ${comuna} de este ${dia}.`)
+  if (hoy) {
+    const lluvia = hoy.lluvia >= 60 ? ` Hay ${hoy.lluvia} por ciento de probabilidad de lluvia, así que paraguas a mano.` : hoy.lluvia >= 30 ? ` Podría caer algo de lluvia: ${hoy.lluvia} por ciento de probabilidad.` : ''
+    partes.push(`Hoy el día estará ${describirCielo(hoy.codigo)}, con una máxima de ${Math.round(hoy.max)} grados y una mínima de ${Math.round(hoy.min)}.${lluvia}`)
+    if (hoy.max >= 32) partes.push('Con este calor, tomen agua seguido y eviten el sol entre las once y las cinco de la tarde. Ojo con los niños y los abuelos.')
+    if (hoy.min <= 1) partes.push('Atención los del campo: la madrugada viene con riesgo de helada.')
+    if (hoy.viento >= 40) partes.push(`Viento fuerte, con ráfagas de hasta ${Math.round(hoy.viento)} kilómetros por hora: cuidado con ramas y techos sueltos.`)
+    if (hoy.uv >= 8) partes.push('El índice de radiación es muy alto: bloqueador y sombrero.')
+  }
+  const graves = alertas.filter((a) => !a.sin_confirmar)
+  if (graves.length) {
+    const a = graves[0]
+    partes.push(`Importante: hay ${NIVEL[a.nivel] ?? 'alerta'} de SENAPRED por ${String(a.amenaza ?? a.titulo ?? '').toLowerCase()} para la comuna.${a.instrucciones ? ` ${a.instrucciones}` : ''}`)
+  } else {
+    partes.push('No hay alertas oficiales vigentes para la comuna.')
+  }
+  if (manana) partes.push(`Para mañana se espera un día ${describirCielo(manana.codigo)}, entre ${Math.round(manana.min)} y ${Math.round(manana.max)} grados.`)
+  partes.push('Si quieren recibir estos avisos en su teléfono, busquen ZUMI en zumichile punto com. Que tengan un buen día.')
+  return partes.join(' ')
+}
+
+export async function parteDiario(db, cut, { fetchFn = fetch, ahora = () => Date.now() } = {}) {
+  if (!/^\d{5}$/.test(cut ?? '')) {
+    const e = new Error('Comuna inválida')
+    e.estado = 400
+    throw e
+  }
+  const c = cache.get(cut)
+  if (c && ahora() - c.t < 20 * 60e3) return c.v
+  const comuna = await centroComuna(db, cut)
+  if (!comuna) {
+    const e = new Error('Comuna no encontrada')
+    e.estado = 404
+    throw e
+  }
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${comuna.lat.toFixed(3)}&longitude=${comuna.lng.toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,uv_index_max&forecast_days=2&timezone=${encodeURIComponent(ZONA)}`
+  const r = await fetchFn(u, { signal: AbortSignal.timeout(15000) })
+  if (!r.ok) throw new Error(`open-meteo ${r.status}`)
+  const j = await r.json()
+  const d = j.daily
+  const dia = (i) => (d?.time?.[i] ? { codigo: d.weather_code[i], max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], lluvia: d.precipitation_probability_max?.[i] ?? 0, viento: d.wind_gusts_10m_max?.[i] ?? 0, uv: d.uv_index_max?.[i] ?? 0 } : null)
+  const alertas = await alertasDeComuna(db, cut).catch(() => [])
+  const texto = redactarParte({ comuna: comuna.nombre, hoy: dia(0), manana: dia(1), alertas })
+  const v = { comuna: comuna.nombre, region: comuna.region_nombre, cut, fecha: new Date().toISOString(), texto, hoy: dia(0), manana: dia(1), alertas: alertas.length }
+  cache.set(cut, { t: ahora(), v })
+  return v
+}
