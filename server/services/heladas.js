@@ -5,6 +5,7 @@
 // Un aviso de cada tipo por noche y por predio. Usa la misma suscripción push de las alertas.
 import { enviarALista, enviarUniversal } from './notificaciones.js'
 import { ErrorValidacion } from './reportes.js'
+import { pronosticoPunto } from './pronostico.js'
 
 const ZONA = 'America/Santiago'
 export const horaChile = (d = new Date()) => Number(new Intl.DateTimeFormat('es-CL', { hour: 'numeric', hourCycle: 'h23', timeZone: ZONA }).format(d))
@@ -53,15 +54,13 @@ export async function borrarPredio(db, endpoint) {
 
 /** Mínima prevista para la madrugada que viene (00:00–09:00 del día siguiente) y temperatura actual. */
 export async function pronosticoNoche(lat, lng, fetchFn = fetch) {
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&hourly=temperature_2m&current=temperature_2m&forecast_days=2&timezone=${encodeURIComponent(ZONA)}`
-  const r = await fetchFn(u, { signal: AbortSignal.timeout(15000) })
-  if (!r.ok) throw new Error(`open-meteo ${r.status}`)
-  const j = await r.json()
-  const manana = new Date(Date.now() + 86400e3)
-  const dia = fechaChile(manana)
-  const horas = j.hourly.time.map((t, i) => ({ t, v: j.hourly.temperature_2m[i] })).filter((h) => h.t.startsWith(dia) && Number(h.t.slice(11, 13)) <= 9)
-  const min = horas.reduce((m, h) => (h.v != null && (m == null || h.v < m.v) ? h : m), null)
-  return { minima: min?.v ?? null, hora: min ? min.t.slice(11, 16) : null, actual: j.current?.temperature_2m ?? null }
+  const { horas, actual: actualFuente } = await pronosticoPunto(lat, lng, fetchFn)
+  const dia = fechaChile(new Date(Date.now() + 86400e3))
+  const noche = horas.filter((h) => h.t.startsWith(dia) && Number(h.t.slice(11, 13)) <= 9 && h.temp != null)
+  const min = noche.reduce((m, h) => (m == null || h.temp < m.temp ? h : m), null)
+  const ahoraT = fechaChile(new Date()) + 'T' + String(horaChile()).padStart(2, '0')
+  const actual = horas.find((h) => h.t.startsWith(ahoraT)) ?? horas[0]
+  return { minima: min?.temp ?? null, hora: min ? min.t.slice(11, 16) : null, actual: actualFuente ?? actual?.temp ?? null }
 }
 
 const mensaje = (titulo, cuerpo, etiqueta, url) => JSON.stringify({ titulo, cuerpo, nivel: 'amarilla', grave: false, url, etiqueta, tipo: 'helada' })

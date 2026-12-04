@@ -3,6 +3,7 @@
 // sea confiable y salga igual aunque la IA esté ocupada. Se guarda 20 minutos por comuna.
 import { alertasDeComuna } from './alertas.js'
 import { ErrorValidacion } from './reportes.js'
+import { pronosticoPunto, resumirDia } from './pronostico.js'
 
 const ZONA = 'America/Santiago'
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -66,7 +67,7 @@ export function redactarParte({ comuna, fecha = new Date(), hoy, manana, alertas
     if (hoy.max >= 32) partes.push('Con este calor, tomen agua seguido y eviten el sol entre las once y las cinco de la tarde. Ojo con los niños y los abuelos.')
     if (hoy.min <= 1) partes.push('Atención los del campo: la madrugada viene con riesgo de helada.')
     if (hoy.viento >= 40) partes.push(`Viento fuerte, con ráfagas de hasta ${Math.round(hoy.viento)} kilómetros por hora: cuidado con ramas y techos sueltos.`)
-    if (hoy.uv >= 8) partes.push('El índice de radiación es muy alto: bloqueador y sombrero.')
+    if (hoy.uv != null && hoy.uv >= 8) partes.push('El índice de radiación es muy alto: bloqueador y sombrero.')
   }
   const graves = alertas.filter((a) => !a.sin_confirmar)
   if (graves.length) {
@@ -86,21 +87,19 @@ export async function parteDiario(db, cut, { fetchFn = fetch, ahora = () => Date
   if (c && ahora() - c.t < 20 * 60e3) return c.v
   const comuna = await centroComuna(db, cut)
   if (!comuna) throw new ErrorValidacion('Comuna no encontrada', 404)
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${comuna.lat.toFixed(3)}&longitude=${comuna.lng.toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,uv_index_max&forecast_days=2&timezone=${encodeURIComponent(ZONA)}`
-  let j
+  let pr
   try {
-    const r = await fetchFn(u, { signal: AbortSignal.timeout(15000) })
-    if (!r.ok) throw new Error(`open-meteo ${r.status}`)
-    j = await r.json()
+    pr = await pronosticoPunto(comuna.lat, comuna.lng, fetchFn)
   } catch (e) {
     console.error('Parte: pronóstico', e.message)
     throw new ErrorValidacion(`No pude leer el pronóstico ahora (${e.message}). Intenta en un minuto.`, 502)
   }
-  const d = j.daily
-  const dia = (i) => (d?.time?.[i] ? { codigo: d.weather_code[i], max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], lluvia: d.precipitation_probability_max?.[i] ?? 0, viento: d.wind_gusts_10m_max?.[i] ?? 0, uv: d.uv_index_max?.[i] ?? 0 } : null)
+  const hoyD = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date())
+  const mananaD = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + 86400e3))
+  const dia = (d) => resumirDia(pr.horas, d)
   const alertas = await alertasDeComuna(db, cut).catch(() => [])
-  const texto = redactarParte({ comuna: comuna.nombre, hoy: dia(0), manana: dia(1), alertas })
-  const v = { comuna: comuna.nombre, region: comuna.region_nombre, cut, fecha: new Date().toISOString(), texto, hoy: dia(0), manana: dia(1), alertas: alertas.length }
+  const texto = redactarParte({ comuna: comuna.nombre, hoy: dia(hoyD), manana: dia(mananaD), alertas })
+  const v = { comuna: comuna.nombre, region: comuna.region_nombre, cut, fecha: new Date().toISOString(), texto, hoy: dia(hoyD), manana: dia(mananaD), alertas: alertas.length, fuente: pr.fuente }
   cache.set(cut, { t: ahora(), v })
   return v
 }
