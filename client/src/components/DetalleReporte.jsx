@@ -102,9 +102,12 @@ export default function DetalleReporte({ reporte, onVotar, onCerrar }) {
       )}
 
       {reporte.descripcion && <p className="mt-2 text-[16px]">{reporte.descripcion}</p>}
+      {reporte.confirmaciones >= 3 && (
+        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-3 py-1 text-[13.5px] font-semibold text-ok">✓ Confirmado por {reporte.confirmaciones} vecinos · ZUMI avisó a la comuna</p>
+      )}
       <p className="mt-2 text-[14px] text-texto-2">
         {reporte.confirmaciones === 0
-          ? 'Nadie lo ha confirmado todavía'
+          ? 'Nadie lo ha confirmado todavía. Con 3 confirmaciones, ZUMI le avisa a toda la comuna.'
           : reporte.confirmaciones === 1
             ? '1 vecino confirma'
             : `${reporte.confirmaciones} vecinos confirman`}

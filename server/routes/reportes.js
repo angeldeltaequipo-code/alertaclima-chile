@@ -1,4 +1,5 @@
 import express, { Router } from 'express'
+import { avisarComunaReporte } from '../services/avisos-vecinos.js'
 import { pool } from '../db/pool.js'
 import { hashReportante, hashVotante } from '../services/privacidad.js'
 import { crearReporte, ErrorValidacion, listarReportes, reportePorId, votar } from '../services/reportes.js'
@@ -53,9 +54,11 @@ export function reportesRouter({ emitir = () => {} } = {}) {
     try {
       const { voto, dispositivo } = req.body ?? {}
       if (!dispositivoValido(dispositivo)) throw new ErrorValidacion('Falta el identificador del dispositivo')
-      const reporte = await votar(pool, req.params.id, Number(voto), hashVotante(dispositivo))
+      const { avisarVecinos, ...reporte } = await votar(pool, req.params.id, Number(voto), hashVotante(dispositivo))
       emitir(reporte.estado === 'activo' ? 'reporte:actualizado' : 'reporte:retirado', reporte)
       res.json({ reporte })
+      // 3 vecinos lo confirman: ZUMI avisa a quienes siguen esa comuna (después de responder, sin demorar el voto)
+      if (avisarVecinos) avisarComunaReporte(pool, reporte).catch((e) => console.error('Aviso vecinal:', e.message))
     } catch (e) {
       next(e)
     }

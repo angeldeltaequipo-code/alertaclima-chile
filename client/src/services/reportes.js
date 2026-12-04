@@ -8,11 +8,14 @@ export const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 export const reportesDisponibles = Boolean(API_URL)
 
 export const CATEGORIAS = [
+  { id: 'humo', nombre: 'Humo o incendio' },
   { id: 'anegamiento', nombre: 'Calle anegada' },
   { id: 'desborde', nombre: 'Desborde de río o canal' },
   { id: 'corte_ruta', nombre: 'Camino cortado' },
   { id: 'corte_luz', nombre: 'Corte de luz' },
+  { id: 'corte_agua', nombre: 'Corte de agua' },
   { id: 'arbol_caido', nombre: 'Árbol caído' },
+  { id: 'animal', nombre: 'Animal suelto en la vía' },
   { id: 'otro', nombre: 'Otro peligro' },
 ]
 export const nombreCategoria = (id) => CATEGORIAS.find((c) => c.id === id)?.nombre ?? 'Reporte'

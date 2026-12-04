@@ -2,17 +2,21 @@
 // las rutas HTTP, para poder probarla directo contra la base de datos.
 
 export const CATEGORIAS = {
+  humo: 'Humo o incendio',
   anegamiento: 'Calle anegada',
   desborde: 'Desborde de río o canal',
   corte_ruta: 'Camino cortado',
   corte_luz: 'Corte de luz',
+  corte_agua: 'Corte de agua',
   arbol_caido: 'Árbol caído',
+  animal: 'Animal suelto en la vía',
   otro: 'Otro peligro',
 }
 
 export const REGLAS = {
   maxReportesPorHora: 5,
   votosNetosParaOcultar: 3, // desmentidos − confirmaciones
+  confirmacionesParaAvisar: 3, // con 3 vecinos confirmando, ZUMI avisa a la comuna
   duracionInicialHoras: 12,
   extensionPorConfirmacionHoras: 6,
   duracionMaximaHoras: 48,
@@ -178,8 +182,13 @@ export async function votar(db, reporteId, voto, voterHash) {
     const { rows: final } = await cliente.query(`SELECT ${CAMPOS} FROM emergency_reports r WHERE r.id = $1`, [
       act[0].id,
     ])
+    // ¿Recién lo confirmaron 3 vecinos? Se marca una sola vez; quien llama avisa a la comuna.
+    const { rowCount: avisar } = await cliente.query(
+      `UPDATE emergency_reports SET avisado_en = now() WHERE id = $1 AND avisado_en IS NULL AND status = 'activo' AND confirmations >= $2`,
+      [id, REGLAS.confirmacionesParaAvisar],
+    )
     await cliente.query('COMMIT')
-    return final[0]
+    return { ...final[0], avisarVecinos: avisar > 0 }
   } catch (e) {
     await cliente.query('ROLLBACK')
     throw e

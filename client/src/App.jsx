@@ -514,6 +514,16 @@ export default function App() {
     setSeleccionado(r)
     setVista('radar')
   }
+  // Llegó desde un aviso vecinal (#reporte=ID): abre esa ficha apenas esté en la lista
+  useEffect(() => {
+    const m = location.hash.match(/reporte=(\d+)/)
+    if (!m) return
+    const r = rep.reportes.find((x) => x.id === Number(m[1]))
+    if (!r) return
+    history.replaceState(null, '', location.pathname + location.search)
+    verReporte(r)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rep.reportes])
 
   const abrirFormulario = () => cuenta.conCuenta('reportar', abrirFormularioYa)
   const abrirFormularioYa = () => {
