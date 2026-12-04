@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { hablar } from '../services/narrador'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
+import { avisarAmaneci, tocaPreguntarAmanecer } from '../services/familiaGPS'
 
 const K = 'ac:saludo-dia'
 const hoyClave = () => new Date().toISOString().slice(0, 10)
@@ -41,6 +42,7 @@ function informe({ quien, datos }) {
 
 export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEscuchar, onGesto, onCerrar, onFamilia }) {
   const [paso, setPaso] = useState(() => (yaSaludo() ? null : 'hola'))
+  const [aviseFamilia, setAviseFamilia] = useState(false)
   const [expandido, setExpandido] = useState(false)
   const [error, setError] = useState(null)
   const textoRef = useRef({})
@@ -79,7 +81,9 @@ export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEsc
   const TEXTO = {
     // lo mismo que ZUMI dice en voz alta al abrir (lo arma el guion)
     hola: textoHola ?? `${informe({ quien, datos })} ¿Cómo estás hoy?`,
-    bien: '¡Me alegra mucho! ¿Te digo qué ponerte hoy? También puedo cuidar a tu familia: te aviso si hay alerta donde están ellos.',
+    bien: aviseFamilia
+      ? '¡Me alegra! Ya le avisé a tu familia que amaneciste bien. ¿Te digo qué ponerte hoy?'
+      : '¡Me alegra mucho! ¿Te digo qué ponerte hoy? También puedo cuidar a tu familia: te aviso si hay alerta donde están ellos.',
     preocupado: 'Te entiendo. Estoy aquí contigo. ¿Qué te preocupa?',
     avisos: '¿Me dejas avisarte aunque tengas el teléfono en el bolsillo? Solo cuando importa: las alertas oficiales de SENAPRED para tu comuna y los sismos fuertes cerca.',
     listo: '¡Listo! Desde ahora te aviso al tiro si pasa algo en tu comuna.',
@@ -87,7 +91,17 @@ export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEsc
   textoRef.current = TEXTO
   const OPCIONES = {
     hola: [
-      ['Bien', () => setPaso('bien')],
+      [
+        'Bien',
+        () => {
+          // Cuidado diario: el «Bien» de la mañana le avisa a la familia que amanecí bien
+          if (tocaPreguntarAmanecer()) {
+            setAviseFamilia(true)
+            avisarAmaneci().catch(() => {})
+          }
+          setPaso('bien')
+        },
+      ],
       ['Preocupado', () => setPaso('preocupado')],
       ['Cuéntame el día', () => (marcar(), setPaso(null), onCerrar?.(), onEscuchar())],
     ],

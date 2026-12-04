@@ -5,6 +5,7 @@
 // aparece al tocar. Los lugares seguros (Casa, Colegio, Trabajo) avisan llegadas y salidas, el teléfono
 // guarda el recorrido del día y la familia puede avisar «Estoy bien» o pedir ayuda con un toque.
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { rastro } from '../services/rastro'
 import { activarSegundoPlano, desactivarSegundoPlano, segundoPlanoActivo, segundoPlanoDisponible } from '../services/segundoPlano'
 import {
   cambiarCompartir,
@@ -12,6 +13,11 @@ import {
   crearFamilia,
   distanciaKm,
   enlaceInvitacion,
+  cuidadoDe,
+  activarCuidado,
+  desactivarCuidado,
+  avisarAmaneci,
+  tocaPreguntarAmanecer,
   guardarLugares,
   haceCuanto,
   leerFamilia,
@@ -156,8 +162,24 @@ function Integrante({ m, yo, lugares, abierto, onAbrir, onVerMapa, ahora }) {
   const grave = alerta && NIVELES[alerta.nivel].gravedad >= 2
   const km = abierto ? kmHoy(m.id) : 0
   const nombre = m.yo ? 'Tú' : m.nombre
+  const cuidado = cuidadoDe(m, new Date(ahora))
+  const sinAviso = cuidado?.estado === 'sin-aviso' && !m.yo
   return (
-    <li className={`integrante overflow-hidden rounded-[22px] border ${sos ? 'border-peligro bg-peligro/10' : grave ? 'border-peligro/60' : abierto ? 'border-white/25' : 'border-linea'} bg-superficie`}>
+    <li className={`integrante overflow-hidden rounded-[22px] border ${sos ? 'border-peligro bg-peligro/10' : grave || sinAviso ? 'border-peligro/60' : abierto ? 'border-white/25' : 'border-linea'} bg-superficie`}>
+      {cuidado && (
+        <p className={`flex items-center gap-2 px-3.5 pt-3 text-[13.5px] font-semibold ${cuidado.estado === 'aviso' ? 'text-[#3ddc84]' : sinAviso ? 'text-peligro' : 'text-texto-2'}`}>
+          {cuidado.estado === 'aviso'
+            ? `☀️ Amaneció bien · ${new Date(cuidado.t).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
+            : sinAviso
+              ? `⚠ No ha avisado cómo amaneció (hora: ${cuidado.hasta})`
+              : `Cuidado diario: avisa antes de las ${cuidado.hasta}`}
+          {sinAviso && m.tel && (
+            <a href={`tel:${m.tel.replace(/[^\d+]/g, '')}`} className="ml-auto rounded-full bg-peligro px-3 py-1 text-[13px] text-white">
+              Llamar
+            </a>
+          )}
+        </p>
+      )}
       <button type="button" onClick={onAbrir} aria-expanded={abierto} className="flex w-full items-center gap-3 p-3.5 text-left">
         <span className={`avatar-fam ${enVivo ? 'vivo' : ''}`} style={{ '--c': colorDe(m.id) }} aria-hidden="true">
           {nombre.slice(0, m.yo ? 2 : 1).toUpperCase()}
@@ -443,6 +465,63 @@ function AvisosFamilia() {
   )
 }
 
+/** La pregunta de la mañana, grande y simple: un toque y la familia sabe que amanecí bien. */
+function AmaneciBien() {
+  const [listo, setListo] = useState(false)
+  if (listo) return <p className="rounded-[22px] border border-[#3ddc84]/50 bg-[#3ddc84]/10 px-4 py-3 text-[16px] font-semibold text-[#3ddc84]">☀️ Listo, tu familia ya sabe que amaneciste bien.</p>
+  return (
+    <div className="rounded-[22px] border border-linea bg-superficie px-4 py-3.5">
+      <p className="text-[18px] font-bold">Buenos días. ¿Cómo amaneciste?</p>
+      <button
+        type="button"
+        onClick={() => {
+          setListo(true)
+          rastro('familia', 'cuidado:amaneci')
+          avisarAmaneci().catch(() => {})
+        }}
+        className="boton-primario mt-2.5 min-h-14 w-full text-[18px]"
+      >
+        ☀️ Amanecí bien
+      </button>
+    </div>
+  )
+}
+
+/** «Cuidado diario»: cada mañana ZUMI me pregunta cómo amanecí y le avisa a mi familia. */
+function CuidadoDiario({ g }) {
+  const [activo, setActivo] = useState(Boolean(g.cuidado?.activo))
+  const [hasta, setHasta] = useState(g.cuidado?.hasta ?? '11:00')
+  const cambiar = (on, h = hasta) => {
+    setActivo(on)
+    if (on) activarCuidado(h)
+    else desactivarCuidado()
+    rastro('familia', on ? 'cuidado:activar' : 'cuidado:desactivar')
+  }
+  return (
+    <div className="rounded-2xl bg-superficie-2 px-3.5 py-3">
+      <label className="flex min-h-12 items-center justify-between gap-3">
+        <span>
+          <span className="block text-[15.5px] font-semibold">Cuidado diario</span>
+          <span className="block text-[13px] leading-snug text-texto-2">Cada mañana ZUMI me pregunta cómo amanecí y le avisa a mi familia con un toque. Si no respondo, les avisa.</span>
+        </span>
+        <input type="checkbox" role="switch" checked={activo} onChange={(e) => cambiar(e.target.checked)} className="size-6 shrink-0 accent-white" aria-label="Activar el cuidado diario" />
+      </label>
+      {activo && (
+        <label className="mt-2 flex items-center justify-between gap-3 text-[14.5px]">
+          <span>Si no he avisado a las…</span>
+          <select value={hasta} onChange={(e) => (setHasta(e.target.value), cambiar(true, e.target.value))} className="min-h-11 rounded-xl border border-linea bg-superficie px-3 text-[16px]" aria-label="Hora límite para avisar">
+            {['09:00', '10:00', '11:00', '12:00', '13:00'].map((h) => (
+              <option key={h} value={h}>
+                {h}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  )
+}
+
 function Ajustes({ g }) {
   const [tel, setTel] = useState(g.yo.tel ?? '')
   const [abierto, setAbierto] = useState(false)
@@ -483,6 +562,7 @@ function Ajustes({ g }) {
             </button>
           </form>
           <p className="text-[12.5px] text-texto-2">Tu teléfono viaja cifrado y solo lo ve tu familia, para llamarte o escribirte con un toque.</p>
+          <CuidadoDiario g={g} />
           <button
             type="button"
             onClick={() => window.confirm('¿Salir de la familia? Dejarás de compartir y de ver sus ubicaciones.') && (desactivarSegundoPlano(), salirDeFamilia())}
@@ -593,6 +673,7 @@ export default function GPSFamiliar({ invitacion = null, onInvitacionUsada = () 
         ))}
       </ul>
 
+      {tocaPreguntarAmanecer() && <AmaneciBien />}
       <EstoyBien />
       <Actividad eventos={eventos} ahora={ahora} />
       <Lugares lugares={lugares} yo={yo} />

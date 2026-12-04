@@ -5,6 +5,7 @@ import { leerFamilia, leerGrupo, lugaresFamilia } from './familiaGPS'
 import { anotarRastro, detectarEventos } from './familiaVida'
 import { comunaEnPunto } from './comunas'
 import { NIVELES, alertaPrincipal, estadoComuna } from './alertas'
+import { cuidadoDe } from './familiaGPS'
 
 const VISTOS = 'ac:familia-avisadas'
 const vistos = () => {
@@ -49,6 +50,21 @@ export async function revisarFamilia() {
     v[clave] = Date.now()
     if (m.estado.v === 'ayuda') await avisar(`🆘 ${m.nombre} necesita ayuda`, `${m.nombre} pidió ayuda desde ZUMI. Abre «Mi familia» para ver dónde está y cómo llegar.`)
     else await avisar(`✓ ${m.nombre} está bien`, `${m.nombre} avisó que está bien.`)
+  }
+  // Cuidado diario: «amaneció bien» una vez al día; «no ha avisado» una vez al día, pasada su hora.
+  const hoy = new Date().toDateString()
+  for (const m of lista.filter((x) => !x.yo && x.cuidado)) {
+    const c = cuidadoDe(m)
+    if (!c) continue
+    if (c.estado === 'aviso' && !v[`amanecio:${m.id}:${hoy}`]) {
+      v[`amanecio:${m.id}:${hoy}`] = Date.now()
+      await avisar(`☀️ ${m.nombre} amaneció bien`, `Avisó a las ${new Date(c.t).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}.`)
+    } else if (c.estado === 'sin-aviso' && !v[`sin-aviso:${m.id}:${hoy}`]) {
+      v[`sin-aviso:${m.id}:${hoy}`] = Date.now()
+      const texto = `${m.nombre} no ha avisado cómo amaneció (su hora era ${c.hasta}).`
+      avisos.push(`${texto} ¿Le llamas?`)
+      await avisar(`⚠ ${m.nombre} no ha avisado hoy`, `${texto} Abre «Mi familia» para llamar con un toque.`)
+    }
   }
   for (const m of lista.filter((x) => !x.yo && Date.now() - x.t < 6 * 3600e3)) {
     const c = await comunaEnPunto(m.lat, m.lng).catch(() => null)

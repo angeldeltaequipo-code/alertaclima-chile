@@ -180,6 +180,8 @@ export async function enviarUbicacion(pos, extra = {}) {
     viaje: g.viaje && Date.now() - g.viaje.t < 12 * 3600e3 ? g.viaje : undefined, // «va camino a Linares, llega 21:45»
     t: Date.now(),
     estado,
+    cuidado: g.cuidado?.activo ? { hasta: g.cuidado.hasta } : undefined, // «cuidado diario»: avisa cada mañana
+    amanecer: g.amanecer && esHoy(g.amanecer.t) ? g.amanecer : undefined,
     ...extra,
   }
   const iv = crypto.getRandomValues(new Uint8Array(12))
@@ -210,6 +212,55 @@ export async function marcarEstado(v) {
   if (!p) return false
   return enviarUbicacion(p).catch(() => false)
 }
+// ---------- Cuidado diario («¿cómo amaneciste?») ----------
+// Pensado para los abuelos: cada mañana ZUMI pregunta cómo amaneció; un toque avisa a la familia.
+// Si a la hora límite no ha avisado, la familia lo ve y recibe un aviso en su teléfono.
+const esHoy = (t) => t && new Date(t).toDateString() === new Date().toDateString()
+export const cuidadoDiario = () => leerGrupo()?.cuidado ?? null
+export function activarCuidado(hasta = '11:00') {
+  const g = leerGrupo()
+  if (!g) return false
+  g.cuidado = { activo: true, hasta: /^\d{2}:\d{2}$/.test(hasta) ? hasta : '11:00' }
+  g.compartir = true // el aviso viaja con la ubicación cifrada
+  guardarGrupo(g)
+  return true
+}
+export function desactivarCuidado() {
+  const g = leerGrupo()
+  if (!g) return
+  delete g.cuidado
+  guardarGrupo(g)
+}
+export const amaneciHoy = () => esHoy(leerGrupo()?.amanecer?.t)
+/** Hay que preguntar «¿cómo amaneciste?»: cuidado activo, es de mañana (6 a 14) y aún no avisó hoy. */
+export function tocaPreguntarAmanecer(h = new Date().getHours()) {
+  const g = leerGrupo()
+  return Boolean(g?.cuidado?.activo) && h >= 6 && h < 14 && !esHoy(g.amanecer?.t)
+}
+/** Avisa a la familia que amanecí bien (cifrado, con mi ubicación si la hay). */
+export async function avisarAmaneci() {
+  const g = leerGrupo()
+  if (!g) return false
+  g.amanecer = { t: Date.now() }
+  g.estado = { v: 'bien', t: Date.now() }
+  guardarGrupo(g)
+  const pos = await new Promise((ok) =>
+    'geolocation' in navigator ? navigator.geolocation.getCurrentPosition(ok, () => ok(null), { enableHighAccuracy: false, timeout: 10e3, maximumAge: 10 * 60e3 }) : ok(null),
+  )
+  const yo = ultima.find((m) => m.yo)
+  const p = pos ?? (yo ? { coords: { latitude: yo.lat, longitude: yo.lng, accuracy: yo.precision } } : { coords: { latitude: 0, longitude: 0, accuracy: 0 } })
+  return enviarUbicacion(p).catch(() => false)
+}
+/** Cómo va el cuidado de un familiar hoy: 'aviso' (ya avisó), 'espera' (aún no, antes de la hora), 'sin-aviso' (pasó la hora), null (no lo tiene activo). */
+export function cuidadoDe(m, ahora = new Date()) {
+  if (!m?.cuidado) return null
+  if (m.amanecer && esHoy(m.amanecer.t)) return { estado: 'aviso', t: m.amanecer.t, hasta: m.cuidado.hasta }
+  const [hh, mm] = String(m.cuidado.hasta ?? '11:00').split(':').map(Number)
+  const limite = new Date(ahora)
+  limite.setHours(hh, mm, 0, 0)
+  return { estado: ahora >= limite ? 'sin-aviso' : 'espera', hasta: m.cuidado.hasta }
+}
+
 export const miEstado = () => {
   const e = leerGrupo()?.estado
   return e && Date.now() - e.t < 24 * 3600e3 ? e : null
