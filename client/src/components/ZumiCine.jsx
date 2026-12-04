@@ -347,8 +347,8 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
             </video>
           )
         })}
-      {/* Sin toma filmada de él hablando (lluvia, alerta, modo ahorro): la boca pegada sigue su voz */}
-      {hablando && c && pieza && (ahorro || !tomas.length) && (() => {
+      {/* La boca pegada solo va sobre el póster quieto (modo ahorro): sobre un video que se mueve se despegaría de la cara */}
+      {hablando && c && pieza && ahorro && (() => {
         const cb = cajaDeBoca(pieza, c)
         return cb ? <BocaPegada key={escena} hablando caja={cb} /> : null
       })()}

@@ -1927,13 +1927,15 @@ button:active .nav-centro { transform: scale(0.94); }
 @media (prefers-reduced-motion: reduce) { .pelicula-portada, .pelicula-portada.saliendo { animation: none; } }
 
 /* Looks: con el look puesto, ZUMI respira y, al hablar, se mueve apenas (como si asintiera) */
-.zumi-looks .zumi-look-img, .zumi-looks .zumi-look-video { transform-origin: 50% 70%; animation: zumi-respira 5.2s ease-in-out infinite; }
-.zumi-look-habla .zumi-look-img { animation: zumi-respira 5.2s ease-in-out infinite, look-asiente 1.9s ease-in-out infinite; }
+.zumi-looks .zumi-look-capa, .zumi-looks .zumi-look-video { transform-origin: 50% 70%; animation: zumi-respira 5.2s ease-in-out infinite; }
+.zumi-look-habla .zumi-look-capa { animation: zumi-respira 5.2s ease-in-out infinite, look-asiente 1.9s ease-in-out infinite; }
+/* La boca pegada se funde con la cara: bordes difuminados, sin recuadro */
+.boca-pegada { -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 98%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 98%); }
 @keyframes look-asiente { 0%, 100% { translate: 0 0; } 30% { translate: 0 0.4%; } 65% { translate: 0 -0.3%; } }
 /* lluvia sobre el look: rayitas que caen */
 .lluvia-look { z-index: 1; background-image: repeating-linear-gradient(170deg, transparent 0 11px, rgb(200 225 255 / 0.22) 11px 12px, transparent 12px 23px); background-size: 100% 260px; animation: lluvia-cae 0.55s linear infinite; mix-blend-mode: screen; }
 @keyframes lluvia-cae { to { background-position: 0 260px; } }
-@media (prefers-reduced-motion: reduce) { .zumi-looks .zumi-look-img, .zumi-looks .zumi-look-video, .lluvia-look { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .zumi-looks .zumi-look-capa, .zumi-looks .zumi-look-video, .lluvia-look { animation: none; } }
 
 /* Subtítulo de ZUMI: abajo, discreto, sobre fondo oscuro translúcido (no le tapa la cara) */
 .subtitulo-zumi, .globo-escenario.subtitulo-zumi { background: rgb(0 0 0 / 0.55); color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: none; text-shadow: 0 1px 2px rgb(0 0 0 / 0.6); }

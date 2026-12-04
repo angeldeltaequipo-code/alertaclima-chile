@@ -11,7 +11,12 @@ const esDeDia = () => {
   return h >= 7 && h < 20
 }
 export const LOOKS = [
-  { id: 'invierno', nombre: 'Mezclilla', fotoDia: 'mezclilla-dia', videos: { noche: ['mezclilla-noche-1', 'mezclilla-noche-2'], dia: ['mezclilla-dia'] } },
+  {
+    id: 'invierno',
+    nombre: 'Mezclilla',
+    fotoDia: 'mezclilla-dia',
+    videos: { noche: ['mezclilla-noche-1', 'mezclilla-noche-2'], dia: ['mezclilla-dia'] },
+  },
   { id: 'casual', nombre: 'Casual', toque: 'casual-rie' },
   { id: 'lector', nombre: 'Lector' },
   { id: 'elegante', nombre: 'Elegante' },
@@ -30,14 +35,20 @@ function cajaBoca(lookId, ancho, alto) {
   const iw = BOCAS.ancho
   const ih = l.alto ?? BOCAS.alto
   const k = Math.max(ancho / iw, alto / ih)
-  return cajaDeBoca({ ...l, ancho: iw, boca: BOCAS.boca }, { left: (ancho - iw * k) * 0.5, top: (alto - ih * k) * 0.38, width: iw * k })
+  return cajaDeBoca(
+    { ...l, ancho: iw, boca: BOCAS.boca },
+    { left: (ancho - iw * k) * 0.5, top: (alto - ih * k) * 0.38, width: iw * k },
+  )
 }
 
 export default function ZumiLooks({ onTocar, hablando = false }) {
   const [i, setI] = useState(() => {
     try {
       const v = localStorage.getItem(K)
-      return Math.max(0, LOOKS.findIndex((l) => l.id === v))
+      return Math.max(
+        0,
+        LOOKS.findIndex((l) => l.id === v),
+      )
     } catch {
       return 0
     }
@@ -115,17 +126,25 @@ export default function ZumiLooks({ onTocar, hablando = false }) {
         inicio.current = null
       }}
     >
-      {LOOKS.map((x, k) => (
-        <img
-          key={x.id}
-          src={`${RUTA}${dia && x.fotoDia ? x.fotoDia : x.id}.webp`}
-          alt={k === i ? `ZUMI con su look ${x.nombre}` : ''}
-          loading={k === i ? 'eager' : 'lazy'}
-          className={`zumi-look-img absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${k === i ? 'opacity-100' : 'opacity-0'}`}
-          style={{ objectPosition: '50% 38%' }}
-          draggable={false}
-        />
-      ))}
+      {/* Fotos y boca en una misma capa: lo que respira y asiente es la capa, así la boca nunca se despega */}
+      <div className="zumi-look-capa absolute inset-0">
+        {LOOKS.map((x, k) => (
+          <img
+            key={x.id}
+            src={`${RUTA}${dia && x.fotoDia ? x.fotoDia : x.id}.webp`}
+            alt={k === i ? `ZUMI con su look ${x.nombre}` : ''}
+            loading={k === i ? 'eager' : 'lazy'}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${k === i ? 'opacity-100' : 'opacity-0'}`}
+            style={{ objectPosition: '50% 38%' }}
+            draggable={false}
+          />
+        ))}
+        {(() => {
+          const fotoId = dia && l.fotoDia ? l.fotoDia : l.id
+          const c = cajaBoca(fotoId, medida.ancho, medida.alto)
+          return c && !clip ? <BocaPegada key={fotoId} hablando={hablando} caja={c} /> : null
+        })()}
+      </div>
       {clip && (
         <video
           ref={video}
@@ -141,22 +160,30 @@ export default function ZumiLooks({ onTocar, hablando = false }) {
           aria-hidden="true"
         />
       )}
-      {(() => {
-        const fotoId = dia && l.fotoDia ? l.fotoDia : l.id
-        const c = cajaBoca(fotoId, medida.ancho, medida.alto)
-        return c && !clip ? <BocaPegada key={fotoId} hablando={hablando} caja={c} /> : null
-      })()}
       <div className="escenario-velo pointer-events-none absolute inset-0" aria-hidden="true" />
       {dicho && (
-        <p className="subtitulo-zumi absolute right-4 bottom-[36%] left-4 mx-auto max-w-sm rounded-2xl px-3 py-1.5 text-center text-[14px] leading-snug" aria-live="polite">
+        <p
+          className="subtitulo-zumi absolute right-4 bottom-[36%] left-4 mx-auto max-w-sm rounded-2xl px-3 py-1.5 text-center text-[14px] leading-snug"
+          aria-live="polite"
+        >
           {dicho}
         </p>
       )}
       <div className="absolute top-[38%] right-0 left-0 flex justify-between px-2">
-        <button type="button" onClick={() => ir(-1)} aria-label="Look anterior" className="vidrio grid size-10 place-items-center rounded-full text-[18px]">
+        <button
+          type="button"
+          onClick={() => ir(-1)}
+          aria-label="Look anterior"
+          className="vidrio grid size-10 place-items-center rounded-full text-[18px]"
+        >
           ‹
         </button>
-        <button type="button" onClick={() => ir(1)} aria-label="Look siguiente" className="vidrio grid size-10 place-items-center rounded-full text-[18px]">
+        <button
+          type="button"
+          onClick={() => ir(1)}
+          aria-label="Look siguiente"
+          className="vidrio grid size-10 place-items-center rounded-full text-[18px]"
+        >
           ›
         </button>
       </div>
