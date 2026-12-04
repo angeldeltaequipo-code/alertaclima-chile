@@ -52,7 +52,7 @@ async function pedir(ruta, opciones = {}) {
 export async function ingresar(credencial) {
   const { usuario, sesion } = await pedir('/google', { method: 'POST', body: JSON.stringify({ credencial }) })
   guardarSesion(sesion, usuario)
-  import('./rastro').then((m) => m.rastro('cuenta', usuario?.nueva ? 'creada:google' : 'ingreso:google')).catch(() => {})
+  import('./rastro').then((m) => m.rastro('cuenta', usuario?.nueva ? `creada:google${m.origen() ? `:${m.origen()}` : ''}` : 'ingreso:google')).catch(() => {})
   return usuario
 }
 
@@ -99,7 +99,7 @@ export async function ingresarNativo(proveedor) {
       : { credencial: idToken }
   const { usuario, sesion } = await pedir(`/${proveedor === 'apple' ? 'apple' : 'google'}`, { method: 'POST', body: JSON.stringify(cuerpo) })
   guardarSesion(sesion, usuario)
-  import('./rastro').then((m) => m.rastro('cuenta', `${usuario?.nueva ? 'creada' : 'ingreso'}:${proveedor === 'apple' ? 'apple' : 'google'}`)).catch(() => {})
+  import('./rastro').then((m) => m.rastro('cuenta', `${usuario?.nueva ? 'creada' : 'ingreso'}:${proveedor === 'apple' ? 'apple' : 'google'}${usuario?.nueva && m.origen() ? `:${m.origen()}` : ''}`)).catch(() => {})
   return usuario
 }
 

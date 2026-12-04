@@ -21,6 +21,40 @@ const version = () => (typeof __VERSION__ === 'undefined' ? null : __VERSION__)
 
 export const fijarComuna = (cut) => (comunaActual = cut ?? null)
 
+// De dónde llegó esta instalación: ?de=tarjeta, ?utm_source=facebook&utm_campaign=..., #familia=…
+// Se lee la primera vez y queda guardado: así el panel sabe si la cuenta vino de un anuncio, de una
+// tarjeta compartida o de una invitación familiar, aunque la cuenta se cree días después.
+const K_ORIGEN = 'ac:origen'
+export function origen() {
+  try {
+    const guardado = localStorage.getItem(K_ORIGEN)
+    if (guardado) return guardado
+  } catch {
+    /* sin almacenamiento */
+  }
+  if (typeof location === 'undefined') return null
+  const q = new URLSearchParams(location.search)
+  const limpio = (v) => (v ? String(v).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24) : '')
+  let o = null
+  if (q.get('utm_source')) o = ['utm', limpio(q.get('utm_source')), limpio(q.get('utm_medium')), limpio(q.get('utm_campaign')), limpio(q.get('utm_content'))].filter(Boolean).join(':')
+  else if (q.get('de')) o = `de:${limpio(q.get('de'))}`
+  else if (/familia=/.test(location.hash)) o = 'familia:invitacion'
+  else if (document.referrer && !document.referrer.startsWith(location.origin)) {
+    try {
+      o = `ref:${new URL(document.referrer).hostname.replace(/^www\./, '').slice(0, 40)}`
+    } catch {
+      o = null
+    }
+  }
+  if (!o) return null
+  try {
+    localStorage.setItem(K_ORIGEN, o)
+  } catch {
+    /* sin almacenamiento */
+  }
+  return o
+}
+
 /** Anota un evento: rastro('clic', 'SOS'), rastro('sesion', 'fin', 120). Nunca lanza. */
 export function rastro(t, d = null, v = null) {
   if (!API_URL) return
@@ -65,6 +99,8 @@ export function instalarRastro() {
   if (instalado || typeof document === 'undefined') return
   instalado = true
   rastro('sesion', 'inicio')
+  const o = origen()
+  if (o) rastro('instalar', `origen:${o}`)
   // Clics: cualquier botón o enlace, con su data-rastro, su aria-label o su texto corto. Nada escrito por la persona.
   document.addEventListener(
     'click',

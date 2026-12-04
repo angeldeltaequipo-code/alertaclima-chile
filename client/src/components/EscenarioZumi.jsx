@@ -15,10 +15,11 @@ import { sonar } from '../services/sonidosZumi'
 const preguntarZumi = (...a) => import('../services/zumiCerebro').then((m) => m.preguntarZumi(...a))
 import { precargarFrases } from '../services/vozZumi'
 import { PELICULAS, RUTA_CINE, consejoDelDia, marcarVista } from '../services/cine'
-import { alertaPrincipal, NIVELES } from '../services/alertas'
+import { alertaPrincipal, NIVELES, nombreSimple } from '../services/alertas'
 import { fraseDeReencuentro, registrarVisita } from '../services/zumiMemoria'
 import { viajar } from '../services/viajes'
 import { compartirClima } from '../services/compartir'
+import { rastro } from '../services/rastro'
 import { activarMusica, alCambiarMusica } from '../services/musica'
 
 // La visita de hoy se anota una sola vez por sesión (para saber si vuelves después de días).
@@ -589,15 +590,29 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
         )}
         {!conversando && (<>
         <div className="-mx-4 mb-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          <button type="button" onClick={() => viajar()} className="chip-escenario chip-viaje shrink-0">
-            Viajar por Chile
-          </button>
           <button
             type="button"
-            onClick={() => compartirClima({ escena, comuna: datos.comuna?.nombre ?? datos.nombreComuna, temperatura: ahora?.temperatura, texto: ahora?.texto, max: hoy?.max, min: hoy?.min, frase: frases[1] ?? frases[0] }).catch(() => {})}
-            className="chip-escenario shrink-0"
+            onClick={() => {
+              rastro('compartir', { que: 'dia', escena })
+              compartirClima({
+                escena,
+                comuna: datos.comuna?.nombre ?? datos.nombreComuna,
+                temperatura: ahora?.temperatura,
+                texto: ahora?.texto,
+                max: hoy?.max,
+                min: hoy?.min,
+                lluvia: hoy?.probabilidad ?? null,
+                alerta: urgente ? `${nombreSimple(urgente.nivel)}: ${urgente.amenaza ?? urgente.titulo ?? ''}`.replace(/: $/, '') : null,
+                frase: frases.find((f) => !/alertas oficiales|sin alertas/i.test(f)) ?? frases[0],
+              }).catch((e) => console.warn('tarjeta', e))
+            }}
+            className="chip-escenario chip-compartir shrink-0"
           >
-            Compartir el clima
+            <span className="chip-punto" aria-hidden="true" />
+            Mandar el clima de hoy
+          </button>
+          <button type="button" onClick={() => viajar()} className="chip-escenario chip-viaje shrink-0">
+            Viajar por Chile
           </button>
           {consejo && onPelicula && (
             <button type="button" onClick={() => onPelicula(consejo)} className="chip-escenario shrink-0">

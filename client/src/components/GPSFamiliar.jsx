@@ -251,9 +251,14 @@ function AccionRedonda({ etiqueta, icono, onClick, href }) {
   )
 }
 
+/** Mensaje que va por WhatsApp. Habla como una persona, no como una app, y dice cómo entrar. */
+function textoInvitacion(enlace) {
+  return `Hola! Te invito a mi familia en ZUMI. Así vemos dónde estamos y, si tiembla o pasa algo, cada uno avisa «Estoy bien» con un toque. Es gratis, entras con tu cuenta de Google. Toca aquí: ${enlace}`
+}
+
 /** Primera vez (solo tú): qué es, cómo funciona en 3 pasos y un solo botón grande. */
 function Empezar({ enlace, invitar, copiado }) {
-  const wa = `https://wa.me/?text=${encodeURIComponent(`Hola, te invito a nuestra familia en ZUMI: así sabemos que estamos bien y dónde estamos si hay una emergencia. Toca aquí: ${enlace}`)}`
+  const wa = `https://wa.me/?text=${encodeURIComponent(textoInvitacion(enlace))}`
   return (
     <section aria-labelledby="t-empezar" className="rounded-[24px] border border-linea bg-superficie p-5">
       <h3 id="t-empezar" className="titulo-x text-[24px] leading-tight">
@@ -535,7 +540,8 @@ export default function GPSFamiliar({ invitacion = null, onInvitacionUsada = () 
       <div className="space-y-3">
         <div className="gps-hero rounded-[26px] p-5 text-white">
           <p className="rotulo !text-[#ff6fb1]">Invitación</p>
-          <h3 className="titulo-x mt-2 text-[24px]">Tu familia te invitó a su GPS familiar</h3>
+          <h3 className="titulo-x mt-2 text-[24px]">{invitacion.de ? `${invitacion.de} te invitó a su familia en ZUMI` : 'Tu familia te invitó a su GPS familiar'}</h3>
+          <p className="mt-1.5 text-[15px] text-white/80">Se verán en el mapa y, si pasa algo, cada uno avisa «Estoy bien» con un toque.</p>
         </div>
         <Formulario
           invitacion
@@ -555,7 +561,7 @@ export default function GPSFamiliar({ invitacion = null, onInvitacionUsada = () 
   const enVivo = miembros.filter((m) => ahora - m.t < EN_VIVO_MS).length
   const enlace = enlaceInvitacion(g)
   const invitar = async () => {
-    const texto = `Únete a nuestra familia en ZUMI para saber dónde estamos y si hay alertas. Es privado y cifrado: ${enlace}`
+    const texto = textoInvitacion(enlace)
     if (navigator.share) return navigator.share({ title: 'GPS familiar · ZUMI', text: texto }).catch(() => {})
     await navigator.clipboard?.writeText(enlace).catch(() => {})
     setCopiado(true)
@@ -592,8 +598,11 @@ export default function GPSFamiliar({ invitacion = null, onInvitacionUsada = () 
       <Lugares lugares={lugares} yo={yo} />
       <SegundoPlano g={g} />
       <AvisosFamilia />
-      <button type="button" onClick={invitar} className="boton-linea w-full text-[16px] !text-texto">
-        {copiado ? '¡Enlace copiado!' : '+ Invitar a alguien más'}
+      <a href={`https://wa.me/?text=${encodeURIComponent(textoInvitacion(enlace))}`} target="_blank" rel="noopener" className="boton-primario flex min-h-13 w-full items-center justify-center text-[17px]">
+        Invitar a alguien más por WhatsApp
+      </a>
+      <button type="button" onClick={invitar} className="min-h-11 w-full text-[15px] font-semibold text-texto-2 underline">
+        {copiado ? '¡Enlace copiado!' : 'Otra forma de invitar'}
       </button>
       </>
       )}

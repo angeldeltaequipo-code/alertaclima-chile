@@ -69,6 +69,15 @@ export function creaPanel(pool) {
       seguro(filas(`SELECT tipo, COUNT(*)::int AS n FROM eventos_uso WHERE creado_en > now() - make_interval(days => $1) GROUP BY 1 ORDER BY n DESC`, [d]), []),
       seguro(filas(`SELECT detalle, COUNT(*)::int AS n, COUNT(DISTINCT huella)::int AS personas FROM eventos_uso WHERE tipo = 'plan' AND creado_en > now() - make_interval(days => $1) GROUP BY 1 ORDER BY n DESC`, [d]), []),
     ])
+    // De dónde llega la gente: instalaciones (evento instalar origen:…) y cuentas creadas (cuenta creada:proveedor:origen)
+    const origenes = await seguro(filas(`WITH inst AS (
+          SELECT COALESCE(NULLIF(substr(detalle, 8), ''), 'directo') AS origen, COUNT(DISTINCT huella)::int AS instalaciones
+          FROM eventos_uso WHERE tipo = 'instalar' AND detalle LIKE 'origen:%' AND creado_en > now() - make_interval(days => $1) GROUP BY 1),
+        cta AS (
+          SELECT COALESCE(NULLIF(regexp_replace(detalle, '^[^:]*:[^:]*:?', ''), ''), 'directo') AS origen, COUNT(*)::int AS cuentas
+          FROM eventos_uso WHERE tipo = 'cuenta' AND detalle LIKE 'creada:%' AND creado_en > now() - make_interval(days => $1) GROUP BY 1)
+        SELECT COALESCE(i.origen, c.origen) AS origen, COALESCE(i.instalaciones, 0) AS instalaciones, COALESCE(c.cuentas, 0) AS cuentas
+        FROM inst i FULL JOIN cta c ON c.origen = i.origen ORDER BY 2 DESC, 3 DESC LIMIT 20`, [d]), [])
     const [avisosSenapred, avisosSismos, errores, cuota] = await Promise.all([
       seguro(filas(`SELECT amenaza, nivel, enviadas, latencia_s, avisada FROM senapred_avisados ORDER BY avisada DESC LIMIT 8`), []),
       seguro(filas(`SELECT 'Sismo ' || magnitud || COALESCE(' ' || lugar, '') AS amenaza, 'sismo' AS nivel, enviadas, latencia_s, avisada FROM sismos_avisados ORDER BY avisada DESC LIMIT 8`), []),
@@ -86,6 +95,7 @@ export function creaPanel(pool) {
       ingresos,
       retencion,
       comportamiento: { pantallas, clics, zumi, sesion, eventosPorTipo: eventosDia, planes: planesVistos },
+      origenes,
       plataformas,
       versiones,
       comunas,
@@ -155,6 +165,7 @@ export function creaPanel(pool) {
         (SELECT MAX(i.ultima_vez) FROM metricas_instalaciones i WHERE i.usuario_id = u.id) AS ultima_actividad,
         (SELECT COUNT(*) FROM eventos_uso e WHERE e.usuario_id = u.id AND e.tipo = 'zumi' AND e.creado_en > now() - interval '30 days')::int AS preguntas_30,
         (SELECT COUNT(*) FROM eventos_uso e WHERE e.usuario_id = u.id AND e.tipo = 'sesion' AND e.detalle = 'inicio' AND e.creado_en > now() - interval '30 days')::int AS sesiones_30,
+        (SELECT NULLIF(regexp_replace(e.detalle, '^[^:]*:[^:]*:?', ''), '') FROM eventos_uso e WHERE e.usuario_id = u.id AND e.tipo = 'cuenta' AND e.detalle LIKE 'creada:%' ORDER BY e.creado_en LIMIT 1) AS llego_de,
         COUNT(*) OVER()::int AS total
       FROM usuarios u
       LEFT JOIN sus s ON s.usuario_id = u.id

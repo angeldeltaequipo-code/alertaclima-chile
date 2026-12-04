@@ -21,7 +21,7 @@ const PROMESAS = [
  * `cuenta` viene de useCuenta. `estado`: 'cargando' (aún no se sabe si el servidor tiene cuentas),
  * 'sin-sesion' (hay que entrar), 'sin-conexion' (no se pudo consultar) .
  */
-export default function Porton({ cuenta, estado, onReintentar }) {
+export default function Porton({ cuenta, estado, onReintentar, invitacion = null }) {
   const [escena] = useState(() => (new Date().getHours() >= 20 || new Date().getHours() < 7 ? 'noche' : 'sala'))
   const [gesto, setGesto] = useState('saludo')
   const caja = useRef(null)
@@ -50,10 +50,16 @@ export default function Porton({ cuenta, estado, onReintentar }) {
       </div>
 
       <div className="safe-bottom relative shrink-0 px-5 pb-4">
+        {invitacion && (
+          <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-senal/20 px-3 py-1 text-[13px] font-semibold text-senal">
+            <span aria-hidden="true">👨‍👩‍👧</span>
+            {invitacion.de ? `${invitacion.de} te invitó a su familia` : 'Te invitaron a una familia'}
+          </p>
+        )}
         <h1 id="t-porton" className="titulo-x text-[27px] leading-[1.05]">
           Hola, soy ZUMI.
           <br />
-          <span className="text-white/80">Te cuido cuando llueve, tiembla o se quema el cerro.</span>
+          <span className="text-white/80">{invitacion ? 'Entra con tu cuenta y quedas en el mapa de tu familia al tiro.' : 'Te cuido cuando llueve, tiembla o se quema el cerro.'}</span>
         </h1>
         <ul className="mt-3 space-y-1.5">
           {PROMESAS.map(([t, d]) => (

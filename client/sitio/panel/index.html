@@ -89,6 +89,15 @@ footer{color:var(--pizarra);font-size:12.5px;margin-top:16px}
   var pct = function (a, b) { return b ? Math.round((a / b) * 100) + '%' : '—' }
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   var fecha = function (d, conHora) { if (!d) return '—'; var x = new Date(d); return conHora ? x.toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: '2-digit' }) }
+  var nombreOrigen = function (o) {
+    if (!o || o === 'directo') return 'Directo'
+    var p = String(o).split(':')
+    if (p[0] === 'utm') return 'Anuncio · ' + (p[1] || '') + (p[3] ? ' · ' + p[3] : '') + (p[4] ? ' (' + p[4] + ')' : '')
+    if (p[0] === 'de') return ({ tarjeta: 'Tarjeta compartida', portada: 'Portada zumichile.com', radio: 'Radio', colegio: 'Colegio', flyer: 'Flyer' })[p[1]] || 'Enlace «' + p[1] + '»'
+    if (p[0] === 'familia') return 'Invitación familiar'
+    if (p[0] === 'ref') return 'Desde ' + p[1]
+    return o
+  }
   var hace = function (d) { if (!d) return 'nunca'; var m = (Date.now() - new Date(d)) / 60000; if (m < 60) return 'hace ' + Math.round(m) + ' min'; if (m < 1440) return 'hace ' + Math.round(m / 60) + ' h'; return 'hace ' + Math.round(m / 1440) + ' días' }
   var seg = function (s) { s = Number(s || 0); return s < 90 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min' }
   var PANTALLAS = { ahora: 'ZUMI (inicio)', radar: 'Mapa', riesgos: 'Riesgos', chat: 'Chat de vecinos', ajustes: 'Ajustes' }
@@ -202,12 +211,12 @@ footer{color:var(--pizarra);font-size:12.5px;margin-top:16px}
       '<select id="orden">' + [['reciente', 'Más nuevos'], ['activo', 'Última entrada'], ['preguntas', 'Más preguntan'], ['valor', 'Más pagan'], ['nombre', 'Nombre']].map(function (o) { return '<option value="' + o[0] + '"' + (estado.orden === o[0] ? ' selected' : '') + '>' + o[1] + '</option>' }).join('') + '</select>' +
       '<button id="buscar">Buscar</button><button id="anon" style="margin-left:auto">Instalaciones sin cuenta</button></div>'
     var tabla = !filas.length ? '<p class="vacio">No hay cuentas con ese filtro todavía.</p>' :
-      '<div style="overflow:auto"><table><tr><th>Cliente</th><th>Plan</th><th>Desde</th><th>Última actividad</th><th>Dónde</th><th class="n">Sesiones 30 d</th><th class="n">Preguntas 30 d</th></tr>' +
+      '<div style="overflow:auto"><table><tr><th>Cliente</th><th>Plan</th><th>Desde</th><th>Última actividad</th><th>Dónde</th><th>Llegó por</th><th class="n">Sesiones 30 d</th><th class="n">Preguntas 30 d</th></tr>' +
       filas.map(function (c) {
         var est = c.prueba_vence && new Date(c.prueba_vence) > new Date() && !c.estado ? ['Prueba gratis ' + PLAN[c.prueba_plan], 'azul'] : c.estado ? ESTADO[c.estado] || [c.estado, ''] : ['Gratis', '']
         return '<tr class="fila" data-id="' + c.id + '"><td><b>' + esc(c.nombre) + '</b>' + (c.bloqueado ? ' <span class="etq mal">bloqueado</span>' : '') + '<div style="color:var(--pizarra);font-size:12.5px">#' + c.id + (c.comuna ? ' · ' + esc(c.comuna) : '') + '</div></td>' +
           '<td><span class="etq ' + est[1] + '">' + esc(c.plan ? PLAN[c.plan] + ' · ' : '') + est[0] + '</span>' + (c.monto ? '<div style="font-size:12.5px;color:var(--pizarra)">' + plata(c.monto) + '/' + (c.periodo === 'anual' ? 'año' : 'mes') + ' · ' + esc(c.origenNombre) + '</div>' : '') + '</td>' +
-          '<td>' + fecha(c.creado_en) + '</td><td>' + hace(c.ultima_actividad || c.ultimo_ingreso) + '</td><td>' + esc((c.plataformas || '').split(', ').map(function (p) { return PLAT[p] || p }).join(', ') || '—') + '</td><td class="n">' + fmt(c.sesiones_30) + '</td><td class="n">' + fmt(c.preguntas_30) + '</td></tr>'
+          '<td>' + fecha(c.creado_en) + '</td><td>' + hace(c.ultima_actividad || c.ultimo_ingreso) + '</td><td>' + esc((c.plataformas || '').split(', ').map(function (p) { return PLAT[p] || p }).join(', ') || '—') + '</td><td>' + esc(nombreOrigen(c.llego_de)) + '</td><td class="n">' + fmt(c.sesiones_30) + '</td><td class="n">' + fmt(c.preguntas_30) + '</td></tr>'
       }).join('') + '</table></div>'
     var pags = l ? Math.ceil(l.total / l.porPagina) : 0
     var pag = pags > 1 ? '<div class="pagina"><button id="ant"' + (estado.pagina <= 1 ? ' disabled' : '') + '>‹ Anterior</button><span style="align-self:center;font-size:14px">Página ' + estado.pagina + ' de ' + pags + ' · ' + fmt(l.total) + ' cuentas</span><button id="sig"' + (estado.pagina >= pags ? ' disabled' : '') + '>Siguiente ›</button></div>' : (l ? '<p class="vacio" style="margin-top:8px">' + fmt(l.total) + ' cuentas</p>' : '')
@@ -246,6 +255,7 @@ footer{color:var(--pizarra);font-size:12.5px;margin-top:16px}
     return '<div class="kpis">' + (cp.eventosPorTipo || []).slice(0, 6).map(function (t) { var n = {}; tipos.forEach(function (x) { n[x[0]] = x[1] }); return '<div class="kpi"><b>' + fmt(t.n) + '</b><span>' + esc(n[t.tipo] || t.tipo) + '</span></div>' }).join('') + '</div>' +
       '<section><h2>Detalle por tipo <small>' + d.ventanaDias + ' días</small></h2>' + selector +
       (ev ? '<div class="dos" style="margin-top:0"><div>' + lista(ev.porDetalle || [], nombreDet, function (f) { return f.n }, function (f) { return f.personas + ' personas' + (estado.tipoEv === 'sesion' && f.detalle === 'activo' ? ' · ' + seg(f.valor_medio) + ' promedio' : '') }) + '</div><div>' + barras(ev.porDia || [], ['n', 'personas'], ['#2f6db3', '#c8501f'], ['Veces', 'Personas']) + '</div></div>' : '<p class="vacio">Cargando…</p>') + '</section>' +
+      '<section><h2>De dónde llega la gente</h2>' + lista(d.origenes || [], function (f) { return nombreOrigen(f.origen) }, function (f) { return f.instalaciones }, function (f) { return f.cuentas + (f.cuentas === 1 ? ' cuenta creada' : ' cuentas creadas') + (f.instalaciones ? ' · ' + pct(f.cuentas, f.instalaciones) + ' de los que llegaron' : '') }) + '<p class="vacio" style="margin-top:8px">Instalaciones por origen: anuncios (utm), tarjetas compartidas, invitaciones familiares, sitios que enlazan. «Directo» es quien escribió la dirección o abrió la app instalada.</p></section>' +
       '<div class="dos">' +
       '<section><h2>Qué les pasa al pedir el plan</h2>' + lista(cp.planes || [], function (f) { return ({ 'abierto:general': 'Abrieron la pantalla de planes', 'abierto:familia': 'Abrieron planes desde Mi familia', 'abierto:zumi': 'Abrieron planes al agotar preguntas', 'abierto:comunas': 'Abrieron planes al agregar comunas', 'crear-cuenta-para-prueba': 'Fueron a crear cuenta para probar', 'compra-cancelada': 'Cancelaron la compra en la tienda' })[f.detalle] || f.detalle }, function (f) { return f.n }, function (f) { return f.personas + ' personas' }) + '</section>' +
       '<section><h2>De dónde salen las respuestas de ZUMI</h2>' + lista(cp.zumi || [], function (f) { return ZUMI[f.detalle] || f.detalle }, function (f) { return f.n }) + '<p class="vacio" style="margin-top:8px">Las de su memoria son gratis e instantáneas; las de la IA cuestan y tardan más.</p></section>' +

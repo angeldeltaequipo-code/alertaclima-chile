@@ -41,20 +41,58 @@ export function crearFamilia({ nombre, rol }) {
 /** Enlace para invitar: quien lo abre entra a la familia (la clave va tras «#», no llega al servidor). */
 export function enlaceInvitacion(g = leerGrupo()) {
   if (!g) return null
-  return `${location.origin}${import.meta.env.BASE_URL}#familia=${g.grupo}.${g.clave}`
+  const de = g.yo?.nombre ? `&de=${encodeURIComponent(g.yo.nombre)}` : ''
+  return `${location.origin}${import.meta.env.BASE_URL}#familia=${g.grupo}.${g.clave}${de}`
 }
 
-/** ¿La app se abrió desde una invitación? Devuelve { grupo, clave } y limpia la dirección. */
+const PENDIENTE = 'ac:familia-invitacion'
+/**
+ * ¿La app se abrió desde una invitación? Devuelve { grupo, clave, de } y limpia la dirección.
+ * La invitación queda guardada en el teléfono hasta que la persona se una: así sobrevive al portón
+ * (crear la cuenta con Google), a una recarga o a cerrar la app a medio camino.
+ */
 export function invitacionEnDireccion() {
-  const m = location.hash.match(/familia=([A-Za-z0-9_-]{16,64})\.([A-Za-z0-9_-]{40,64})/)
-  if (!m) return null
-  history.replaceState(null, '', location.pathname + location.search)
-  return { grupo: m[1], clave: m[2] }
+  const m = location.hash.match(/familia=([A-Za-z0-9_-]{16,64})\.([A-Za-z0-9_-]{40,64})(?:&de=([^&]{1,60}))?/)
+  if (m) {
+    history.replaceState(null, '', location.pathname + location.search)
+    let de = null
+    try {
+      de = m[3] ? decodeURIComponent(m[3]).slice(0, 30) : null
+    } catch {
+      de = null
+    }
+    const inv = { grupo: m[1], clave: m[2], de, t: Date.now() }
+    if (!leerGrupo()) {
+      try {
+        localStorage.setItem(PENDIENTE, JSON.stringify(inv))
+      } catch {
+        /* sin almacenamiento */
+      }
+    }
+    return inv
+  }
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDIENTE) ?? 'null')
+    if (p && Date.now() - (p.t ?? 0) < 14 * 86400e3 && !leerGrupo()) return p
+    if (p) localStorage.removeItem(PENDIENTE)
+  } catch {
+    /* sin almacenamiento */
+  }
+  return null
+}
+
+export function olvidarInvitacion() {
+  try {
+    localStorage.removeItem(PENDIENTE)
+  } catch {
+    /* sin almacenamiento */
+  }
 }
 
 export function unirseAFamilia({ grupo, clave }, { nombre, rol }) {
   const g = { grupo, clave, yo: { id: azar(12), nombre: nombre.trim().slice(0, 30), rol }, compartir: true, creada: Date.now() }
   guardarGrupo(g)
+  olvidarInvitacion()
   return g
 }
 

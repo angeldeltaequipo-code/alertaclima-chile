@@ -1125,6 +1125,9 @@ body {
   border: 1px solid rgb(255 255 255 / 0.32);
   backdrop-filter: blur(10px);
 }
+/* El chip de compartir se distingue: es la acción que hace crecer a ZUMI */
+.chip-compartir { background: rgb(37 211 102 / 0.22); border-color: rgb(37 211 102 / 0.55); display: inline-flex; align-items: center; gap: 0.45rem; }
+.chip-compartir .chip-punto { width: 0.55rem; height: 0.55rem; border-radius: 9999px; background: #25d366; box-shadow: 0 0 0 3px rgb(37 211 102 / 0.25); }
 .chip-escenario:active {
   transform: scale(0.97);
 }

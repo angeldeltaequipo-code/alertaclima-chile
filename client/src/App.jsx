@@ -628,7 +628,7 @@ export default function App() {
   // La única forma de entrar es con cuenta (Google; Apple en iPhone). Mientras no la haya, solo se ve el portón.
   if (cuenta.porton) {
     return (
-      <Porton cuenta={cuenta} estado={cuenta.porton} onReintentar={cuenta.reintentar} />
+      <Porton cuenta={cuenta} estado={cuenta.porton} onReintentar={cuenta.reintentar} invitacion={invitacionFamilia} />
     )
   }
 
