@@ -23,9 +23,34 @@ export function describirCielo(codigo) {
 
 const cache = new Map()
 
+// Centro de cada comuna: del mapa de la base si lo tiene; si no, del listado de la app (mismo repositorio).
+let centros = null
+async function centrosDeLaApp() {
+  if (centros) return centros
+  centros = new Map()
+  try {
+    const { readFile } = await import('node:fs/promises')
+    const ruta = new URL('../../client/src/data/comunas.json', import.meta.url)
+    const regiones = JSON.parse(await readFile(ruta, 'utf8'))
+    for (const r of regiones) for (const c of r.comunas ?? []) if (c.centro) centros.set(c.cut, { nombre: c.nombre, region_nombre: r.nombre, lat: c.centro[0], lng: c.centro[1] })
+  } catch {
+    /* sin el listado: solo la base */
+  }
+  return centros
+}
+
 export async function centroComuna(db, cut) {
-  const { rows } = await db.query('SELECT nombre, region_nombre, ST_Y(ST_PointOnSurface(geom)) AS lat, ST_X(ST_PointOnSurface(geom)) AS lng FROM comunas WHERE cut = $1', [cut])
-  return rows[0] ?? null
+  let fila = null
+  try {
+    const { rows } = await db.query('SELECT nombre, region_nombre, ST_Y(ST_PointOnSurface(geom)) AS lat, ST_X(ST_PointOnSurface(geom)) AS lng FROM comunas WHERE cut = $1', [cut])
+    fila = rows[0] ?? null
+  } catch {
+    fila = null
+  }
+  if (fila?.lat != null && fila?.lng != null) return fila
+  const c = (await centrosDeLaApp()).get(cut)
+  if (!c) return fila
+  return { nombre: fila?.nombre ?? c.nombre, region_nombre: fila?.region_nombre ?? c.region_nombre, lat: c.lat, lng: c.lng }
 }
 
 /** Arma el parte a partir de los datos ya obtenidos (puro, para probarlo). */
