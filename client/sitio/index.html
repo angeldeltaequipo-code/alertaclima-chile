@@ -15,7 +15,7 @@
 <meta property="og:locale" content="es_CL">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/img/zumi-icono.png" type="image/png">
-<link rel="preload" href="/fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
 <link rel="preload" href="/app/zumi/cine/hola.webp" as="image" fetchpriority="high">
 <link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
 <script>
@@ -32,13 +32,15 @@
 </script>
 <style>
 @font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(fuentes/archivo.woff2) format('woff2-variations'),url(fuentes/archivo.woff2) format('woff2')}
+/* Fuente de reemplazo con las métricas de Archivo: mientras baja la de verdad, el texto ocupa casi lo mismo y nada salta */
+@font-face{font-family:'Archivo Reemplazo';src:local('Arial Bold'),local('Arial'),local('Roboto'),local('Helvetica Neue');ascent-override:87.8%;descent-override:21%;line-gap-override:0%;size-adjust:96%}
 :root{
   --noche:#0f1d2e; --noche-2:#16283d; --glaciar:#eef3f6; --blanco:#ffffff;
   --tinta:#14202c; --pizarra:#536577; --linea:#d5dfe6;
   --panda:#c8501f; --panda-hondo:#a63f14; --crema-panda:#f6dcc9;
   --verde:#1e7a4c; --ambar:#e3a020; --roja:#c9302c;
   --r-tel:34px; --ancho:1180px;
-  --f:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f:'Archivo','Archivo Reemplazo',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -752,13 +754,13 @@ footer{background:#3b2a1f;color:#f3dfcd}
         <p class="historia-globo"><b>ZUMI</b><span id="h-dice">¡Hola! Tócame y te cuento cómo está el día.</span></p>
       </div>
       <div class="tel historia-tel" id="h-tel">
-        <video data-demo="charm" src="video/charm.mp4" poster="video/charm.jpg" muted loop playsinline preload="metadata" class="activo"></video>
-        <video data-demo="looks" src="video/looks.mp4" poster="video/looks.jpg" muted loop playsinline preload="none"></video>
-        <video data-demo="riesgos" src="video/riesgos.mp4" poster="video/riesgos.jpg" muted loop playsinline preload="none"></video>
-        <video data-demo="mapa" src="video/mapa.mp4" poster="video/mapa.jpg" muted loop playsinline preload="none"></video>
-        <video data-demo="ruta" src="video/ruta.mp4" poster="video/ruta.jpg" muted loop playsinline preload="none"></video>
+        <video data-demo="charm" src="video/charm.mp4" data-poster="video/charm.jpg" muted loop playsinline preload="none" class="activo"></video>
+        <video data-demo="looks" src="video/looks.mp4" data-poster="video/looks.jpg" muted loop playsinline preload="none"></video>
+        <video data-demo="riesgos" src="video/riesgos.mp4" data-poster="video/riesgos.jpg" muted loop playsinline preload="none"></video>
+        <video data-demo="mapa" src="video/mapa.mp4" data-poster="video/mapa.jpg" muted loop playsinline preload="none"></video>
+        <video data-demo="ruta" src="video/ruta.mp4" data-poster="video/ruta.jpg" muted loop playsinline preload="none"></video>
         <img data-demo="familia" src="img/familia.webp" alt="" loading="lazy">
-        <video data-demo="paseo" src="video/paseo.mp4" poster="video/paseo.jpg" muted loop playsinline preload="none"></video>
+        <video data-demo="paseo" src="video/paseo.mp4" data-poster="video/paseo.jpg" muted loop playsinline preload="none"></video>
         <img data-demo="llamada" src="img/llamada.webp" alt="" loading="lazy">
       </div>
     </div>
