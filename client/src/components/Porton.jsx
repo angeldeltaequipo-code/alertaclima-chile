@@ -1,0 +1,139 @@
+// El portón de ZUMI: la única forma de entrar es con una cuenta (Google; Apple en iPhone).
+// Es lo primero que ve una persona nueva, así que presenta a ZUMI con cariño y sin ruido.
+// Las llamadas de emergencia quedan a mano aunque no se haya entrado: eso nunca se bloquea.
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { esNativa, plataforma } from '../services/nativo'
+import { ocupar } from '../services/narrador'
+
+const BotonGoogle = lazy(() => import('./BotonGoogle'))
+const ZumiCine = lazy(() => import('./ZumiCine'))
+
+const URL_PLAY = import.meta.env.VITE_URL_PLAY || ''
+const URL_APP_STORE = import.meta.env.VITE_URL_APP_STORE || ''
+
+const PROMESAS = [
+  ['Alertas oficiales explicadas', 'SENAPRED, sismos y tsunamis, en palabras simples y al momento.'],
+  ['Tu familia en el mapa', 'Sabes dónde están los tuyos y les avisas que estás bien con un toque.'],
+  ['SOS en un toque', 'Llamas al 131, 132 o 133 y mandas tu ubicación exacta por SMS.'],
+]
+
+/**
+ * `cuenta` viene de useCuenta. `estado`: 'cargando' (aún no se sabe si el servidor tiene cuentas),
+ * 'sin-sesion' (hay que entrar), 'sin-conexion' (no se pudo consultar) .
+ */
+export default function Porton({ cuenta, estado, onReintentar }) {
+  const escena = new Date().getHours() >= 20 || new Date().getHours() < 7 ? 'noche' : 'sala'
+  const [gesto, setGesto] = useState('saludo')
+  const caja = useRef(null)
+  useEffect(() => {
+    caja.current?.focus({ preventScroll: true })
+    const libre = ocupar('porton') // ZUMI no habla ni saluda mientras el portón está cerrado
+    const t = setTimeout(() => setGesto(null), 2600)
+    return () => {
+      clearTimeout(t)
+      libre()
+    }
+  }, [])
+  const nativa = esNativa()
+  const ios = plataforma() === 'ios'
+
+  return (
+    <div ref={caja} tabIndex={-1} className="porton fixed inset-0 z-[1100] flex flex-col overflow-hidden bg-black text-white outline-none" role="dialog" aria-modal="true" aria-labelledby="t-porton">
+      {/* ZUMI saluda arriba; el degradado deja legible lo de abajo */}
+      <div className="relative min-h-0 flex-1">
+        <Suspense fallback={null}>
+          <ZumiCine escena={escena} estado="reposo" gesto={gesto} posicion={[0.5, 0.3]} />
+        </Suspense>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black to-transparent" aria-hidden="true" />
+        <div className="safe-top absolute top-0 left-0 flex items-center gap-2 p-3">
+          <img src={`${import.meta.env.BASE_URL}zumi/zumi-portal-256.webp`} alt="" width="28" height="28" className="rounded-lg" />
+          <span className="text-[15px] font-black tracking-tight">ZUMI</span>
+        </div>
+      </div>
+
+      <div className="safe-bottom relative shrink-0 px-5 pb-4">
+        <h1 id="t-porton" className="titulo-x text-[27px] leading-[1.05]">
+          Hola, soy ZUMI.
+          <br />
+          <span className="text-white/80">Te cuido cuando llueve, tiembla o se quema el cerro.</span>
+        </h1>
+        <ul className="mt-3 space-y-1.5">
+          {PROMESAS.map(([t, d]) => (
+            <li key={t} className="flex gap-2.5 text-[13.5px] leading-snug">
+              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-senal" aria-hidden="true" />
+              <span>
+                <b>{t}.</b> <span className="text-white/70">{d}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-4">
+          {estado === 'cargando' && (
+            <div className="mx-auto flex min-h-12 max-w-[360px] items-center justify-center rounded-full bg-white/10 text-[15px] text-white/80" aria-live="polite">
+              Conectando con ZUMI…
+            </div>
+          )}
+          {estado === 'sin-sesion' && (
+            <Suspense fallback={<div className="mx-auto min-h-12 max-w-[360px] rounded-full bg-white/10" />}>
+              <BotonGoogle clientId={cuenta.clientId} onListo={() => {}} />
+            </Suspense>
+          )}
+          {estado === 'sin-conexion' && (
+            <div className="mx-auto max-w-[360px] text-center">
+              <p className="text-[15px] text-white/85">No pude conectar con ZUMI. Revisa tu internet e intenta de nuevo.</p>
+              <button type="button" onClick={onReintentar} className="mt-3 min-h-12 w-full rounded-full bg-white text-[17px] font-semibold text-black">
+                Reintentar
+              </button>
+            </div>
+          )}
+          <p className="mx-auto mt-2.5 max-w-[360px] text-center text-[12px] leading-snug text-white/60">
+            {estado === 'sin-sesion' ? `Gratis, en un toque. Entrar con ${ios && nativa ? 'Apple o ' : ''}Google es la única forma de usar ZUMI: así tu familia te encuentra y tus ajustes te siguen en cualquier teléfono.` : ''}{' '}
+            Al continuar aceptas los{' '}
+            <a href={`${import.meta.env.BASE_URL}terminos.html`} className="underline" target="_blank" rel="noopener">
+              términos
+            </a>{' '}
+            y la{' '}
+            <a href={`${import.meta.env.BASE_URL}privacidad.html`} className="underline" target="_blank" rel="noopener">
+              privacidad
+            </a>
+            .
+          </p>
+        </div>
+
+        {!nativa && (URL_PLAY || URL_APP_STORE) && (
+          <div className="mt-4 flex items-center justify-center gap-2 text-[13px] text-white/70">
+            <span>O descárgala:</span>
+            {URL_PLAY && (
+              <a href={URL_PLAY} className="rounded-full border border-white/25 px-3 py-1.5 font-semibold text-white" target="_blank" rel="noopener">
+                Google Play
+              </a>
+            )}
+            {URL_APP_STORE && (
+              <a href={URL_APP_STORE} className="rounded-full border border-white/25 px-3 py-1.5 font-semibold text-white" target="_blank" rel="noopener">
+                App Store
+              </a>
+            )}
+          </div>
+        )}
+
+        {/* La emergencia nunca espera a que alguien inicie sesión */}
+        <p className="mt-3 text-center text-[12.5px] text-white/60">
+          ¿Emergencia?{' '}
+          <a href="tel:131" className="font-bold text-white underline">
+            131
+          </a>{' '}
+          SAMU ·{' '}
+          <a href="tel:132" className="font-bold text-white underline">
+            132
+          </a>{' '}
+          Bomberos ·{' '}
+          <a href="tel:133" className="font-bold text-white underline">
+            133
+          </a>{' '}
+          Carabineros
+        </p>
+      </div>
+    </div>
+  )
+}

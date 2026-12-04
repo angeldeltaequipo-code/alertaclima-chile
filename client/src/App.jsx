@@ -91,6 +91,7 @@ const DetalleAlertas = lazySeguro(() => import('./components/DetalleAlertas'))
 const Bienvenida = lazySeguro(() => import('./components/Bienvenida'))
 const SelectorComuna = lazySeguro(() => import('./components/SelectorComuna'))
 const PuertaCuenta = lazySeguro(() => import('./components/PuertaCuenta'))
+const Porton = lazySeguro(() => import('./components/Porton'))
 const FichaFoco = lazySeguro(() => import('./components/FichaFoco'))
 const TrasSismo = lazySeguro(() => import('./components/TrasSismo'))
 const PantallaSOS = lazySeguro(() => import('./components/SOS').then((m) => ({ default: m.PantallaSOS })))
@@ -623,6 +624,15 @@ export default function App() {
     if (ambienteMusica) fijarAmbiente(ambienteMusica)
   }, [ambienteMusica])
   const ultimoDato = [clima.datos?.obtenido, radar.ultimaCarga].filter(Boolean).sort((a, b) => b - a)[0]
+
+  // La única forma de entrar es con cuenta (Google; Apple en iPhone). Mientras no la haya, solo se ve el portón.
+  if (cuenta.porton) {
+    return (
+      <Suspense fallback={<div className="fixed inset-0 bg-black" aria-busy="true" />}>
+        <Porton cuenta={cuenta} estado={cuenta.porton} onReintentar={cuenta.reintentar} />
+      </Suspense>
+    )
+  }
 
   return (
     <div className="con-cosmos relative isolate flex h-full flex-col">
