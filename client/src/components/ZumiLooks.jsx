@@ -14,9 +14,9 @@ export const LOOKS = [
   { id: 'invierno', nombre: 'Mezclilla', fotoDia: 'mezclilla-dia' },
   { id: 'casual', nombre: 'Casual', toque: 'casual-rie' },
   { id: 'lector', nombre: 'Lector' },
-  { id: 'elegante', nombre: 'Elegante' },
+  { id: 'elegante', nombre: 'Elegante', videos: { noche: ['elegante-bosteza'] } },
   { id: 'urbano', nombre: 'Urbano' },
-  { id: 'campamento', nombre: 'Campamento', videos: { noche: ['campamento-escucha'], dia: ['campamento-escucha'] } },
+  { id: 'campamento', nombre: 'Campamento', videos: { noche: ['campamento-escucha'], dia: ['campamento-escucha'] }, toque: 'campamento-rie' },
   { id: 'explorador', nombre: 'Explorador' },
   { id: 'montana', nombre: 'Montaña' },
 ]
