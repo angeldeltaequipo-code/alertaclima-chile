@@ -7,6 +7,7 @@
 // - Se comparte solo si la persona lo activa, se ve quién ve tu ubicación y se puede salir cuando sea.
 // - En la web la ubicación se actualiza mientras la app está abierta (los navegadores no permiten
 //   rastrear en segundo plano); al abrir la app se envía al tiro.
+import { URL_APP } from './compartir'
 import { API_URL } from './reportes'
 
 const CLAVE = 'ac:familia-gps'
@@ -42,7 +43,9 @@ export function crearFamilia({ nombre, rol }) {
 export function enlaceInvitacion(g = leerGrupo()) {
   if (!g) return null
   const de = g.yo?.nombre ? `&de=${encodeURIComponent(g.yo.nombre)}` : ''
-  return `${location.origin}${import.meta.env.BASE_URL}#familia=${g.grupo}.${g.clave}${de}`
+  // Siempre la dirección pública de la app (desde el teléfono nativo o la web): la persona invitada la abre
+  // en su navegador. Antes se armaba con la base relativa «./» y salía «zumichile.com./#familia», rota en WhatsApp.
+  return `${URL_APP}#familia=${g.grupo}.${g.clave}${de}`
 }
 
 const PENDIENTE = 'ac:familia-invitacion'
