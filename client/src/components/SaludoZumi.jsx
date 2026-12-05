@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { hablar } from '../services/narrador'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
 import { avisarAmaneci, tocaPreguntarAmanecer } from '../services/familiaGPS'
+import { mensajeAmable } from '../services/errores'
 
 const K = 'ac:saludo-dia'
 const hoyClave = () => new Date().toISOString().slice(0, 10)
@@ -74,7 +75,7 @@ export default function SaludoZumi({ datos, quien, textoHola, onPreguntar, onEsc
       setPaso('listo')
       setTimeout(cerrar, 2600)
     } catch (e) {
-      setError(e?.message ?? 'No pude activar los avisos.')
+      setError(mensajeAmable(e, 'No pude activar los avisos'))
     }
   }
 

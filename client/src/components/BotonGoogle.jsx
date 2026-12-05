@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cargarGoogle, ingresar, ingresarNativo } from '../services/cuenta'
 import { esNativa, plataforma } from '../services/nativo'
+import { mensajeAmable } from '../services/errores'
 
 /** Botón oficial «Continuar con Google» (y «Continuar con Apple» en iPhone). Al terminar llama a onListo(usuario). */
 export default function BotonGoogle(props) {
@@ -19,7 +20,7 @@ function BotonesNativos({ onListo }) {
       const u = await ingresarNativo(proveedor)
       if (u) onListo?.(u)
     } catch (e) {
-      setError(e.message)
+      setError(mensajeAmable(e, 'No pude entrar con Google'))
     } finally {
       setEntrando(null)
     }
@@ -85,7 +86,7 @@ function BotonWeb({ clientId, onListo }) {
               const u = await ingresar(credential)
               listo.current?.(u)
             } catch (e) {
-              setError(e.message)
+              setError(mensajeAmable(e, 'No pude entrar con Google'))
             } finally {
               setEntrando(false)
             }
@@ -103,7 +104,7 @@ function BotonWeb({ clientId, onListo }) {
           width: ancho,
         })
       })
-      .catch((e) => vivo && setError(e.message))
+      .catch((e) => vivo && setError(mensajeAmable(e, 'No pude entrar con Google')))
     return () => {
       vivo = false
     }

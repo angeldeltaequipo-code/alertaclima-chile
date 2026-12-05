@@ -6,6 +6,7 @@ import { AjustesNotificaciones } from './Notificaciones'
 import BotonGoogle from './BotonGoogle'
 import { setVibrarActivado, vibracionSoportada, vibrar, vibrarActivado } from '../services/aviso'
 import { hablar } from '../services/narrador'
+import { mensajeAmable } from '../services/errores'
 
 function AjusteVibracion() {
   const [activo, setActivo] = useState(vibrarActivado)
@@ -174,7 +175,7 @@ function TuCuenta({ cuenta }) {
         )}
         <div className="min-w-0">
           <p className="truncate text-[18px] font-bold">{u.nombre}</p>
-          <p className="text-[14px] text-texto-2">Así te ven los demás en el chat. N.º de cuenta: {u.id}</p>
+          <p className="text-[14px] text-texto-2">Así te ven los demás en el chat.</p>
         </div>
       </div>
       <button type="button" onClick={cuenta.salir} className="min-h-12 w-full rounded-xl bg-superficie-2 text-[16px] font-bold">
@@ -194,7 +195,7 @@ function TuCuenta({ cuenta }) {
                 try {
                   await cuenta.borrar()
                 } catch (e) {
-                  setError(e.message)
+                  setError(mensajeAmable(e, 'No se pudo'))
                 }
               }}
               className="min-h-11 flex-1 rounded-lg bg-peligro font-bold text-white"

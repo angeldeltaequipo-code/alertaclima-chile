@@ -3,6 +3,7 @@
 // Chile y accesos directos a lo que publican SpaceX y Elon Musk en X.
 // Fuentes abiertas: The Space Devs (Launch Library 2) y Spaceflight News API. Se guardan 1 hora.
 import { useEffect, useState } from 'react'
+import { mensajeAmable } from '../services/errores'
 
 const LANZAMIENTOS = 'https://ll.thespacedevs.com/2.2.0/launch/upcoming/?lsp__name=SpaceX&limit=6&mode=normal'
 const NOTICIAS = 'https://api.spaceflightnewsapi.net/v4/articles/?search=SpaceX&limit=6&ordering=-published_at'
@@ -63,7 +64,7 @@ export default function EspacioSpaceX() {
   useEffect(() => {
     conCache('ac:spacex:lanz', LANZAMIENTOS)
       .then((d) => setLanz(d.results ?? []))
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(mensajeAmable(e, 'No se pudo cargar')))
     conCache('ac:spacex:noticias', NOTICIAS)
       .then((d) => setNoticias(d.results ?? []))
       .catch(() => setNoticias([]))

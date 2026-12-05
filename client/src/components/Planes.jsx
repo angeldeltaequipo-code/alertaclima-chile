@@ -4,6 +4,7 @@ import { cancelarWeb, compraEnApp, comprarEnTienda, empezarPruebaGratis, gestion
 import { esNativa } from '../services/nativo'
 import { poseZumi } from './ZumiTeCuenta'
 import { rastro } from '../services/rastro'
+import { mensajeAmable } from '../services/errores'
 
 const clp = (n) => `$${Math.round(n).toLocaleString('es-CL')}`
 
@@ -105,7 +106,7 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
           onCerrar()
         }
       } catch (e) {
-        setError(e.message)
+        setError(mensajeAmable(e, 'No se pudo'))
       } finally {
         setOcupado(false)
       }
@@ -117,7 +118,7 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
       rastro('plan', `web:${nivel}:${periodo}`)
       await pagarEnWeb(nivel, periodo, correo.trim())
     } catch (e) {
-      setError(e.message)
+      setError(mensajeAmable(e, 'No se pudo'))
       setOcupado(false)
     }
   }
@@ -137,7 +138,7 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
       await plan.refrescar()
       onCerrar()
     } catch (e) {
-      setError(e.message)
+      setError(mensajeAmable(e, 'No se pudo'))
     } finally {
       setOcupado(false)
     }

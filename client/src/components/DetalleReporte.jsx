@@ -2,6 +2,7 @@ import { useState } from 'react'
 import IconoReporte from './IconoReporte'
 import { hace, miVoto, nombreCategoria } from '../services/reportes'
 import { denunciarFoto, enlaceStreetView, urlFoto } from '../services/fotos'
+import { mensajeAmable } from '../services/errores'
 
 /** Ficha de un reporte vecinal: foto, qué pasa, votos y enlace para reconocer la calle. */
 export default function DetalleReporte({ reporte, onVotar, onCerrar }) {
@@ -26,7 +27,7 @@ export default function DetalleReporte({ reporte, onVotar, onCerrar }) {
           : 'Gracias. Varios vecinos avisaron que ya no está: lo retiramos del mapa.',
       )
     } catch (e) {
-      setMensaje(e.message)
+      setMensaje(mensajeAmable(e, 'No se pudo'))
     } finally {
       setEnviando(false)
     }
@@ -38,7 +39,7 @@ export default function DetalleReporte({ reporte, onVotar, onCerrar }) {
       const r = await denunciarFoto(reporte.foto_id)
       setMensaje(r.oculta ? 'Gracias. La foto quedó oculta hasta que la revisemos.' : 'Gracias, recibimos tu aviso sobre la foto.')
     } catch (e) {
-      setMensaje(e.message)
+      setMensaje(mensajeAmable(e, 'No se pudo'))
     }
   }
 

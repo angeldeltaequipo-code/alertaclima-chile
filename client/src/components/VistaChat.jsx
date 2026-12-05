@@ -5,6 +5,7 @@ import { useChat } from '../hooks/useChat'
 import { LARGO_MAXIMO, achicarFoto, urlFoto } from '../services/chat'
 import { hhmm } from '../services/formato'
 import { guardar, leer } from '../services/almacen'
+import { mensajeAmable } from '../services/errores'
 
 const iniciales = (n) =>
   n
@@ -117,7 +118,7 @@ function Mensaje({ m, propio, miNombre, onDenunciar, onBorrar }) {
       await fn()
       setAviso(texto)
     } catch (e) {
-      setAviso(e.message)
+      setAviso(mensajeAmable(e, 'No se pudo'))
     }
   }
   // Te nombran: la línea se destaca, como una mención.
@@ -256,7 +257,7 @@ export default function VistaChat({ cuenta, comuna, enLinea, visible }) {
       if (r.aviso.datosOcultos) setAviso('Ocultamos un teléfono, RUT o correo para protegerte. Para avisar a tu familia usa el botón SOS.')
       else if (r.aviso.censurado) setAviso('Tapamos algunas palabras. Mantengamos el chat respetuoso.')
     } catch (err) {
-      setError(err.message)
+      setError(mensajeAmable(err, 'No se pudo enviar'))
     } finally {
       setEnviando(false)
     }
@@ -276,7 +277,7 @@ export default function VistaChat({ cuenta, comuna, enLinea, visible }) {
       setEspera(r.lento || 4)
       if (r.aviso.datosOcultos) setAviso('Ocultamos un teléfono, RUT o correo para protegerte.')
     } catch (err) {
-      setError(err.message)
+      setError(mensajeAmable(err, 'No se pudo enviar'))
     } finally {
       setEnviando(false)
     }
@@ -290,7 +291,7 @@ export default function VistaChat({ cuenta, comuna, enLinea, visible }) {
       const blob = await achicarFoto(f)
       setFoto({ blob, url: URL.createObjectURL(blob) })
     } catch (err) {
-      setError(err.message)
+      setError(mensajeAmable(err, 'No se pudo enviar'))
     }
   }
   const quitarFoto = () => {

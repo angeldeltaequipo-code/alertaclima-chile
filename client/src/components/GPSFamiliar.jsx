@@ -35,6 +35,7 @@ import IconoClima from './IconoClima'
 import { colorDe } from './colorFamilia'
 import EstoyBien from './EstoyBien'
 import { avisarEventos } from '../services/familiaAlertas'
+import { mensajeAmable } from '../services/errores'
 
 const MapaFamilia = lazy(() => import('./MapaFamilia'))
 const ROLES = ['Mamá', 'Papá', 'Hijo', 'Hija', 'Abuela', 'Abuelo', 'Pareja', 'Hermano', 'Hermana']
@@ -603,7 +604,7 @@ export default function GPSFamiliar({ invitacion = null, onInvitacionUsada = () 
           setEventos(eventosDeHoy())
           window.dispatchEvent(new CustomEvent('ac:familia-ubicaciones', { detail: l }))
         })
-        .catch((e) => vivo && setError(e.message))
+        .catch((e) => vivo && setError(mensajeAmable(e, 'No se pudo')))
     leer()
     const t = setInterval(leer, 20e3)
     const alVolver = () => !document.hidden && leer()

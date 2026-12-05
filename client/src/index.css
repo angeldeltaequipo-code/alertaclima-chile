@@ -152,7 +152,10 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
 }
+/* iPhone: sin la espera del doble toque ni zoom accidental al tocar botones y enlaces */
+button, a, [role='button'], input, select, textarea, label { touch-action: manipulation; }
 
 /* Foco visible y grueso: se ve a pleno sol y con guantes de por medio. */
 :focus-visible {

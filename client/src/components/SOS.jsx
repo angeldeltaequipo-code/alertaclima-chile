@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { encenderSirena } from '../services/sirena'
 import { NUMEROS, RESCATES, anotarRastro, contactos, enlaceSMS, enlaceWhatsApp, guardarContactos, mensajeSOS, rastro, ubicacionPrecisa } from '../services/sos'
+import { mensajeAmable } from '../services/errores'
 
 /** Botón SOS flotante: abre la pantalla de emergencia (no llama ni envía nada solo). */
 export function BotonSOS({ onAbrir, arriba = false }) {
@@ -116,7 +117,7 @@ export function PantallaSOS({ nombre, onCerrar, atrapado = false }) {
       anotarRastro(p)
       setUbic(p)
     } catch (e) {
-      setError(e.message)
+      setError(mensajeAmable(e, 'No se pudo'))
     } finally {
       setBuscando(false)
     }

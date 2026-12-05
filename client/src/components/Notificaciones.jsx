@@ -60,8 +60,7 @@ export function AjustesNotificaciones({ notif, comuna }) {
   if (notif.soporte === 'ios-instalar')
     return (
       <>
-        <p className="mb-2 text-[16px]">En iPhone, las notificaciones solo funcionan con la app agregada a tu pantalla de inicio:</p>
-        {PASOS_IPHONE}
+        <p className="text-[16px]">En iPhone, los avisos solo funcionan con ZUMI agregada a tu pantalla de inicio. Sigue los pasos de «Instalar en tu celular», más abajo, y vuelve aquí para activarlos.</p>
       </>
     )
   if (notif.soporte === 'no')

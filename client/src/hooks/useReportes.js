@@ -11,6 +11,7 @@ import {
 } from '../services/reportes'
 import { subirFoto } from '../services/fotos'
 import { alCambiarConexion, escuchar, seguirComuna } from '../services/tiempoReal'
+import { mensajeAmable } from '../services/errores'
 
 const POLLING = 60 * 1000
 
@@ -42,7 +43,7 @@ export function useReportes({ comuna, enLinea }) {
       setReportes(await listarReportes(cut))
       setError(null)
     } catch (e) {
-      setError(e.message)
+      setError(mensajeAmable(e, 'No pude cargar los avisos'))
     }
   }, [cut])
 

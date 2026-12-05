@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as C from '../services/chat'
 import { escuchar, salirChat, unirseChat } from '../services/tiempoReal'
+import { mensajeAmable } from '../services/errores'
 
 /** Mensajes del chat de una comuna, en tiempo real. Solo se activa con sesión y la pestaña visible. */
 export function useChat({ cut, token, activo, enLinea }) {
@@ -26,7 +27,7 @@ export function useChat({ cut, token, activo, enLinea }) {
       })
       .catch((e) => {
         if (!vivo) return
-        setError(e.message)
+        setError(mensajeAmable(e, 'No pude cargar el chat'))
         setEstado('error')
       })
     unirseChat(cut, token).then((r) => vivo && r?.presentes && setPresentes(r.presentes))

@@ -6,6 +6,7 @@ import Hoja from './Hoja'
 import IconoReporte from './IconoReporte'
 import { CATEGORIAS } from '../services/reportes'
 import { comprimirFoto } from '../services/fotos'
+import { mensajeAmable } from '../services/errores'
 
 maplibregl.setWorkerUrl(urlTrabajador)
 
@@ -110,7 +111,7 @@ export default function FormReporte({ inicio, onEnviar, onCerrar }) {
     try {
       await onEnviar({ categoria, titulo: titulo || undefined, descripcion: descripcion || undefined, ...punto }, foto?.blob ?? null)
     } catch (err) {
-      setError(err.message)
+      setError(mensajeAmable(err, 'No pude publicar el aviso'))
       setEnviando(false)
     }
   }

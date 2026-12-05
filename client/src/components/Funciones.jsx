@@ -107,7 +107,8 @@ export default function Funciones({ familia, reportes, nReportes = 0, aire, ciel
     <section aria-label="Más cosas que hace ZUMI" className="pt-1">
       <h2 className="mb-2.5 px-0.5 text-[18px] font-bold">Más cosas que hace ZUMI</h2>
       <ul className="space-y-2.5">
-        {FUNCIONES.filter((f) => contenido[f.id]).map((f, i) => (
+        {/* Mi familia ya tiene su tarjeta arriba (con quién está en vivo); aquí no se repite */}
+        {FUNCIONES.filter((f) => contenido[f.id] && f.id !== 'familia').map((f, i) => (
           <li key={f.id} className={`funcion acento-${f.acento} entrar flex items-stretch overflow-hidden`} style={{ animationDelay: `${80 + i * 60}ms` }}>
             <button type="button" onClick={() => (f.id === 'paseo' ? window.dispatchEvent(new CustomEvent('ac:paseo')) : setAbierta(f.id))} className="flex min-h-[5.5rem] min-w-0 flex-1 items-center gap-3 p-4 text-left">
               <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="funcion-icono shrink-0" aria-hidden="true">

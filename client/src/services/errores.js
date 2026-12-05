@@ -35,3 +35,18 @@ export function vigilarErrores() {
   window.addEventListener('error', (e) => reportarError(e.error ?? e.message, 'error'))
   window.addEventListener('unhandledrejection', (e) => reportarError(e.reason, 'promesa'))
 }
+const TECNICO = /cannot read|undefined|null|is not a function|failed to fetch|networkerror|load failed|unexpected token|json|aborted|timeout|typeerror|syntaxerror|referenceerror|\b(4|5)\d\d\b|<!doctype|^\s*$/i
+const CONEXION = /failed to fetch|networkerror|load failed|aborted|timeout|offline/i
+
+/**
+ * Devuelve un mensaje legible. Si el error ya viene en palabras (los del servidor llegan en español,
+ * p. ej. «Primero activa los avisos»), se respeta; si es técnico, se traduce a algo útil.
+ */
+export function mensajeAmable(e, contexto = 'Algo falló') {
+  const m = typeof e === 'string' ? e : e?.message ?? ''
+  if (!navigator.onLine || CONEXION.test(m)) return `${contexto}: parece que no hay internet. Revisa tu conexión e intenta de nuevo.`
+  if (/429|demasiad|límite|limite/i.test(m)) return `${contexto}: demasiados intentos seguidos. Espera un momento e intenta de nuevo.`
+  if (/401|403|sesi[oó]n|token/i.test(m)) return `${contexto}: tu sesión venció. Entra de nuevo con tu cuenta.`
+  if (TECNICO.test(m) || !/[a-záéíóúñ]{3,}\s[a-záéíóúñ]{2,}/i.test(m)) return `${contexto}. Intenta de nuevo en un momento; si sigue igual, cierra y abre la app.`
+  return m
+}
