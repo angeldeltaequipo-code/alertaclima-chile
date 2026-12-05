@@ -97,7 +97,13 @@ export function decidir(pregunta, ctx = {}, { umbral = 0.7 } = {}) {
   const [a, b] = buscar(base, pregunta, 2)
   if (!a || a.puntaje < 0.55) return { tipo: 'nada' }
   const ea = TODAS[a.id]
+  // En una emergencia o un problema de salud nadie tiene tiempo de reformular: ZUMI responde lo más probable
+  // al tiro y deja la puerta abierta. La pregunta «¿te refieres a…?» queda para los temas sin apuro.
+  const urgente = ['emergencias', 'salud'].includes(ea[2]?.tema)
   const duda = b && b.puntaje >= a.puntaje - (globalThis.__ZUMI_DUDA ?? 0.08) && a.puntaje < 0.9 && TODAS[b.id][1] !== ea[1]
+  if (duda && urgente) {
+    return { tipo: 'responder', puntaje: a.puntaje, frase: a.frase, tema: ea[2]?.tema ?? 'general', texto: `${respuestaDe(ea, ctx)} Si te referías a otra cosa, dímelo con otras palabras.` }
+  }
   if (duda) {
     const bonito = (f) => f.charAt(0).toUpperCase() + f.slice(1)
     return { tipo: 'aclarar', puntaje: a.puntaje, opciones: [a.frase, b.frase], texto: `Quiero entenderte bien: ¿me preguntas «${bonito(a.frase)}» o «${bonito(b.frase)}»? Dímelo con otras palabras y te respondo al tiro.` }

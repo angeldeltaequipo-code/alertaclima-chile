@@ -39,7 +39,7 @@ export default [
   ['cuanto mide chile|largo de chile|que tan largo es chile|cuantos kilometros tiene chile de largo', 'Chile continental mide más de 4.200 kilómetros de largo, y en promedio unos 180 kilómetros de ancho. ¡Es uno de los países más largos y angostos del mundo!', T],
   ['cual es el cerro mas alto de chile|montaña mas alta de chile|ojos del salado|volcan mas alto', 'La montaña más alta de Chile es el volcán Ojos del Salado, de casi 6.900 metros, en la región de Atacama. ¡Es el volcán más alto del mundo!', T],
   ['el aconcagua es de chile|donde esta el aconcagua', 'El Aconcagua, el cerro más alto de América, está en Argentina, muy cerca de la frontera con Chile. Desde la ruta a Los Andes se ve imponente.', T],
-  ['cual es el rio mas largo de chile|rio loa|rio mas grande de chile', 'El río más largo de Chile es el Loa, en la región de Antofagasta, con unos 440 kilómetros. El más caudaloso es el Baker, en Aysén.', T],
+  ['cual es el rio mas largo de chile|cual es el rio mas largo|rio loa|rio mas grande de chile', 'El río más largo de Chile es el Loa, en la región de Antofagasta, con unos 440 kilómetros. El más caudaloso es el Baker, en Aysén.', T],
   ['cual es el lago mas grande de chile|lago general carrera|lago llanquihue', 'El lago más grande de Chile es el General Carrera, en Aysén, que compartimos con Argentina. El más grande que está entero en Chile es el Llanquihue.', T],
   ['cuantos habitantes tiene chile|poblacion de chile|cuanta gente vive en chile', 'Según el Censo 2024, en Chile viven cerca de 18,5 millones de personas, y casi 4 de cada 10 en la Región Metropolitana.', T],
   ['con que paises limita chile|vecinos de chile|fronteras de chile', 'Chile limita con Perú al norte, con Bolivia y Argentina al este, y con el océano Pacífico al oeste. Al sur, llega hasta la Antártica.', T],
@@ -110,4 +110,5 @@ export default [
   ['animal nacional de chile|huemul|condor', 'En el escudo de Chile están el cóndor y el huemul, un ciervo del sur que hoy está en peligro de extinción.', T],
   ['que significa chile|de donde viene el nombre chile', 'Hay varias teorías: puede venir del aymara chilli, donde se acaba la tierra, o del quechua chiri, frío. ¡Ninguna está confirmada!', T],
   ['bandera de chile|colores de la bandera|que significa la bandera chilena', 'La bandera de Chile tiene tres colores: el azul del cielo, el blanco de la nieve de la cordillera y el rojo de la sangre de quienes lucharon por la independencia.', T],
+  ['donde se ven mejor las estrellas en chile|mejor lugar para ver estrellas|mejores cielos de chile|donde ir a ver estrellas', 'Los cielos más limpios del mundo están en el norte de Chile: el Valle del Elqui (Vicuña, con el observatorio Mamalluca abierto al público), San Pedro de Atacama y la zona de Antofagasta, donde están los grandes observatorios como Paranal y ALMA. Busca una noche sin luna y lejos de las luces del pueblo.', T],
 ]
