@@ -29,6 +29,7 @@ import { Suspense } from 'react'
 import { lugaresFamilia } from '../services/familiaGPS'
 
 import { destinoCompartido, pareceUbicacion } from '../services/ubicacionCompartida'
+import { mensajeAmable } from '../services/errores'
 const NavegacionZumi = lazySeguro(() => import('./NavegacionZumi'))
 const VistaPreviaRuta = lazySeguro(() => import('./VistaPreviaRuta'))
 
@@ -247,7 +248,7 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
       setEstado('lista')
     } catch (e) {
       if (e.name === 'AbortError') return
-      setError(e.message || 'No pude calcular la ruta')
+      setError(mensajeAmable(e, 'No pude calcular la ruta'))
       setEstado('error')
     }
   }
@@ -375,7 +376,7 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
       {estado === 'calculando' && <p className="mt-4 mb-2 text-[16px] text-white/70">Trazando la ruta y mirando el cielo en cada tramo…</p>}
       {estado === 'error' && (
         <div className="mt-3 mb-1">
-          <p className="text-[15px] text-amber-200">{error}. Revisa tu conexión o prueba otro destino.</p>
+          <p className="text-[15px] text-amber-200">{error}</p>
           <button type="button" onClick={() => elegir(destino)} className="boton-linea mt-3 w-full text-[15px]">
             Reintentar
           </button>

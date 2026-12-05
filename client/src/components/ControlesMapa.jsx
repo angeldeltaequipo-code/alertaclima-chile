@@ -197,6 +197,7 @@ function HojaViaje({ onCerrar, onEmpezar }) {
 }
 
 export default function ControlesMapa({
+  onEnviarUbicacion,
   base,
   onBase,
   modoCalle,
@@ -313,6 +314,19 @@ export default function ControlesMapa({
             etiquetaExplica="Escuchar qué es Qué ver"
           />
         </div>
+        {onEnviarUbicacion && (
+          <button
+            type="button"
+            onClick={onEnviarUbicacion}
+            className="flex min-h-11 items-center gap-2 self-start rounded-full bg-black/80 px-3.5 text-left text-[14px] font-semibold text-white shadow-lg backdrop-blur active:scale-[0.98]"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            Enviar mi ubicación en vivo
+          </button>
+        )}
         <div
           ref={fila}
           onPointerDown={detener}

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ubicación en vivo · ZUMI</title>
+<meta name="description" content="Alguien te mandó su ubicación en vivo con ZUMI. Ábrela y velo en el mapa mientras llegas.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/zumi-icono-96.webp">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--panda:#c8501f;--panda-hondo:#a63f14;--tinta:#1c1208;--tinta2:#5b4a3f;--linea:#e8dccf}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:#eef3f6;display:flex;flex-direction:column}
+#mapa{flex:1;min-height:52vh}
+.panel{background:#fff;border-top:1px solid var(--linea);padding:14px max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right))}
+.quien{display:flex;align-items:center;gap:10px}
+.quien img{width:40px;height:40px;border-radius:12px}
+.quien b{font-size:18px}
+.estado{color:var(--tinta2);font-size:14px;margin:4px 0 0}
+.punto{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1d9e5a;margin-right:6px;animation:late 1.4s infinite}
+.punto.gris{background:#999;animation:none}
+@keyframes late{50%{opacity:.35}}
+.fila{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.boton{flex:1;min-height:48px;border:0;border-radius:999px;font:700 16px/1 inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 14px}
+.primario{background:var(--panda-hondo);color:#fff}
+.secundario{background:#fff;border:2px solid var(--linea);color:var(--tinta)}
+.nota{font-size:12.5px;color:var(--tinta2);margin:12px 0 0;line-height:1.4}
+.leaflet-container{font:inherit}
+.yo{width:16px;height:16px;border-radius:50%;background:#2b7fff;border:3px solid #fff;box-shadow:0 0 0 2px #2b7fff}
+.el{width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.35);background:#fff url(/img/zumi-icono-96.webp) center/cover}
+</style>
+</head>
+<body>
+<div id="mapa" role="region" aria-label="Mapa con la ubicación en vivo"></div>
+<section class="panel" aria-live="polite">
+  <div class="quien"><img src="/img/zumi-icono-96.webp" alt=""><div><b id="nombre">Ubicación en vivo</b><p class="estado" id="estado"><span class="punto gris"></span>Conectando…</p></div></div>
+  <div class="fila">
+    <button id="mi" class="boton secundario" type="button">Mi posición y distancia</button>
+    <a id="zumi" class="boton primario" href="#">Abrir en ZUMI</a>
+  </div>
+  <p class="nota">Lo que ves viaja cifrado: solo quien tiene este enlace puede verlo. La persona lo apaga cuando quiere y se apaga solo a la hora indicada. ZUMI es una app chilena gratuita: <a href="https://zumichile.com">zumichile.com</a>.</p>
+</section>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function () {
+  var API = 'https://alertaclima-api.onrender.com'
+  var m = location.hash.match(/#([A-Za-z0-9_-]{16,64})\.([A-Za-z0-9_-]{32,64})(?:&de=([^&]{1,60}))?/)
+  var estado = document.getElementById('estado'), nombreEl = document.getElementById('nombre')
+  if (!m) { estado.innerHTML = 'Este enlace no es válido o está incompleto.'; return }
+  var grupo = m[1], clave = m[2], de = m[3] ? decodeURIComponent(m[3]) : ''
+  if (de) nombreEl.textContent = de
+  document.getElementById('zumi').href = 'https://zumichile.com/app/#sigue=' + grupo + '.' + clave + (de ? '&de=' + encodeURIComponent(de) : '')
+
+  var mapa = L.map('mapa', { zoomControl: false }).setView([-35.4, -71.6], 6)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© colaboradores de OpenStreetMap' }).addTo(mapa)
+  L.control.zoom({ position: 'topright' }).addTo(mapa)
+  var pin = null, circulo = null, yo = null, linea = null, miPos = null, ultima = null, primera = true
+
+  function deB64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '==='.slice((s.length + 3) % 4); return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0) }) }
+  var llave = crypto.subtle.importKey('raw', deB64(clave), 'AES-GCM', false, ['decrypt'])
+  function hace(t) { var s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'hace ' + s + ' s' : s < 3600 ? 'hace ' + Math.round(s / 60) + ' min' : 'hace ' + Math.round(s / 3600) + ' h' }
+  function km(a, b) { var R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180; var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2); return 2 * R * Math.asin(Math.sqrt(x)) }
+  function pintar() {
+    if (!ultima) return
+    var p = [ultima.lat, ultima.lng]
+    if (!pin) { pin = L.marker(p, { icon: L.divIcon({ className: '', html: '<div class="el"></div>', iconSize: [46, 46], iconAnchor: [23, 23] }) }).addTo(mapa); circulo = L.circle(p, { radius: ultima.precision || 30, color: '#c8501f', weight: 1, fillOpacity: .12 }).addTo(mapa) }
+    else { pin.setLatLng(p); circulo.setLatLng(p).setRadius(ultima.precision || 30) }
+    var txt = '<span class="punto' + (ultima.terminado ? ' gris' : '') + '"></span>' + (ultima.terminado ? 'Dejó de compartir. Última posición ' : 'En vivo · ') + hace(ultima.t) + (ultima.vel ? ' · ' + ultima.vel + ' km/h' : '') + (ultima.bateria != null ? ' · batería ' + ultima.bateria + ' %' : '')
+    if (miPos) { var d = km(miPos, ultima); txt += ' · a ' + (d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km') + ' de ti'; if (!linea) linea = L.polyline([[miPos.lat, miPos.lng], p], { color: '#2b7fff', dashArray: '6 8', weight: 3 }).addTo(mapa); else linea.setLatLngs([[miPos.lat, miPos.lng], p]) }
+    estado.innerHTML = txt
+    if (ultima.nombre) nombreEl.textContent = ultima.nombre
+    if (primera) { mapa.setView(p, 16); primera = false }
+  }
+  function leer() {
+    fetch(API + '/api/familia/' + grupo, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { miembros: [] } }).then(function (j) {
+      var ms = j.miembros || []
+      if (!ms.length) { if (!ultima) estado.innerHTML = '<span class="punto gris"></span>Esperando su primera ubicación… (si pasó la hora, el enlace ya venció)'; return }
+      return llave.then(function (k) {
+        return Promise.all(ms.map(function (x) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(x.iv) }, k, deB64(x.datos)).then(function (b) { return JSON.parse(new TextDecoder().decode(b)) }).catch(function () { return null }) }))
+      }).then(function (ds) {
+        var d = ds.filter(Boolean).sort(function (a, b) { return b.t - a.t })[0]
+        if (!d) return
+        if (d.hasta && Date.now() > d.hasta) d.terminado = true
+        ultima = d; pintar()
+      })
+    }).catch(function () { if (!ultima) estado.innerHTML = '<span class="punto gris"></span>Sin conexión. Reintento en unos segundos.' })
+  }
+  leer(); setInterval(leer, 10000); setInterval(pintar, 15000)
+  document.getElementById('mi').addEventListener('click', function () {
+    if (!navigator.geolocation) return
+    navigator.geolocation.watchPosition(function (pos) {
+      miPos = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+      if (!yo) yo = L.marker([miPos.lat, miPos.lng], { icon: L.divIcon({ className: '', html: '<div class="yo"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(mapa); else yo.setLatLng([miPos.lat, miPos.lng])
+      if (ultima) mapa.fitBounds(L.latLngBounds([[miPos.lat, miPos.lng], [ultima.lat, ultima.lng]]), { padding: [40, 40] })
+      pintar()
+    }, function () { estado.innerHTML += ' · No pude leer tu posición.' }, { enableHighAccuracy: true, maximumAge: 10000 })
+  })
+})()
+</script>
+</body>
+</html>

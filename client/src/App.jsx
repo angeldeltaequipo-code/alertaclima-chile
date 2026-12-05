@@ -92,6 +92,9 @@ const Bienvenida = lazySeguro(() => import('./components/Bienvenida'))
 const SelectorComuna = lazySeguro(() => import('./components/SelectorComuna'))
 const PuertaCuenta = lazySeguro(() => import('./components/PuertaCuenta'))
 import Porton from './components/Porton'
+import Seguimiento from './components/Seguimiento'
+import EnviarUbicacion from './components/EnviarUbicacion'
+import { retomarEnvio, seguimientoEnDireccion } from './services/ubicacionViva'
 const FichaFoco = lazySeguro(() => import('./components/FichaFoco'))
 const TrasSismo = lazySeguro(() => import('./components/TrasSismo'))
 const PantallaSOS = lazySeguro(() => import('./components/SOS').then((m) => ({ default: m.PantallaSOS })))
@@ -239,6 +242,9 @@ export default function App() {
   const [navPos, setNavPos] = useState(null) // posición mientras ZUMI te guía
   // GPS familiar: invitación que llegó en el enlace, y ubicaciones para pintar en el mapa
   const [invitacionFamilia, setInvitacionFamilia] = useState(() => invitacionEnDireccion())
+  const [seguido, setSeguido] = useState(() => seguimientoEnDireccion()) // alguien me mandó su ubicación en vivo
+  const [posSeguido, setPosSeguido] = useState(null)
+  const [hojaUbicacion, setHojaUbicacion] = useState(false)
   const [familiaMapa, setFamiliaMapa] = useState([])
   useEffect(() => {
     if (leerGrupo()) {
@@ -252,6 +258,8 @@ export default function App() {
       setVista('ahora')
       abrirFuncion('familia')
     }
+    if (seguido) setVista('radar')
+    retomarEnvio()
     const f = (e) => setFamiliaMapa(e.detail ?? [])
     window.addEventListener('ac:familia-ubicaciones', f)
     return () => {
@@ -805,7 +813,7 @@ export default function App() {
                 lugares={lugaresMapa}
                 onLugar={(l) => setViaje(lugarPorId(l.id))}
                 viaje={viaje}
-                familia={familiaMapa}
+                familia={posSeguido && seguido ? [...familiaMapa, { id: `vivo-${seguido.grupo}`, nombre: posSeguido.nombre || seguido.de || 'En vivo', lat: posSeguido.lat, lng: posSeguido.lng, t: posSeguido.t, precision: posSeguido.precision }] : familiaMapa}
                 ruta={rutaMapa}
                 seguir={navPos}
               />
@@ -843,8 +851,22 @@ export default function App() {
               />
             </Suspense>
           )}
+          {seguido && vista === 'radar' && !rutaAbierta && (
+            <Seguimiento
+              seguido={seguido}
+              miPos={ubicacion}
+              onPosicion={(p) => {
+                setPosSeguido(p)
+                if (!posSeguido) setEnfocarMapa({ lat: p.lat, lng: p.lng, zoom: 15, t: Date.now() })
+              }}
+              onRuta={(destino) => (setViaje(null), setRutaAbierta(destino))}
+              onCerrar={() => (setSeguido(null), setPosSeguido(null))}
+            />
+          )}
+          {hojaUbicacion && <EnviarUbicacion nombre={cuenta.usuario?.nombre ?? ''} onCerrar={() => setHojaUbicacion(false)} />}
           {!navPos && !viaje && <Suspense fallback={null}>
             <ControlesMapa
+            onEnviarUbicacion={() => setHojaUbicacion(true)}
             relieve3d={relieve3d}
             onRelieve3d={(v) => {
               guardar('mapa:3d', v)
