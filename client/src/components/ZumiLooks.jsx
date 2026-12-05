@@ -1,8 +1,6 @@
 // «Looks» de ZUMI: sus estilos (creados con Google Flow / Gemini). Desliza o toca las flechas para
 // cambiarle la ropa; el que elijas queda guardado y ZUMI te saluda con él.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import BocaPegada, { cajaDeBoca } from './BocaPegada'
-import BOCAS from '../../public/zumi/looks/bocas.json'
+import { useEffect, useRef, useState } from 'react'
 
 // videos: momentos en que ZUMI se mueve (cada tanto, solo); toque: lo que hace cuando lo tocas.
 // De día y de noche pueden ser distintos (la ventana de la sala cambia).
@@ -28,18 +26,6 @@ export const LOOKS = [
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
 const K = 'ac:zumi-look'
 
-/** Dónde queda la boca del look en pantalla (la foto va con object-fit: cover y posición 50% 38%). */
-function cajaBoca(lookId, ancho, alto) {
-  const l = BOCAS.looks[lookId]
-  if (!l || !ancho || !alto) return null
-  const iw = BOCAS.ancho
-  const ih = l.alto ?? BOCAS.alto
-  const k = Math.max(ancho / iw, alto / ih)
-  return cajaDeBoca(
-    { ...l, ancho: iw, boca: BOCAS.boca },
-    { left: (ancho - iw * k) * 0.5, top: (alto - ih * k) * 0.38, width: iw * k },
-  )
-}
 
 export function lookGuardado() {
   try {
@@ -75,23 +61,13 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
   const [dia] = useState(esDeDia)
   const hablandoRef = useRef(hablando)
   hablandoRef.current = hablando
-  // si empieza a hablar, el clip suelto se corta: la boca pegada es la que habla
+  // si empieza a hablar, el clip suelto se corta para que no hable encima del video
   useEffect(() => {
     if (hablando) setClip(null)
   }, [hablando])
   const inicio = useRef(null)
   const video = useRef(null)
   const caja = useRef(null)
-  const [medida, setMedida] = useState({ ancho: 0, alto: 0 })
-  useLayoutEffect(() => {
-    const el = caja.current
-    if (!el) return
-    const medir = () => setMedida({ ancho: el.clientWidth, alto: el.clientHeight })
-    medir()
-    const ro = new ResizeObserver(medir)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
   const lk = LOOKS[i]
   const clipsDe = (x) => x.videos?.[dia ? 'dia' : 'noche'] ?? []
   const reproducir = (nombre) => nombre && setClip(`${nombre}:${Date.now()}`)
@@ -127,7 +103,6 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
       /* sin almacenamiento */
     }
   }
-  const l = LOOKS[i]
   return (
     <div
       ref={caja}
@@ -157,11 +132,6 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
             draggable={false}
           />
         ))}
-        {(() => {
-          const fotoId = dia && l.fotoDia ? l.fotoDia : l.id
-          const c = cajaBoca(fotoId, medida.ancho, medida.alto)
-          return c && !clip ? <BocaPegada key={fotoId} hablando={hablando} caja={c} /> : null
-        })()}
       </div>
       {clip && (
         <video

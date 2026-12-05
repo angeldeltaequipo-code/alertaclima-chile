@@ -9,7 +9,6 @@ import { ESCENA, ESPECIALES, POSTER, RUTA_VIDEOS, VIDEOS, ahorroDatos } from '..
 import { alDetenerPelicula, registrarPelicula } from '../services/narrador'
 import { RUTA_CINE, marcarVista } from '../services/cine'
 import { energiaVoz } from '../services/labios'
-import BocaPegada, { cajaDeBoca } from './BocaPegada'
 
 // Pantalla del estudio (donde aparecen los datos), en fracciones de la escena.
 const PANTALLA = { estudio: [0.46, 0.235, 0.52, 0.26], alerta: [0.46, 0.235, 0.52, 0.26] }
@@ -207,13 +206,7 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
   // (para llegar antes a la siguiente sílaba); en cada silencio salta a un cuadro cercano con la boca
   // cerrada y espera ahí. Así nunca queda con la boca abierta callado ni la mueve antes de hablar.
   const bocas = useRef({})
-  const [pieza, setPieza] = useState(null) // nariz y escala de la cara en esta escena (para la boca pegada)
   useEffect(() => {
-    setPieza(null)
-    fetch(`${RUTA_VIDEOS}${escena}/pieza.json`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((p) => p?.nariz && setPieza(p))
-      .catch(() => {})
     if (bocas.current[escena] !== undefined) return
     bocas.current[escena] = null
     fetch(`${RUTA_VIDEOS}${escena}/boca.json`)
@@ -347,11 +340,6 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
             </video>
           )
         })}
-      {/* La boca pegada solo va sobre el póster quieto (modo ahorro): sobre un video que se mueve se despegaría de la cara */}
-      {hablando && c && pieza && ahorro && (() => {
-        const cb = cajaDeBoca(pieza, c)
-        return cb ? <BocaPegada key={escena} hablando caja={cb} /> : null
-      })()}
       {peliculas && (
         <video
           ref={peli}
