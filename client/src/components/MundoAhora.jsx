@@ -26,9 +26,33 @@ function useFamilia() {
 
 // Una fila por señal, a todo el ancho: el texto se lee entero (antes, en tres cajitas, se cortaba:
 // «Tempra…»). Un círculo de color dice de un vistazo si está todo bien.
-function Senal({ tono, icono, rotulo, texto, sub, onClick, vivo = false }) {
+const CALMA = new Set(['#3ddc84', '#9b9ea6'])
+
+/**
+ * Una señal de «tu comuna ahora». Cuando todo está tranquilo es una baldosa compacta (dos por fila);
+ * cuando hay algo que mirar (alerta, temblor, lluvia, foco de calor) ocupa la fila entera y explica.
+ */
+function Senal({ tono, icono, rotulo, texto, sub, onClick, vivo = false, compacta = false }) {
+  if (compacta)
+    return (
+      <button type="button" onClick={onClick} className="senal-ahora senal-compacta flex min-h-[5.6rem] w-full flex-col justify-between rounded-[18px] border px-3 py-2.5 text-left" style={{ '--t': tono }}>
+        <span className="flex w-full items-center justify-between">
+          <span className="relative grid size-9 place-items-center rounded-full text-[18px]" style={{ background: `color-mix(in srgb, ${tono} 22%, transparent)` }} aria-hidden="true">
+            {icono}
+            {vivo && <span className="punto-vivo absolute -top-0.5 -right-0.5" style={{ background: tono }} />}
+          </span>
+          <span className="size-2 rounded-full" style={{ background: tono }} aria-hidden="true" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[12.5px] font-semibold" style={{ color: tono }}>
+            {rotulo}
+          </span>
+          <span className="line-clamp-2 block text-[15px] leading-snug font-semibold">{texto}</span>
+        </span>
+      </button>
+    )
   return (
-    <button type="button" onClick={onClick} className="senal-ahora flex min-h-[4.25rem] w-full items-center gap-3 rounded-[18px] border px-3.5 py-2.5 text-left" style={{ '--t': tono }}>
+    <button type="button" onClick={onClick} className="senal-ahora col-span-2 flex min-h-[4.25rem] w-full items-center gap-3 rounded-[18px] border px-3.5 py-2.5 text-left" style={{ '--t': tono }}>
       <span className="relative grid size-11 shrink-0 place-items-center rounded-full text-[21px]" style={{ background: `color-mix(in srgb, ${tono} 22%, transparent)` }} aria-hidden="true">
         {icono}
         {vivo && <span className="punto-vivo absolute -top-0.5 -right-0.5" style={{ background: tono }} />}
@@ -132,13 +156,19 @@ export default function MundoAhora({ alertas, punto, sismos = null, focos = null
       ? { tono: '#ff4d2e', texto: `Foco de calor a ${Math.max(1, Math.round(fuego.km))} km`, sub: `Visto por satélite ${fuego.hora ? hace(new Date(fuego.hora)) : 'hoy'}${fuego.comuna ? ` en ${fuego.comuna}` : ''} · toca para verlo` }
       : { tono: '#3ddc84', texto: 'Sin focos de calor cerca', sub: 'Vigilo los incendios con satélites de la NASA' }
   return (
-    <section aria-label="Tu mundo ahora" className="flex flex-col gap-2">
-      <Senal tono={alerta.tono} icono="🛡️" rotulo="Alertas del Gobierno" texto={alerta.texto} sub={alerta.sub} onClick={() => onIr('riesgos')} vivo={alertas?.tipo === 'ok'} />
-      <Senal tono={sis.tono} icono="〰️" rotulo="Temblores" texto={sis.texto} sub={sis.sub} onClick={() => onIr('riesgos')} vivo={Boolean(fuerte)} />
-      {inc && <Senal tono={inc.tono} icono="🔥" rotulo="Incendios" texto={inc.texto} sub={inc.sub} onClick={() => window.dispatchEvent(new CustomEvent('ac:ver-focos', { detail: fuego }))} vivo={Boolean(fuego)} />}
-      <Senal tono={ll.tono} icono="☔" rotulo="Lluvia" texto={ll.texto} sub={ll.sub} onClick={() => onIr('radar')} vivo={lluvia?.estado === 'empieza' || lluvia?.estado === 'lloviendo'} />
-      <Senal tono={fam.tono} icono="👨‍👩‍👧" rotulo="Mi familia" texto={fam.texto} sub={fam.sub} onClick={() => abrirFuncion('familia')} vivo={enVivo > 0 || Boolean(sos)} />
-      <Senal tono="#ff5a5f" icono="🆘" rotulo="Emergencia" texto="SOS y alarma de auxilio" sub="Llama, avisa dónde estás o haz sonar el teléfono" onClick={() => window.dispatchEvent(new CustomEvent('ac:sos'))} />
+    <section aria-label="Tu mundo ahora">
+      {/* Vigilancia: compacta cuando está tranquilo, a lo ancho cuando hay algo que mirar */}
+      <div className="vigilancia grid grid-cols-2 gap-2">
+        <Senal tono={alerta.tono} icono="🛡️" rotulo="Alertas" texto={alerta.texto} sub={alerta.sub} onClick={() => onIr('riesgos')} vivo={alertas?.tipo === 'ok'} compacta={CALMA.has(alerta.tono)} />
+        <Senal tono={sis.tono} icono="〰️" rotulo="Temblores" texto={sis.texto} sub={sis.sub} onClick={() => onIr('riesgos')} vivo={Boolean(fuerte)} compacta={CALMA.has(sis.tono)} />
+        {inc && <Senal tono={inc.tono} icono="🔥" rotulo="Incendios" texto={inc.texto} sub={inc.sub} onClick={() => window.dispatchEvent(new CustomEvent('ac:ver-focos', { detail: fuego }))} vivo={Boolean(fuego)} compacta={CALMA.has(inc.tono)} />}
+        <Senal tono={ll.tono} icono="☔" rotulo="Lluvia" texto={ll.texto} sub={ll.sub} onClick={() => onIr('radar')} vivo={lluvia?.estado === 'empieza' || lluvia?.estado === 'lloviendo'} compacta={CALMA.has(ll.tono)} />
+      </div>
+      {/* Las dos acciones que importan: tu gente y la emergencia */}
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Senal tono={fam.tono} icono="👨‍👩‍👧" rotulo="Mi familia" texto={fam.texto} onClick={() => abrirFuncion('familia')} vivo={enVivo > 0 || Boolean(sos)} compacta />
+        <Senal tono="#ff5a5f" icono="🆘" rotulo="Emergencia" texto="SOS y auxilio" onClick={() => window.dispatchEvent(new CustomEvent('ac:sos'))} compacta />
+      </div>
     </section>
   )
 }

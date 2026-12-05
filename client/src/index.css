@@ -1529,6 +1529,9 @@ button, a, [role='button'], input, select, textarea, label { touch-action: manip
 @media (prefers-reduced-motion: reduce) { .barra-historia { animation: none; } }
 .senal-ahora { border-color: color-mix(in srgb, var(--t) 35%, transparent); background: color-mix(in srgb, var(--t) 8%, var(--superficie)); transition: transform 0.15s var(--curva); }
 .senal-ahora:active { transform: scale(0.97); }
+.senal-compacta { background: color-mix(in srgb, var(--t) 6%, var(--superficie)); }
+/* si queda una baldosa sola al final, ocupa la fila */
+.vigilancia > .senal-compacta:last-child:nth-child(odd) { grid-column: span 2; }
 
 /* ---- Pasea con ZUMI ---- */
 .paseo .maplibregl-ctrl-attrib { font-size: 10px; }
