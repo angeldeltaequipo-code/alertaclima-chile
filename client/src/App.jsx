@@ -242,7 +242,9 @@ export default function App() {
   const [navPos, setNavPos] = useState(null) // posición mientras ZUMI te guía
   // GPS familiar: invitación que llegó en el enlace, y ubicaciones para pintar en el mapa
   const [invitacionFamilia, setInvitacionFamilia] = useState(() => invitacionEnDireccion())
-  const [seguido, setSeguido] = useState(() => seguimientoEnDireccion()) // alguien me mandó su ubicación en vivo
+  const [seguido, setSeguido] = useState(() => seguimientoEnDireccion())
+  // Primeros pasos: para quien entra por primera vez (sin comuna guardada). Quien ya usaba ZUMI no los ve.
+  const [primerosPasos, setPrimerosPasos] = useState(() => !leer('primeros-pasos', false) && !leer('comuna', null))
   const [posSeguido, setPosSeguido] = useState(null)
   const [hojaUbicacion, setHojaUbicacion] = useState(false)
   const [familiaMapa, setFamiliaMapa] = useState([])
@@ -1141,10 +1143,15 @@ export default function App() {
         <Suspense fallback={null}><DetalleAlertas comuna={comuna} estado={alertas.estado} onCerrar={() => setVerAlertas(false)} /></Suspense>
       )}
 
-      {(!cut || verRegistro) && !selector && (
+      {(!cut || verRegistro || primerosPasos) && !selector && (
         <Suspense fallback={null}>
           <Bienvenida
             cuenta={cuenta}
+            comunaActual={comuna}
+            onTerminar={() => {
+              guardar('primeros-pasos', true)
+              setPrimerosPasos(false)
+            }}
             onElegir={(c, p) => {
               setVerRegistro(false)
               history.replaceState(null, '', location.pathname)

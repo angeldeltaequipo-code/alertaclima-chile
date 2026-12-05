@@ -1,10 +1,12 @@
-// Primer ingreso: tres pasos cortos, una sola pregunta por pantalla (al estilo de las mejores apps).
-// 1) ZUMI te saluda. 2) ¿Dónde vives? (ubicación o búsqueda instantánea). 3) ¿Cómo te llamo?
-// La cuenta de Google es opcional: se ofrece al final y cuando hace falta (chat, reportes).
+// Primeros pasos (justo después de entrar con la cuenta): una pregunta por pantalla, ZUMI conversando.
+// 1) ¿Dónde vives? 2) ¿Cómo te llamo? 3) ¿Te aviso si pasa algo? (notificaciones) 4) ¿Agregamos a tu familia?
+// Los pasos 3 y 4 se pueden saltar; nada bloquea. Al terminar, ZUMI saluda en su casa.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { alCambiarNarrador, callar, guardarNombre, hablar, nombrePreferido, ocupar } from '../services/narrador'
 import { buscarComunas, comunaEnPunto, comunaPorCut } from '../services/comunas'
-import BotonGoogle from './BotonGoogle'
+import { activar as activarAvisos, permiso as permisoAvisos, soporte as soporteAvisos } from '../services/notificaciones'
+import { crearFamilia, enlaceInvitacion, leerGrupo } from '../services/familiaGPS'
+import { rastro } from '../services/rastro'
 import ZumiCine from './ZumiCine'
 import Hoja from './Hoja'
 
@@ -127,11 +129,13 @@ const PREGUNTAS = [
   ['¿Qué hacen con mis datos?', 'Tu comuna y tu nombre quedan en tu teléfono. Si creas cuenta, guardamos tu nombre con la inicial del apellido y tu foto; nunca vendemos datos.'],
 ]
 
-export default function Bienvenida({ onElegir, onBuscar, cuenta }) {
+export default function Bienvenida({ onElegir, onBuscar, onTerminar, cuenta, comunaActual = null }) {
   // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
   useEffect(() => ocupar('bienvenida'), [])
-  const [paso, setPaso] = useState(0) // 0 hola · 1 comuna · 2 nombre
-  const [elegida, setElegida] = useState(null) // { cut, punto }
+  const [paso, setPaso] = useState(1) // 1 comuna · 2 nombre · 3 avisos · 4 familia
+  const [elegida, setElegida] = useState(() => (comunaActual ? { cut: comunaActual.cut } : null)) // { cut, punto }
+  const [avisos, setAvisos] = useState(null) // null | 'pidiendo' | 'si' | 'no' | 'ios'
+  const [familiaLista, setFamiliaLista] = useState(() => Boolean(leerGrupo()))
   const [texto, setTexto] = useState('')
   const [nombre, setNombre] = useState(() => nombrePreferido() || cuenta?.usuario?.nombre?.split(' ')[0] || '')
   const [buscando, setBuscando] = useState(false)
@@ -139,7 +143,7 @@ export default function Bienvenida({ onElegir, onBuscar, cuenta }) {
   const [conocer, setConocer] = useState(false)
   const [hablando, setHablando] = useState(false)
   const [historia, setHistoria] = useState(0)
-  const gesto = paso === 0 ? `${HISTORIAS[historia].gesto}:h${historia}` : `${['saludo', 'senalar', 'celebrar'][paso]}:${paso}`
+  const gesto = `${['saludo', 'senalar', 'celebrar', 'saludo', 'celebrar'][paso] ?? 'saludo'}:${paso}`
   // Las historias avanzan solas (y se pueden tocar a la izquierda o a la derecha)
   useEffect(() => {
     if (paso !== 0) return
@@ -150,7 +154,6 @@ export default function Bienvenida({ onElegir, onBuscar, cuenta }) {
   const [escena] = useState(() => (new Date().getHours() >= 20 || new Date().getHours() < 7 ? 'noche' : 'sala'))
   const resultados = useMemo(() => buscarComunas(texto, 6), [texto])
   const comuna = elegida && comunaPorCut(elegida.cut)
-  const googleDisponible = cuenta?.estado === 'sin-sesion' && cuenta.clientId
 
   useEffect(() => {
     const quitar = alCambiarNarrador((e) => setHablando(e.hablando))
@@ -205,12 +208,41 @@ export default function Bienvenida({ onElegir, onBuscar, cuenta }) {
   const terminar = () => {
     if (nombre.trim()) guardarNombre(nombre.trim())
     onElegir(elegida.cut, elegida.punto ?? undefined)
+    rastro('pantalla', 'primeros-pasos:nombre')
+    setPaso(3)
+  }
+  const pedirAvisos = async () => {
+    const sop = soporteAvisos()
+    if (sop === 'ios-instalar') return setAvisos('ios')
+    if (sop !== 'ok' || permisoAvisos() === 'denied') return setAvisos('no')
+    setAvisos('pidiendo')
+    try {
+      await activarAvisos([elegida.cut])
+      setAvisos(permisoAvisos() === 'granted' ? 'si' : 'no')
+      rastro('alerta', 'primeros-pasos:avisos')
+    } catch {
+      setAvisos('no')
+    }
+  }
+  const invitarFamilia = () => {
+    const g = leerGrupo() ?? crearFamilia({ nombre: nombre.trim() || 'Yo', rol: '' })
+    const texto = `Hola! Te invito a mi familia en ZUMI. Así vemos dónde estamos y, si tiembla o pasa algo, cada uno avisa «Estoy bien» con un toque. Es gratis, entras con tu cuenta de Google. Toca aquí: ${enlaceInvitacion(g)}`
+    setFamiliaLista(true)
+    rastro('familia', 'primeros-pasos:invitar')
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener')
+  }
+  const cerrar = () => {
+    rastro('pantalla', 'primeros-pasos:listo')
+    onTerminar?.()
   }
 
+  const primerNombre = nombre.trim().split(' ')[0]
   const globo = [
     null,
     '¿Dónde vives? Así te cuido en tu comuna.',
     comuna ? `¡${comuna.nombre}! Me encanta. ¿Cómo te llamo?` : '¿Cómo te llamo?',
+    avisos === 'si' ? `¡Gracias, ${primerNombre || 'amigo'}! Si pasa algo en ${comuna?.nombre ?? 'tu comuna'}, te aviso al tiro.` : `${primerNombre ? `${primerNombre}, ` : ''}¿te aviso si hay una alerta o tiembla fuerte? Solo cuando importe.`,
+    familiaLista ? '¡Qué bueno! Cuando entren los verás en tu mapa.' : 'Una última cosa: ¿agregamos a tu familia? Así, si pasa algo, se avisan con un toque.',
   ][paso]
 
   return (
@@ -224,7 +256,7 @@ export default function Bienvenida({ onElegir, onBuscar, cuenta }) {
             <img src={`${import.meta.env.BASE_URL}icono-64.webp`} alt="" width="28" height="28" className="rounded-lg" />
             ZUMI
           </span>
-          {paso > 0 ? (
+          {paso > 1 ? (
             <button type="button" onClick={() => setPaso(paso - 1)} className="min-h-11 rounded-full bg-black/35 px-4 text-[15px] font-bold backdrop-blur" aria-label="Volver al paso anterior">
               Atrás
             </button>
@@ -260,8 +292,8 @@ export default function Bienvenida({ onElegir, onBuscar, cuenta }) {
 
       {/* Tarjeta del paso */}
       <div className="safe-bottom relative rounded-t-[28px] border-t border-white/10 bg-black px-5 pt-4 pb-5">
-        <div className={`mb-3 flex justify-center gap-1.5 ${paso === 0 ? 'hidden' : ''}`} aria-label={`Paso ${paso + 1} de 3`}>
-          {[0, 1, 2].map((i) => (
+        <div className="mb-3 flex justify-center gap-1.5" aria-label={`Paso ${paso} de 4`}>
+          {[1, 2, 3, 4].map((i) => (
             <span key={i} className={`h-1.5 rounded-full transition-all ${i === paso ? 'w-6 bg-white' : 'w-1.5 bg-white/25'}`} />
           ))}
         </div>
@@ -375,13 +407,52 @@ export default function Bienvenida({ onElegir, onBuscar, cuenta }) {
               <button type="button" onClick={terminar} className="mt-4 min-h-14 w-full rounded-full bg-white text-[18px] font-semibold text-black active:scale-[0.98]">
                 {nombre.trim() ? `¡Listo, soy ${nombre.trim().split(' ')[0]}!` : 'Entrar'}
               </button>
-              {googleDisponible && (
-                <div className="mt-4 border-t border-white/10 pt-4">
-                  <p className="mb-1 text-[15px] font-semibold">Crea tu cuenta gratis con Google</p>
-                  <p className="mb-2.5 text-[13.5px] leading-snug text-white/60">Conversa con ZUMI con inteligencia artificial, guarda tu familia y tus lugares en todos tus teléfonos y habla con tus vecinos. Es opcional.</p>
-                  <BotonGoogle clientId={cuenta.clientId} />
-                </div>
+            </>
+          )}
+
+          {paso === 3 && (
+            <>
+              <h1 id="t-bienvenida" className="text-[26px] leading-tight font-black tracking-tight">
+                ¿Te aviso si pasa algo?
+              </h1>
+              <p className="mt-1 text-[15px] text-white/65">Alertas oficiales de SENAPRED, sismos fuertes y avisos de tus vecinos en {comuna?.nombre ?? 'tu comuna'}. Nada de publicidad.</p>
+              {avisos === 'si' ? (
+                <button type="button" onClick={() => setPaso(4)} className="mt-4 min-h-14 w-full rounded-full bg-white text-[18px] font-semibold text-black">
+                  Avisos activados, seguir
+                </button>
+              ) : avisos === 'ios' ? (
+                <>
+                  <p className="mt-3 rounded-2xl bg-white/10 px-4 py-3 text-[14.5px] leading-snug">En iPhone, los avisos funcionan cuando ZUMI está en tu pantalla de inicio: toca Compartir (el cuadrado con la flecha) y «Agregar a inicio». Te lo recuerdo en Ajustes.</p>
+                  <button type="button" onClick={() => setPaso(4)} className="mt-3 min-h-14 w-full rounded-full bg-white text-[18px] font-semibold text-black">
+                    Entendido, seguir
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={pedirAvisos} disabled={avisos === 'pidiendo'} className="mt-4 min-h-14 w-full rounded-full bg-white text-[18px] font-semibold text-black disabled:opacity-70">
+                    {avisos === 'pidiendo' ? 'Un segundo…' : 'Sí, avísame'}
+                  </button>
+                  {avisos === 'no' && <p className="mt-2 text-[14px] text-amber-200">No pude activarlos ahora. Puedes hacerlo después en Ajustes.</p>}
+                  <button type="button" onClick={() => setPaso(4)} className="mt-2 min-h-11 w-full text-[15px] font-semibold text-white/70 underline underline-offset-2">
+                    Ahora no
+                  </button>
+                </>
               )}
+            </>
+          )}
+
+          {paso === 4 && (
+            <>
+              <h1 id="t-bienvenida" className="text-[26px] leading-tight font-black tracking-tight">
+                ¿Agregamos a tu familia?
+              </h1>
+              <p className="mt-1 text-[15px] text-white/65">Se ven en el mapa y, si tiembla o pasa algo, cada uno avisa «Estoy bien» con un toque. Privado y cifrado.</p>
+              <button type="button" onClick={invitarFamilia} className="mt-4 min-h-14 w-full rounded-full bg-[#25d366] text-[18px] font-semibold text-black">
+                Invitar por WhatsApp
+              </button>
+              <button type="button" onClick={cerrar} className="mt-2 min-h-14 w-full rounded-full border-2 border-white/25 text-[17px] font-semibold text-white">
+                {familiaLista ? '¡Listo, vamos!' : 'Después'}
+              </button>
             </>
           )}
         </div>
