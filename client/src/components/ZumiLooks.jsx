@@ -9,12 +9,9 @@ const esDeDia = () => {
   return h >= 7 && h < 20
 }
 export const LOOKS = [
-  {
-    id: 'invierno',
-    nombre: 'Mezclilla',
-    fotoDia: 'mezclilla-dia',
-    videos: { noche: ['mezclilla-noche-1', 'mezclilla-noche-2'], dia: ['mezclilla-dia'] },
-  },
+  // Regla de los clips de look: ZUMI se expresa con el cuerpo y la cara, pero NO habla (si mueve la boca
+  // como hablando, no calza con su voz). Los clips de Mezclilla donde hablaba quedaron en media-original.
+  { id: 'invierno', nombre: 'Mezclilla', fotoDia: 'mezclilla-dia' },
   { id: 'casual', nombre: 'Casual', toque: 'casual-rie' },
   { id: 'lector', nombre: 'Lector' },
   { id: 'elegante', nombre: 'Elegante' },
