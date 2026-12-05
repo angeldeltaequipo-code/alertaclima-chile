@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { encenderSirena } from '../services/sirena'
+import { empezarEnvio } from '../services/ubicacionViva'
 import { NUMEROS, RESCATES, anotarRastro, contactos, enlaceSMS, enlaceWhatsApp, guardarContactos, mensajeSOS, rastro, ubicacionPrecisa } from '../services/sos'
 import { mensajeAmable } from '../services/errores'
 
@@ -127,7 +128,11 @@ export function PantallaSOS({ nombre, onCerrar, atrapado = false }) {
     guardarContactos(l)
     setLista(contactos())
   }
-  const texto = ubic ? mensajeSOS(ubic, { nombre }) : null
+  // Al tener la ubicación, empieza a enviarla en vivo 3 horas: el mensaje lleva el enlace para seguirme
+  const hayUbic = Boolean(ubic)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const vivo = useMemo(() => (hayUbic ? empezarEnvio({ horas: 3, nombre }).enlace : null), [hayUbic, nombre])
+  const texto = ubic ? mensajeSOS(ubic, { nombre, vivo }) : null
   const compartir = async () => {
     try {
       await navigator.share({ title: 'SOS', text: texto })

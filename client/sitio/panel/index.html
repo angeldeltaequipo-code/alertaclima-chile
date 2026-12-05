@@ -187,6 +187,8 @@ footer{color:var(--pizarra);font-size:12.5px;margin-top:16px}
       '<div class="kpi"><b>' + pct(r.d7, r.d7_base) + '</b><span>Siguen en su 2ª semana</span><small>de ' + fmt(r.d7_base) + '</small></div>' +
       '<div class="kpi"><b>' + pct(r.d30, r.d30_base) + '</b><span>Siguen al mes</span><small>de ' + fmt(r.d30_base) + '</small></div>' +
       '<div class="kpi"><b>' + pct(i.con_avisos, i.instalaciones) + '</b><span>Con avisos activados</span><small>meta: 70%</small></div>' +
+      '<div class="kpi"><b>' + fmt(i.buenos_dias || 0) + '</b><span>Reciben «Buenos días de ZUMI»</span><small>de ' + fmt(i.telefonos_con_avisos || 0) + ' teléfonos con avisos</small></div>' +
+      '<div class="kpi"><b>' + fmt(i.predios_helada || 0) + '</b><span>Predios con alerta de heladas</span></div>' +
       '</div>' +
       '<section><h2>Embudo: de instalar a pagar <small>desde el inicio</small></h2><div class="embudo">' +
       '<div><b>' + fmt(e.instalaciones) + '</b><span>Instalaron</span></div>' +

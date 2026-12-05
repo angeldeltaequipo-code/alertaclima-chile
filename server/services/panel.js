@@ -21,7 +21,10 @@ export function creaPanel(pool) {
         FROM metricas_dias WHERE dia > CURRENT_DATE - 30`), {}),
       seguro(una(`SELECT COUNT(*)::int AS instalaciones, COUNT(*) FILTER (WHERE avisos)::int AS con_avisos,
           COUNT(*) FILTER (WHERE primera_vez > CURRENT_DATE - $1::int)::int AS nuevas,
-          COUNT(*) FILTER (WHERE usuario_id IS NOT NULL)::int AS con_cuenta
+          COUNT(*) FILTER (WHERE usuario_id IS NOT NULL)::int AS con_cuenta,
+          (SELECT COUNT(*) FROM push_subscriptions WHERE fallos < 5)::int AS telefonos_con_avisos,
+          (SELECT COUNT(*) FROM push_subscriptions WHERE manana AND fallos < 5)::int AS buenos_dias,
+          (SELECT COUNT(*) FROM predios_helada)::int AS predios_helada
         FROM metricas_instalaciones`, [d]), {}),
       seguro(una(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE creado_en > now() - make_interval(days => $1))::int AS nuevas,
           COUNT(*) FILTER (WHERE ultimo_ingreso > now() - interval '7 days')::int AS activas_semana FROM usuarios`, [d]), {}),

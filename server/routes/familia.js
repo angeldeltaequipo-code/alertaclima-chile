@@ -24,14 +24,14 @@ export function familiaRouter({ ahora = () => Date.now() } = {}) {
   const reloj = setInterval(limpiar, 30 * 60e3)
   reloj.unref?.()
 
-  // cupo simple por IP: 600 envíos por hora (una familia entera puede compartir el wifi de la casa)
+  // cupo simple por IP: 2000 envíos por hora (una familia entera comparte el wifi, y la ubicación en vivo manda cada 8 s)
   const cupo = new Map()
   const permitido = (ip) => {
     const t = ahora()
     const c = cupo.get(ip)
     if (!c || t - c.desde > 3600e3) return cupo.set(ip, { desde: t, n: 1 }), true
     c.n += 1
-    return c.n <= 600
+    return c.n <= 2000
   }
 
   const r = Router()

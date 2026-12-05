@@ -65,11 +65,13 @@ export const borrarRastro = () => guardar('sos:rastro', [])
 const hhmm = (t) => new Date(t).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 export const enlaceMapa = (p) => `https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`
 
-export function mensajeSOS(p, { nombre } = {}) {
+export function mensajeSOS(p, { nombre, vivo } = {}) {
   const lineas = [
     `🆘 SOS${nombre ? ` de ${nombre}` : ''}: necesito ayuda.`,
     `Mi ubicación (${hhmm(p.hora)}, precisión ±${p.precision} m): ${enlaceMapa(p)}`,
   ]
+  // ubicación en vivo: quien reciba el mensaje me ve moverme en el mapa, sin app ni cuenta
+  if (vivo) lineas.push(`Sígueme en vivo (3 horas): ${vivo}`)
   const previos = rastro().filter((r) => r.hora < p.hora - 60000).slice(-3)
   if (previos.length) lineas.push(`Antes estuve en: ${previos.map((r) => `${hhmm(r.hora)} ${enlaceMapa(r)}`).join(' · ')}`)
   lineas.push('Si no respondo, llama al 133. Enviado desde ZUMI.')
