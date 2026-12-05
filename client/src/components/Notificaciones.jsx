@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { comunaPorCut } from '../services/comunas'
 import { guardar, leer } from '../services/almacen'
 import { AbrirEnNavegador, GuiaPermiso } from './GuiaPermiso'
+import { buenosDiasActivo, fijarBuenosDias } from '../services/notificaciones'
+import { mensajeAmable } from '../services/errores'
 
 const PASOS_IPHONE = (
   <ol className="list-decimal space-y-1 pl-5 text-[16px]">
@@ -23,6 +25,34 @@ function MensajeError({ notif }) {
     <p role="alert" className="text-[15px] font-bold text-peligro">
       {notif.error.mensaje}
     </p>
+  )
+}
+
+/** Interruptor del saludo de las 7. */
+function BuenosDias() {
+  const [activo, setActivo] = useState(buenosDiasActivo)
+  const [error, setError] = useState(null)
+  const cambiar = async (v) => {
+    setActivo(v)
+    setError(null)
+    try {
+      await fijarBuenosDias(v)
+    } catch (e) {
+      setActivo(!v)
+      setError(mensajeAmable(e, 'No se pudo'))
+    }
+  }
+  return (
+    <div className="rounded-2xl bg-superficie-2 px-3.5 py-3">
+      <label className="flex min-h-12 items-center justify-between gap-3">
+        <span>
+          <span className="block text-[16px] font-bold">☀️ Buenos días de ZUMI</span>
+          <span className="block text-[13.5px] leading-snug text-texto-2">Cada mañana a las 7, el clima del día y las alertas de tu comuna. Al abrirlo, ZUMI te lo cuenta con su voz.</span>
+        </span>
+        <input type="checkbox" role="switch" checked={activo} onChange={(e) => cambiar(e.target.checked)} className="size-6 shrink-0 accent-white" aria-label="Activar Buenos días de ZUMI" />
+      </label>
+      {error && <p className="mt-1 text-[14px] text-peligro">{error}</p>}
+    </div>
   )
 }
 
@@ -99,6 +129,7 @@ export function AjustesNotificaciones({ notif, comuna }) {
               Agregar {comuna.nombre}
             </button>
           )}
+          <BuenosDias />
           <Prueba notif={notif} />
           <button type="button" disabled={notif.ocupado} onClick={notif.desactivar} className="min-h-12 w-full rounded-xl border border-borde text-[16px] font-bold">
             Desactivar notificaciones
@@ -130,6 +161,7 @@ export function InvitacionNotificaciones({ notif, comuna }) {
       <section className="tarjeta entrar" role="status">
         <p className="text-[17px] font-bold">Listo: te avisaremos de las alertas en {comuna.nombre}.</p>
         <div className="mt-3">
+          <BuenosDias />
           <Prueba notif={notif} />
         </div>
       </section>

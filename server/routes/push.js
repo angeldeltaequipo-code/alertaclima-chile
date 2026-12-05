@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { buenosDiasDe, fijarBuenosDias } from '../services/buenos-dias.js'
 import { pool } from '../db/pool.js'
 import { cuentaOpcional } from '../services/cuentas.js'
 import { cobroActivo, limitesDe, planDe } from '../services/planes.js'
@@ -38,6 +39,23 @@ export function pushRouter({ enviarPush } = {}) {
     }
   })
 
+  // «Buenos días de ZUMI»: activar o apagar el saludo de las 7 para esta suscripción
+  r.post('/manana', async (req, res, next) => {
+    try {
+      const ok = await fijarBuenosDias(pool, req.body?.endpoint, req.body?.activo)
+      if (!ok) throw new ErrorValidacion('Primero activa los avisos en este teléfono')
+      res.json({ ok: true, manana: Boolean(req.body?.activo) })
+    } catch (e) {
+      next(e)
+    }
+  })
+  r.get('/manana', async (req, res, next) => {
+    try {
+      res.set('Cache-Control', 'no-store').json({ manana: await buenosDiasDe(pool, req.query.endpoint) })
+    } catch (e) {
+      next(e)
+    }
+  })
   r.post('/baja', async (req, res, next) => {
     try {
       await borrarSuscripcion(pool, req.body?.endpoint)

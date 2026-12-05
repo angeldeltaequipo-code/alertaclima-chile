@@ -239,3 +239,14 @@ export async function revisar() {
   }
   return comunas
 }
+
+// «Buenos días de ZUMI»: saludo de las 7 con el clima y las alertas de tu comuna, por notificación.
+export async function fijarBuenosDias(activo) {
+  const endpoint = await endpointActual()
+  if (!endpoint) throw new Error('Primero activa los avisos en este teléfono')
+  const r = await fetch(`${API_URL}/api/push/manana`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint, activo: Boolean(activo) }) })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'No se pudo guardar')
+  guardar('notif:manana', Boolean(activo))
+  return Boolean(activo)
+}
+export const buenosDiasActivo = () => leer('notif:manana', false)

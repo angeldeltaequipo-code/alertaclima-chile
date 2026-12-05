@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { alCambiarNarrador, callar, guardarNombre, hablar, nombrePreferido, ocupar } from '../services/narrador'
 import { buscarComunas, comunaEnPunto, comunaPorCut } from '../services/comunas'
-import { activar as activarAvisos, permiso as permisoAvisos, soporte as soporteAvisos } from '../services/notificaciones'
+import { activar as activarAvisos, fijarBuenosDias, permiso as permisoAvisos, soporte as soporteAvisos } from '../services/notificaciones'
 import { crearFamilia, enlaceInvitacion, leerGrupo } from '../services/familiaGPS'
 import { rastro } from '../services/rastro'
 import ZumiCine from './ZumiCine'
@@ -218,7 +218,9 @@ export default function Bienvenida({ onElegir, onBuscar, onTerminar, cuenta, com
     setAvisos('pidiendo')
     try {
       await activarAvisos([elegida.cut])
-      setAvisos(permisoAvisos() === 'granted' ? 'si' : 'no')
+      const ok = permisoAvisos() === 'granted'
+      setAvisos(ok ? 'si' : 'no')
+      if (ok) fijarBuenosDias(true).catch(() => {})
       rastro('alerta', 'primeros-pasos:avisos')
     } catch {
       setAvisos('no')
@@ -417,9 +419,12 @@ export default function Bienvenida({ onElegir, onBuscar, onTerminar, cuenta, com
               </h1>
               <p className="mt-1 text-[15px] text-white/65">Alertas oficiales de SENAPRED, sismos fuertes y avisos de tus vecinos en {comuna?.nombre ?? 'tu comuna'}. Nada de publicidad.</p>
               {avisos === 'si' ? (
-                <button type="button" onClick={() => setPaso(4)} className="mt-4 min-h-14 w-full rounded-full bg-white text-[18px] font-semibold text-black">
-                  Avisos activados, seguir
-                </button>
+                <>
+                  <p className="mt-3 rounded-2xl bg-white/10 px-4 py-3 text-[14.5px] leading-snug">☀️ Además te saludaré cada mañana a las 7 con el clima del día. Si no lo quieres, lo apagas en Ajustes.</p>
+                  <button type="button" onClick={() => setPaso(4)} className="mt-3 min-h-14 w-full rounded-full bg-white text-[18px] font-semibold text-black">
+                    Seguir
+                  </button>
+                </>
               ) : avisos === 'ios' ? (
                 <>
                   <p className="mt-3 rounded-2xl bg-white/10 px-4 py-3 text-[14.5px] leading-snug">En iPhone, los avisos funcionan cuando ZUMI está en tu pantalla de inicio: toca Compartir (el cuadrado con la flecha) y «Agregar a inicio». Te lo recuerdo en Ajustes.</p>

@@ -33,7 +33,14 @@ setTimeout(() => {
   }
 }, 20000)
 // Tocar una notificación abre el detalle de alertas; si es de un sismo, la pantalla de Riesgos.
-const abrirAviso = (d) => window.dispatchEvent(new CustomEvent(d?.tipo === 'sismo' || /ver=sismos/.test(d?.url ?? '') ? 'ac:ver-sismos' : 'ac:abrir-alertas'))
+const abrirAviso = (d) => {
+  // «Buenos días de ZUMI» con la app ya abierta: ZUMI cuenta el día
+  if (d?.tipo === 'manana' || /#dia$/.test(d?.url ?? '')) {
+    history.replaceState(null, '', location.pathname + location.search + '#dia')
+    return window.dispatchEvent(new CustomEvent('ac:escuchar-dia'))
+  }
+  window.dispatchEvent(new CustomEvent(d?.tipo === 'sismo' || /ver=sismos/.test(d?.url ?? '') ? 'ac:ver-sismos' : 'ac:abrir-alertas'))
+}
 iniciarNativo({ onAbrirAviso: abrirAviso })
 navigator.serviceWorker?.addEventListener?.('message', (e) => e.data?.tipo === 'notificacion-abierta' && abrirAviso(e.data))
 

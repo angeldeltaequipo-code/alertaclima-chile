@@ -77,6 +77,19 @@ const CHARLA_ANIMO = {
 }
 
 export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreguntar, onPelicula, puedeLlamar = true, conCuenta = false, cargando = false }) {
+  // Llegó desde «Buenos días de ZUMI» (#dia): apenas haya datos, ZUMI cuenta el día sin que toquen nada
+  useEffect(() => {
+    const contar = () => {
+      if (!datos || cargando) return false
+      history.replaceState(null, '', location.pathname + location.search)
+      setTimeout(() => onEscuchar?.(), 1200)
+      return true
+    }
+    if (location.hash === '#dia') contar()
+    const f = () => contar()
+    window.addEventListener('ac:escuchar-dia', f)
+    return () => window.removeEventListener('ac:escuchar-dia', f)
+  }, [datos, cargando, onEscuchar])
   const escena = escenaDeZumi(datos)
   const animo = animoDeZumi(datos, escena)
   const principal = datos.alertas?.alertas && alertaPrincipal(datos.alertas.alertas)
