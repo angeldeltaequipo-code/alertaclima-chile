@@ -5,7 +5,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ZumiCine from './ZumiCine'
 import Zumi3D from './Zumi3D'
 import ZumiCharm from './ZumiCharm'
-import ZumiLooks from './ZumiLooks'
+import ZumiLooks, { LOOKS, lookGuardado } from './ZumiLooks'
+import Guardarropa from './Guardarropa'
+import LluviaSuave from './LluviaSuave'
 import SaludoZumi, { yaSaludo } from './SaludoZumi'
 import { abrirFuncion } from './Funciones'
 import { alCambiarNarrador, escenasReporte, nombrePreferido, paraVoz, hablar, callar, msDesdeUltimaVoz } from '../services/narrador'
@@ -387,6 +389,17 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     }
   }, [])
 
+  const [lookId, setLookId] = useState(() => lookGuardado() ?? LOOKS[0].id)
+  const elegirLook = (id) => {
+    if (id === 'cine') return cambiarPresencia('cine')
+    setLookId(id)
+    try {
+      localStorage.setItem('ac:zumi-look', id)
+    } catch {
+      /* sin almacenamiento */
+    }
+    cambiarPresencia('looks')
+  }
   const cambiarPresencia = (v) => {
     setPresencia(v)
     try {
@@ -441,9 +454,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
         </div>
       ) : presencia === 'looks' ? (
         <>
-          <ZumiLooks onTocar={tocarCharm} hablando={suena && !pelicula} />
+          <ZumiLooks onTocar={tocarCharm} hablando={suena && !pelicula} lookId={lookId} onCambiar={setLookId} />
           {/* el tiempo y el ánimo de hoy también se ven con el look puesto */}
-          {escena === 'lluvia' && <div className="lluvia-look pointer-events-none absolute inset-0" aria-hidden="true" />}
+          {escena === 'lluvia' && <LluviaSuave />}
           {animo && <div className="animo-zumi pointer-events-none absolute inset-0" data-animo={animo} aria-hidden="true" />}
         </>
       ) : (
@@ -507,17 +520,8 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
         </div>
       )}
 
-      {/* Cómo ver a ZUMI: Charm (vivo, dibujado en tiempo real) o Cine (videos) */}
-      <div role="group" aria-label="Cómo ver a ZUMI" className="vidrio absolute top-3 left-[3.6rem] z-10 flex rounded-full p-1 text-[12.5px] font-semibold">
-        {[
-          ['cine', 'ZUMI'],
-          ['looks', 'Vestir'],
-        ].map(([v, t]) => (
-          <button key={v} type="button" aria-pressed={presencia === v} onClick={() => cambiarPresencia(v)} className={`min-h-9 rounded-full px-3 ${presencia === v ? 'bg-white text-black' : 'text-white/80'}`}>
-            {t}
-          </button>
-        ))}
-      </div>
+      {/* Guardarropa flotante: sus otros looks al lado, para tocar y cambiar; la primera carita es ZUMI tal cual */}
+      {!charm && <Guardarropa actual={presencia === 'looks' ? lookId : 'cine'} onElegir={elegirLook} hablando={suena} />}
 
       {/* Música de fondo: encender / apagar */}
       <button

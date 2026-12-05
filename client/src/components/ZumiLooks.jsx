@@ -41,7 +41,15 @@ function cajaBoca(lookId, ancho, alto) {
   )
 }
 
-export default function ZumiLooks({ onTocar, hablando = false }) {
+export function lookGuardado() {
+  try {
+    return localStorage.getItem(K)
+  } catch {
+    return null
+  }
+}
+
+export default function ZumiLooks({ onTocar, hablando = false, lookId = null, onCambiar }) {
   const [i, setI] = useState(() => {
     try {
       const v = localStorage.getItem(K)
@@ -54,6 +62,15 @@ export default function ZumiLooks({ onTocar, hablando = false }) {
     }
   })
   const [dicho, setDicho] = useState(null)
+  useEffect(() => {
+    if (!lookId) return
+    const n = LOOKS.findIndex((x) => x.id === lookId)
+    if (n >= 0 && n !== i) {
+      setI(n)
+      setDicho(`¿Te gusta mi look ${LOOKS[n].nombre.toLowerCase()}?`)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookId])
   const [clip, setClip] = useState(null) // video que se está viendo encima de la foto
   const [dia] = useState(esDeDia)
   const hablandoRef = useRef(hablando)
@@ -102,6 +119,7 @@ export default function ZumiLooks({ onTocar, hablando = false }) {
   const ir = (d) => {
     const n = (i + d + LOOKS.length) % LOOKS.length
     setI(n)
+    onCambiar?.(LOOKS[n].id)
     setDicho(`¿Te gusta mi look ${LOOKS[n].nombre.toLowerCase()}?`)
     try {
       localStorage.setItem(K, LOOKS[n].id)
@@ -169,27 +187,6 @@ export default function ZumiLooks({ onTocar, hablando = false }) {
           {dicho}
         </p>
       )}
-      <div className="absolute top-[38%] right-0 left-0 flex justify-between px-2">
-        <button
-          type="button"
-          onClick={() => ir(-1)}
-          aria-label="Look anterior"
-          className="vidrio grid size-10 place-items-center rounded-full text-[18px]"
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          onClick={() => ir(1)}
-          aria-label="Look siguiente"
-          className="vidrio grid size-10 place-items-center rounded-full text-[18px]"
-        >
-          ›
-        </button>
-      </div>
-      <p className="vidrio pointer-events-none absolute bottom-[36%] left-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap opacity-80">
-        Look {l.nombre} · {i + 1}/{LOOKS.length}
-      </p>
     </div>
   )
 }
