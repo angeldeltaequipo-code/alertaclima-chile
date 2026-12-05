@@ -19,6 +19,7 @@ import { camarasRouter, evacuacionRouter, observacionRouter } from './routes/obs
 import { pushRouter } from './routes/push.js'
 import { heladasRouter } from './routes/heladas.js'
 import { parteRouter } from './routes/parte.js'
+import { sentidosRouter } from './routes/sentidos.js'
 import { cuentaRouter } from './routes/cuenta.js'
 import { chatRouter } from './routes/chat.js'
 import { riesgosRouter } from './routes/riesgos.js'
@@ -75,6 +76,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
   app.use('/api/push', pushRouter({ enviarPush }))
   app.use('/api/heladas', heladasRouter())
   app.use('/api/parte', parteRouter())
+  app.use('/api/sismos', limitePorIp({ ventanaMs: 10 * 60e3, max: 120 }), sentidosRouter())
   app.use('/api/cuenta', cuentaRouter({ verificar: verificarGoogle }))
   app.use('/api/chat', chatRouter({ emitirChat }))
   app.use('/api/riesgos', riesgosRouter())

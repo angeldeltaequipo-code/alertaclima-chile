@@ -228,6 +228,38 @@ export function escenasDelDia(c, disponibles) {
 // ================================================================ Momentos
 
 /** 1. Al abrir la app. */
+// Fechas que un chileno celebra: ZUMI las nota antes que nadie. Día de la Madre (2.º domingo de mayo),
+// del Padre (3.º de junio), del Niño (2.º de agosto), Fiestas Patrias, Navidad, Año Nuevo, y tu cumpleaños.
+const nDomingo = (anio, mes, n) => {
+  const d = new Date(anio, mes, 1)
+  const primero = (7 - d.getDay()) % 7 + 1
+  return primero + 7 * (n - 1)
+}
+export function fechaEspecial(fecha = new Date(), { cumple = null, nombre = '' } = {}) {
+  const dia = fecha.getDate()
+  const mes = fecha.getMonth()
+  const anio = fecha.getFullYear()
+  const nom = nombre ? `, ${nombre}` : ''
+  if (cumple && /^\d{2}-\d{2}$/.test(cumple) && cumple === `${String(dia).padStart(2, '0')}-${String(mes + 1).padStart(2, '0')}`) return { clave: 'cumple', frase: `¡Feliz cumpleaños${nom}! Hoy el cielo es tuyo. Que lo pases increíble.`, gesto: 'celebrar' }
+  if (mes === 11 && dia === 24) return { clave: 'nochebuena', frase: `¡Feliz Nochebuena${nom}! Que la pasen lindo en familia.`, gesto: 'celebrar' }
+  if (mes === 11 && dia === 25) return { clave: 'navidad', frase: `¡Feliz Navidad${nom}! Ojalá hayas amanecido con los tuyos.`, gesto: 'celebrar' }
+  if (mes === 11 && dia === 31) return { clave: 'anonuevo-vispera', frase: `¡Último día del año${nom}! Si vas a ver fuegos artificiales, llega temprano y cuida a los niños.`, gesto: 'celebrar' }
+  if (mes === 0 && dia === 1) return { clave: 'anonuevo', frase: `¡Feliz Año Nuevo${nom}! Aquí sigo, cuidándote el cielo un año más.`, gesto: 'celebrar' }
+  if (mes === 8 && (dia === 18 || dia === 19)) return { clave: 'dieciocho', frase: `¡Felices Fiestas Patrias${nom}! Que no falte la empanada. Y si manejas, nada de alcohol.`, gesto: 'celebrar' }
+  if (mes === 4 && dia === nDomingo(anio, 4, 2)) return { clave: 'madre', frase: `Hoy es el Día de la Madre${nom}. Si tienes a la tuya cerca, dale un abrazo de mi parte.`, gesto: 'corazon' }
+  if (mes === 5 && dia === nDomingo(anio, 5, 3)) return { clave: 'padre', frase: `Hoy es el Día del Padre${nom}. Un buen día para llamarlo.`, gesto: 'corazon' }
+  if (mes === 7 && dia === nDomingo(anio, 7, 2)) return { clave: 'nino', frase: `¡Feliz Día del Niño${nom}! Hoy se juega.`, gesto: 'celebrar' }
+  return null
+}
+
+export function leerCumple() {
+  try {
+    return localStorage.getItem('ac:cumple')
+  } catch {
+    return null
+  }
+}
+
 export function apertura(c) {
   if (c.urgente) {
     const q = queHacer(c.urgente.amenaza)
@@ -236,7 +268,8 @@ export function apertura(c) {
       gesto: 'calma',
     }
   }
-  const f = [`¡${saludoHora(c.hora)}${conNombre(c)}!`]
+  const especial = fechaEspecial(new Date(), { cumple: leerCumple(), nombre: c.quien })
+  const f = especial ? [especial.frase] : [`¡${saludoHora(c.hora)}${conNombre(c)}!`]
   if (c.t != null) f.push(`En ${c.lugar} hay ${c.t}°${estaCielo(c)}.`)
   if (c.alerta) {
     const q = queHacer(c.alerta.amenaza)

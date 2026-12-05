@@ -176,6 +176,7 @@ function TuCuenta({ cuenta }) {
         <div className="min-w-0">
           <p className="truncate text-[18px] font-bold">{u.nombre}</p>
           <p className="text-[14px] text-texto-2">Así te ven los demás en el chat.</p>
+                  <Cumple />
         </div>
       </div>
       <button type="button" onClick={cuenta.salir} className="min-h-12 w-full rounded-xl bg-superficie-2 text-[16px] font-bold">
@@ -209,6 +210,56 @@ function TuCuenta({ cuenta }) {
           {error && <p className="mt-2 text-[14px] font-bold text-peligro">{error}</p>}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Mi cumpleaños (solo día y mes, guardado en este teléfono): ZUMI te saluda ese día. */
+function Cumple() {
+  const [v, setV] = useState(() => {
+    try {
+      return localStorage.getItem('ac:cumple') ?? ''
+    } catch {
+      return ''
+    }
+  })
+  const [dia, mes] = v ? v.split('-') : ['', '']
+  const fijar = (d, m) => {
+    const nuevo = d && m ? `${String(d).padStart(2, '0')}-${String(m).padStart(2, '0')}` : ''
+    setV(nuevo)
+    try {
+      if (nuevo) localStorage.setItem('ac:cumple', nuevo)
+      else localStorage.removeItem('ac:cumple')
+    } catch {
+      /* sin almacenamiento */
+    }
+  }
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <span className="text-[15px]">🎂 Mi cumpleaños</span>
+      <select value={dia} onChange={(e) => fijar(e.target.value, mes)} aria-label="Día" className="min-h-11 rounded-xl border border-linea bg-superficie px-2 text-[16px]">
+        <option value="">Día</option>
+        {Array.from({ length: 31 }, (_, i) => (
+          <option key={i + 1} value={String(i + 1).padStart(2, '0')}>
+            {i + 1}
+          </option>
+        ))}
+      </select>
+      <select value={mes} onChange={(e) => fijar(dia || '01', e.target.value)} aria-label="Mes" className="min-h-11 rounded-xl border border-linea bg-superficie px-2 text-[16px]">
+        <option value="">Mes</option>
+        {MESES.map((m, i) => (
+          <option key={m} value={String(i + 1).padStart(2, '0')}>
+            {m}
+          </option>
+        ))}
+      </select>
+      {v && (
+        <button type="button" onClick={() => fijar('', '')} className="min-h-11 text-[14px] text-texto-2 underline">
+          Quitar
+        </button>
+      )}
+      <span className="w-full text-[13px] text-texto-2">Solo se guarda en este teléfono. Ese día ZUMI te saluda distinto.</span>
     </div>
   )
 }

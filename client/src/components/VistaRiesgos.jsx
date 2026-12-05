@@ -171,6 +171,7 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
       {sismoAbierto && (
         <Hoja titulo="Sismo" onCerrar={() => setSismoAbierto(null)}>
           <FichaSismo
+            comuna={comuna}
             sismo={sismoAbierto}
             punto={punto}
             onVerEnMapa={

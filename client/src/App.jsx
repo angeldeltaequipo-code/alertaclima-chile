@@ -975,7 +975,7 @@ export default function App() {
                   <FichaFoco foco={focoSel} punto={ubicacion ?? clima.datos?.punto} onCerrar={() => setFocoSel(null)} />
                 </Suspense>
               ) : sismoSel ? (
-                <FichaSismo sismo={sismoSel} punto={ubicacion ?? clima.datos?.punto} enMapa onCerrar={() => setSismoSel(null)} />
+                <FichaSismo sismo={sismoSel} punto={ubicacion ?? clima.datos?.punto} enMapa comuna={comuna} onCerrar={() => setSismoSel(null)} />
               ) : volcanSel ? (
                 <FichaVolcan volcan={volcanSel} punto={ubicacion ?? clima.datos?.punto} onCerrar={() => setVolcanSel(null)} />
               ) : camaraSel ? (
@@ -1091,6 +1091,7 @@ export default function App() {
       {trasSismo && !sos && (
         <Suspense fallback={null}>
           <TrasSismo
+            comuna={comuna}
             sismo={(riesgos.datos?.sismos ?? []).filter((q) => q.magnitud >= 5).reduce((a, b) => (new Date(b.hora) > new Date(a?.hora ?? 0) ? b : a), null)}
             onCerrar={() => setTrasSismo(false)}
             onSOS={() => (setTrasSismo(false), comuna && setSos(true))}

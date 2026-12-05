@@ -5,6 +5,7 @@ import Hoja from './Hoja'
 import EstoyBien from './EstoyBien'
 import { hablar } from '../services/narrador'
 import { leerGrupo } from '../services/familiaGPS'
+import LoSentiste from './LoSentiste'
 
 export const DESPUES_DEL_SISMO = [
   'Revisa si tú o alguien está herido.',
@@ -20,7 +21,7 @@ const cuando = (t) => {
   return min < 60 ? `hace ${min} min` : `hace ${Math.round(min / 60)} h`
 }
 
-export default function TrasSismo({ sismo, onCerrar, onSOS }) {
+export default function TrasSismo({ sismo, onCerrar, onSOS, comuna = null }) {
   const conFamilia = Boolean(leerGrupo())
   useEffect(() => {
     hablar(
@@ -49,6 +50,7 @@ export default function TrasSismo({ sismo, onCerrar, onSOS }) {
             </button>
           )}
         </div>
+        {sismo && <LoSentiste sismo={sismo} comuna={comuna} compacto />}
         <h3 className="mt-5 text-[17px] font-bold">Apenas pare de temblar</h3>
         <ul className="mt-2 space-y-2 text-[16px] leading-snug">
           {DESPUES_DEL_SISMO.map((t) => (

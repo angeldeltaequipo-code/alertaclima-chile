@@ -25,7 +25,9 @@ function sentidoAqui(m, km) {
  * Ficha de un sismo tocado en el mapa o en la lista: magnitud, dónde, cuándo, profundidad, a cuánto
  * está de ti, si hubo aviso de tsunami y qué hacer. Con los enlaces a las fuentes oficiales.
  */
-export default function FichaSismo({ sismo: s, punto, onCerrar, enMapa = false, onVerEnMapa }) {
+import LoSentiste from './LoSentiste'
+
+export default function FichaSismo({ sismo: s, punto, onCerrar, enMapa = false, onVerEnMapa, comuna = null }) {
   const d = descripcionMagnitud(s.magnitud)
   const color = colorMagnitud(s.magnitud)
   const km = punto ? Math.round(distanciaKm(punto, s)) : null
@@ -65,8 +67,11 @@ export default function FichaSismo({ sismo: s, punto, onCerrar, enMapa = false, 
         <Dato titulo="Magnitud" valor={num(s.magnitud)} extra={d.texto} />
         <Dato titulo="Profundidad" valor={s.profundidadKm != null ? `${s.profundidadKm} km` : '—'} extra={prof?.texto} />
         <Dato titulo="Distancia a ti" valor={km != null ? `${km.toLocaleString('es-CL')} km` : '—'} extra={km != null ? sentidoAqui(s.magnitud, km) : 'Activa tu ubicación para calcularla'} />
-        <Dato titulo="Personas que lo sintieron" valor={s.sentido != null ? s.sentido.toLocaleString('es-CL') : '—'} extra={s.sentido != null ? 'Reportes al USGS' : 'Sin reportes'} />
+        <Dato titulo="Reportes al USGS" valor={s.sentido != null ? s.sentido.toLocaleString('es-CL') : '—'} extra={s.sentido != null ? 'personas en el mundo' : 'Aún sin reportes'} />
       </dl>
+
+      {/* el ritual de después de un temblor: ¿lo sentiste? */}
+      {Date.now() - new Date(s.hora).getTime() < 3 * 86400e3 && <LoSentiste sismo={s} comuna={comuna} />}
 
       {prof && <p className="mt-3 text-[15px] text-texto-2">{prof.detalle}</p>}
 
