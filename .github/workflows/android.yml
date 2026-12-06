@@ -41,9 +41,9 @@ jobs:
           VITE_RC_IOS: ${{ vars.REVENUECAT_IOS }}
           VITE_RC_ANDROID: ${{ vars.REVENUECAT_ANDROID }}
       - run: npx cap sync android
+        working-directory: client
       # La CSP estricta es para la web; el puente nativo de Capacitor inyecta un script en línea que la CSP bloquearía.
       - run: sed -i 's|<meta http-equiv="Content-Security-Policy"[^>]*>||' android/app/src/main/assets/public/index.html && ! grep -q Content-Security-Policy android/app/src/main/assets/public/index.html
-        working-directory: client
         working-directory: client
       - name: Firebase (notificaciones)
         env:
