@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { Router } from 'express'
 import { dbDisponible, urlBase } from '../db/pool.js'
 
@@ -13,21 +13,38 @@ saludRouter.get('/', async (req, res) => {
   res.status(200).json({
     servicio: 'alertaclima',
     estado: db.ok ? 'ok' : 'degradado',
-    baseDeDatos: db,
-    // Solo el nombre del servidor de la base (nunca usuario ni contraseña), para diagnosticar.
-    hostBase: (() => {
-      try {
-        return new URL(urlBase() ?? '').hostname.replace(/^[^.]+/, (x) => x.slice(0, 6) + '…') || null
-      } catch {
-        const v = String(process.env.DATABASE_URL ?? '').trim()
-        if (!v) return 'sin configurar'
-        // pista sin revelar secretos: solo si empieza con algo conocido que no es una clave
-        const pista = ['psql', 'postgres', 'http', 'DATABASE_URL', 'export', 'neon', '"', "'", '<', '{'].find((x) => v.startsWith(x))
-        return `formato no reconocido (largo ${v.length}${pista ? `, empieza con «${pista}»` : ''}${/\*{4,}/.test(v) ? ', trae ****: se copió con la contraseña oculta' : ''})`
-      }
-    })(),
-    // Cuántos saltos de proxy trae la petición (sin mostrar direcciones): sirve para fijar TRUST_PROXY.
-    red: { huella: createHash('sha256').update(`${process.env.HASH_SECRET ?? ''}|${req.ip}`).digest('hex').slice(0, 6), saltos: String(req.get('x-forwarded-for') ?? '').split(',').filter((x) => x.trim()).length, cf: Boolean(req.get('cf-connecting-ip')), trueClient: Boolean(req.get('true-client-ip')), trust: req.app.get('trust proxy') },
+    // Los detalles de diagnóstico (servidor de la base, saltos de proxy, PostGIS) solo con la clave de administración:
+    // a cualquiera le basta saber que estamos vivos.
+    ...(esAdmin(req) ? { baseDeDatos: db, hostBase: hostBase(), red: diagnosticoRed(req) } : {}),
     hora: new Date().toISOString(),
   })
 })
+
+function diagnosticoRed(req) {
+  return {
+    huella: createHash('sha256').update(`${process.env.HASH_SECRET ?? ''}|${req.ip}`).digest('hex').slice(0, 6),
+    saltos: String(req.get('x-forwarded-for') ?? '').split(',').filter((x) => x.trim()).length,
+    cf: Boolean(req.get('cf-connecting-ip')),
+    trueClient: Boolean(req.get('true-client-ip')),
+    trust: req.app.get('trust proxy'),
+  }
+}
+
+function esAdmin(req) {
+  const t = process.env.ADMIN_TOKEN
+  const enviado = (req.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!t || t.length < 32 || !enviado) return false
+  const a = createHash('sha256').update(enviado).digest()
+  const b = createHash('sha256').update(t).digest()
+  return timingSafeEqual(a, b)
+}
+function hostBase() {
+  try {
+    return new URL(urlBase() ?? '').hostname.replace(/^[^.]+/, (x) => x.slice(0, 6) + '…') || null
+  } catch {
+    const v = String(process.env.DATABASE_URL ?? '').trim()
+    if (!v) return 'sin configurar'
+    const pista = ['psql', 'postgres', 'http', 'DATABASE_URL', 'export', 'neon', '"', "'", '<', '{'].find((x) => v.startsWith(x))
+    return `formato no reconocido (largo ${v.length}${pista ? `, empieza con «${pista}»` : ''}${/\*{4,}/.test(v) ? ', trae ****: se copió con la contraseña oculta' : ''})`
+  }
+}

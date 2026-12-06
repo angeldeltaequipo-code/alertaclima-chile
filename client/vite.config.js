@@ -2,6 +2,38 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { createHash } from 'node:crypto'
+
+// Política de seguridad de contenido (CSP) de la web, al final de la compilación: solo corre código de
+// nuestro origen, de Google (entrar con cuenta, Firebase) y de Meta (píxel, cuando se active); los tres
+// scripts en línea de index.html se autorizan por su hash. En la app Android se quita después de
+// `cap sync` (el puente nativo de Capacitor inyecta su propio script en línea).
+function cspWeb() {
+  return {
+    name: 'zumi-csp',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
+        const csp = [
+          "default-src 'self'",
+          `script-src 'self' https://accounts.google.com https://www.gstatic.com https://apis.google.com https://connect.facebook.net ${hashes.join(' ')}`,
+          "style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com",
+          "font-src 'self' data: https://fonts.gstatic.com",
+          "img-src 'self' data: blob: https:",
+          "media-src 'self' blob: data: https:",
+          "connect-src 'self' https: wss:",
+          "worker-src 'self' blob:",
+          "frame-src https://accounts.google.com https://appleid.apple.com https://*.firebaseapp.com",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self' https://accounts.google.com https://appleid.apple.com",
+        ].join('; ')
+        return html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\s*/, '').replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`)
+      },
+    },
+  }
+}
 
 // base relativa: la app funciona servida en la raíz o en una subcarpeta.
 export default defineConfig({
@@ -10,6 +42,7 @@ export default defineConfig({
   define: { __VERSION__: JSON.stringify(process.env.VERSION_CODE || (process.env.GITHUB_SHA ?? '').slice(0, 7) || 'local') },
   // MapLibre 6: módulo ES; el trabajador (maplibre-gl-worker.mjs) se empaqueta aparte y se indica con setWorkerUrl.
   plugins: [
+    cspWeb(),
     react(),
     tailwindcss(),
     VitePWA({
