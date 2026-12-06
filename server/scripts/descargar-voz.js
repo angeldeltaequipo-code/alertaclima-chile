@@ -4,7 +4,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { Readable } from 'node:stream'
 import bz2 from 'unbzip2-stream'
-import { x as extraer } from 'tar'
+import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -20,8 +20,11 @@ try {
   mkdirSync(DIR, { recursive: true })
   const r = await fetch(URL_MODELO)
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
-  // Descomprime al vuelo (bzip2 + tar), sin depender de programas del sistema
-  await pipeline(Readable.fromWeb(r.body), bz2(), extraer({ cwd: DIR }))
+  // Descomprime al vuelo: bzip2 en Node y el tar del sistema (sin el paquete «tar» de npm, que arrastra avisos de seguridad)
+  const tar = spawn('tar', ['x', '-C', DIR], { stdio: ['pipe', 'inherit', 'inherit'] })
+  const fin = new Promise((ok, mal) => tar.on('close', (c) => (c === 0 ? ok() : mal(new Error(`tar salió con ${c}`)))).on('error', mal))
+  await pipeline(Readable.fromWeb(r.body), bz2(), tar.stdin)
+  await fin
   console.log('Voz de ZUMI descargada')
 } catch (e) {
   console.error('No se pudo descargar la voz de ZUMI (la app usará la voz del teléfono):', e.message)
