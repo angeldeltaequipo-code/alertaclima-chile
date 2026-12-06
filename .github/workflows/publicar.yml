@@ -54,6 +54,8 @@ jobs:
           test -f _sitio/index.html && test -f _sitio/app/index.html
       - name: Blog, sitemap y robots
         run: node client/scripts/blog.mjs client/blog _sitio
+      - name: Content-Security-Policy en las páginas estáticas (la app ya trae la suya)
+        run: node client/scripts/csp-sitio.mjs _sitio && grep -q Content-Security-Policy _sitio/index.html && grep -q Content-Security-Policy _sitio/ubicacion/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _sitio
