@@ -56,7 +56,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
     app.use('/api/heladas', limitePorIp({ ventanaMs: 10 * 60e3, max: 40 }))
     // el parte consulta dos fuentes de pronóstico por comuna: cupo firme por IP (la respuesta se cachea 10 min)
     app.use('/api/parte', limitePorIp({ ventanaMs: 10 * 60e3, max: 60 }))
-    app.use(['/api/familia', '/api/reportes'], limitePorIp({ ventanaMs: 10 * 60e3, max: 600 }))
+    app.use(['/api/familia', '/api/reportes'], limitePorIp({ ventanaMs: 10 * 60e3, max: 1200 })) // alcanza para una casa con varios teléfonos y una oficina siguiendo un recorrido
     // la IA de ZUMI cuesta: tope por IP además del cupo por persona (alcanza para una casa o un CGNAT)
     app.use('/api/zumi/preguntar', limitePorIp({ ventanaMs: 10 * 60e3, max: 150 }))
     app.use('/api/metricas/error', limitePorIp({ ventanaMs: 10 * 60e3, max: 20 }))
