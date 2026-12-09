@@ -85,6 +85,7 @@ jobs:
         working-directory: client/android
         env:
           VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
         run: ./gradlew bundleRelease --no-daemon
       - name: Publicar AAB sin firmar
         if: env.ANDROID_KEYSTORE_PATH == '' && github.event_name == 'workflow_dispatch'

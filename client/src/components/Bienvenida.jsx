@@ -294,7 +294,7 @@ export default function Bienvenida({ onElegir, onBuscar, onTerminar, cuenta, com
 
       {/* Tarjeta del paso */}
       <div className="safe-bottom relative rounded-t-[28px] border-t border-white/10 bg-black px-5 pt-4 pb-5">
-        <div className="mb-3 flex justify-center gap-1.5" aria-label={`Paso ${paso} de 4`}>
+        <div className="mb-3 flex justify-center gap-1.5" role="img" aria-label={`Paso ${paso} de 4`}>
           {[1, 2, 3, 4].map((i) => (
             <span key={i} className={`h-1.5 rounded-full transition-all ${i === paso ? 'w-6 bg-white' : 'w-1.5 bg-white/25'}`} />
           ))}

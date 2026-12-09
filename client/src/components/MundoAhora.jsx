@@ -71,7 +71,7 @@ function Senal({ tono, icono, rotulo, texto, sub, onClick, vivo = false, compact
   )
 }
 
-export default function MundoAhora({ alertas, punto, sismos = null, focos = null, onIr = () => {} }) {
+export default function MundoAhora({ alertas, punto, horas = null, sismos = null, focos = null, onIr = () => {} }) {
   const [lluvia, setLluvia] = useState(null)
   const familia = useFamilia()
   const grupo = leerGrupo()
@@ -81,8 +81,8 @@ export default function MundoAhora({ alertas, punto, sismos = null, focos = null
     let vivo = true
     const leer = () =>
       lluviaPronto(punto)
-        .then((r) => vivo && setLluvia(r))
-        .catch(() => {})
+        .then((r) => vivo && setLluvia(r ?? { estado: 'sin_datos' }))
+        .catch(() => vivo && setLluvia({ estado: 'sin_datos' }))
     leer()
     const t = setInterval(leer, 5 * 60e3)
     return () => {
@@ -98,6 +98,8 @@ export default function MundoAhora({ alertas, punto, sismos = null, focos = null
     ? { tono: '#9b9ea6', texto: 'Revisando…', sub: 'Pregunto al Gobierno (SENAPRED)' }
     : !a && alertas.tipo === 'sin_conexion'
       ? { tono: '#9b9ea6', texto: 'No pude revisar', sub: 'Sin conexión. Mira senapred.cl' }
+      : !a && alertas.tipo === 'sin_servidor'
+        ? { tono: '#9b9ea6', texto: 'No pude revisar', sub: 'Servicio caído. Mira senapred.cl' }
       : a
       ? { tono: nivel.gravedad >= 3 ? '#ff5a5f' : nivel.gravedad === 2 ? '#ffd23f' : '#3ddc84', texto: `${nombreSimple(a.nivel)} por ${a.amenaza.toLowerCase()}`, sub: 'Toca y te digo qué hacer' }
       : { tono: '#3ddc84', texto: 'No hay alertas', sub: 'Todo tranquilo en tu comuna' }
@@ -110,7 +112,14 @@ export default function MundoAhora({ alertas, punto, sismos = null, focos = null
         ? { tono: '#7cc4ff', texto: 'Está lloviendo', sub: lluvia.minutos ? `Para en unos ${lluvia.minutos} minutos` : `Lluvia ${lluvia.intensidad}` }
         : lluvia?.estado === 'seco'
           ? { tono: '#9b9ea6', texto: 'No va a llover', sub: 'En las próximas 3 horas' }
-          : { tono: '#9b9ea6', texto: 'Revisando la lluvia…', sub: null }
+          : lluvia?.estado === 'sin_datos' && horas?.length
+            // sin el pronóstico de 15 minutos, uso el de cada hora (ya cargado con el clima)
+            ? horas.slice(0, 3).some((h) => (h.lluvia ?? 0) >= 0.1 || (h.probabilidad ?? 0) >= 50)
+              ? { tono: '#7cc4ff', texto: 'Puede llover', sub: 'En las próximas 3 horas: lleva paraguas' }
+              : { tono: '#9b9ea6', texto: 'No va a llover', sub: 'En las próximas 3 horas' }
+            : lluvia?.estado === 'sin_datos'
+              ? { tono: '#9b9ea6', texto: 'No pude revisar la lluvia', sub: 'Mira el pronóstico más abajo' }
+              : { tono: '#9b9ea6', texto: 'Revisando la lluvia…', sub: null }
 
   // 3. Familia
   const otros = familia.filter((m) => !m.yo)

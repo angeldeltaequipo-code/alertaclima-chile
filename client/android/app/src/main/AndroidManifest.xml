@@ -40,7 +40,7 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
         <!-- Widget de la pantalla de inicio -->
-        <receiver android:name=".AlertaClimaWidget" android:exported="false" android:label="AlertaClima">
+        <receiver android:name=".AlertaClimaWidget" android:exported="false" android:label="ZUMI">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

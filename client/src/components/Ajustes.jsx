@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { leerMemoria, olvidar, olvidarTodo } from '../services/zumiMemoria'
 import { activarMusica, alCambiarMusica } from '../services/musica'
+import { esNativa } from '../services/nativo'
 import { useInstalar } from '../hooks/useInstalar'
 import { AjustesNotificaciones } from './Notificaciones'
 import BotonGoogle from './BotonGoogle'
@@ -370,6 +371,8 @@ export default function Ajustes({ tema, setTema, letra, setLetra, ahorro, notif,
         </p>
       </Seccion>
 
+      {/* En la app de la tienda (Android/iPhone) no hay nada que instalar */}
+      {!esNativa() && (
       <Seccion titulo="Instalar en tu celular">
         {instalada ? (
           <p className="text-[16px]">La app ya está instalada en este dispositivo.</p>
@@ -390,6 +393,7 @@ export default function Ajustes({ tema, setTema, letra, setLetra, ahorro, notif,
           <p className="text-[16px]">Abre el menú de tu navegador y elige «Instalar app» o «Agregar a pantalla de inicio».</p>
         )}
       </Seccion>
+      )}
 
       <Seccion titulo="De dónde vienen los datos">
         <ul className="space-y-2 text-[15px] text-texto-2">
