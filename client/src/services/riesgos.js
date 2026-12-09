@@ -106,3 +106,41 @@ export const GUIAS = {
     ],
   },
 }
+
+// ---- Intensidad Mercalli: lo que la gente pregunta después de un temblor («¿cuánto fue en mi comuna?») ----
+export const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
+export const MERCALLI = {
+  1: { nombre: 'Imperceptible', texto: 'Casi nadie lo siente' },
+  2: { nombre: 'Muy leve', texto: 'Lo sienten pocas personas, en reposo' },
+  3: { nombre: 'Leve', texto: 'Se siente adentro, como un camión que pasa' },
+  4: { nombre: 'Moderado', texto: 'Vibran ventanas y puertas; despierta a algunos' },
+  5: { nombre: 'Fuerte', texto: 'Lo siente casi todo el mundo; se caen objetos pequeños' },
+  6: { nombre: 'Muy fuerte', texto: 'Cuesta caminar; se mueven muebles y caen cosas' },
+  7: { nombre: 'Severo', texto: 'Daños leves en casas bien construidas' },
+  8: { nombre: 'Destructivo', texto: 'Daños importantes en construcciones comunes' },
+  9: { nombre: 'Ruinoso', texto: 'Daño general; casas desplazadas' },
+  10: { nombre: 'Desastroso', texto: 'Destrucción de la mayoría de las construcciones' },
+  11: { nombre: 'Muy desastroso', texto: 'Casi total destrucción' },
+  12: { nombre: 'Catastrófico', texto: 'Destrucción total' },
+}
+
+/**
+ * Intensidad estimada en un punto a partir de la magnitud y la distancia al hipocentro (atenuación simple,
+ * ajustada a lo que SENAPRED suele reportar en Chile). Es una estimación, nunca el dato oficial.
+ */
+export function mercalliEstimado(sismo, punto) {
+  if (!punto || sismo?.magnitud == null) return null
+  const epi = distanciaKm(punto, sismo)
+  const prof = sismo.profundidadKm ?? 30
+  const r = Math.max(8, Math.hypot(epi, prof))
+  const i = 1.5 * sismo.magnitud - 3.5 * Math.log10(r) + 3
+  return Math.max(1, Math.min(12, Math.round(i)))
+}
+
+/** Intensidad para la comuna: la oficial de SENAPRED si existe; si no, la estimada. */
+export function intensidadEn(sismo, { cut, punto } = {}) {
+  const oficial = cut && sismo?.intensidades?.comunas?.[cut]
+  if (oficial) return { grado: oficial.mercalli, oficial: true, comuna: oficial.nombre, url: sismo.intensidades.url, ...MERCALLI[oficial.mercalli] }
+  const g = mercalliEstimado(sismo, punto)
+  return g ? { grado: g, oficial: false, ...MERCALLI[g] } : null
+}

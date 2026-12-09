@@ -5,7 +5,47 @@ import Hoja from './Hoja'
 import EstoyBien from './EstoyBien'
 import { hablar } from '../services/narrador'
 import { leerGrupo } from '../services/familiaGPS'
+import { useFamilia } from './MundoAhora'
 import LoSentiste from './LoSentiste'
+
+/** Cómo está cada uno de la familia después del temblor: quién ya dijo «estoy bien» y a quién llamar. */
+function PaseDeLista({ sismo }) {
+  const familia = useFamilia()
+  const otros = (familia ?? []).filter((m) => !m.yo)
+  if (!otros.length) return null
+  const desde = sismo ? new Date(sismo.hora).getTime() : Date.now() - 3600e3
+  const min = (t) => Math.max(1, Math.round((Date.now() - t) / 60000))
+  return (
+    <div className="mt-4 rounded-2xl bg-superficie-2 p-3">
+      <p className="text-[15px] font-bold">¿Cómo está la familia?</p>
+      <ul className="mt-2 space-y-2">
+        {otros.map((m) => {
+          const bien = m.estado?.v === 'bien' && m.estado.t >= desde
+          const ayuda = m.estado?.v === 'ayuda' && m.estado.t >= desde
+          const visto = m.t && Date.now() - m.t < 10 * 60e3
+          const tel = m.tel ? m.tel.replace(/\D/g, '') : null
+          return (
+            <li key={m.id} className="flex items-center gap-2 text-[15px]">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: ayuda ? '#ff5a5f' : bien ? '#3ddc84' : visto ? '#ffd23f' : '#9b9ea6' }} />
+              <span className="min-w-0 flex-1 truncate">
+                <strong>{m.nombre}</strong>{' '}
+                <span className="text-texto-2">
+                  {ayuda ? `pidió ayuda hace ${min(m.estado.t)} min` : bien ? `dijo que está bien hace ${min(m.estado.t)} min` : visto ? 'con la app abierta, aún no responde' : 'sin noticias después del temblor'}
+                </span>
+              </span>
+              {!bien && tel && (
+                <a href={`https://wa.me/${tel}?text=${encodeURIComponent('¿Estás bien? Tembló recién. Avísame por ZUMI o acá.')}`} target="_blank" rel="noopener" className="shrink-0 rounded-full border border-borde px-3 py-1 text-[13px] font-bold">
+                  Preguntar
+                </a>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-2 text-[12px] text-texto-2">Si alguien no contesta, llámalo; si las líneas están saturadas, el WhatsApp suele pasar igual.</p>
+    </div>
+  )
+}
 
 export const DESPUES_DEL_SISMO = [
   'Revisa si tú o alguien está herido.',
@@ -50,6 +90,7 @@ export default function TrasSismo({ sismo, onCerrar, onSOS, comuna = null }) {
             </button>
           )}
         </div>
+        {conFamilia && <PaseDeLista sismo={sismo} />}
         {sismo && <LoSentiste sismo={sismo} comuna={comuna} compacto />}
         <h3 className="mt-5 text-[17px] font-bold">Apenas pare de temblar</h3>
         <ul className="mt-2 space-y-2 text-[16px] leading-snug">

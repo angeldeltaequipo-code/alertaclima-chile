@@ -7,10 +7,10 @@ import { lluviaPronto } from '../services/inteligencia'
 import { leerGrupo, ultimaFamilia } from '../services/familiaGPS'
 import { lugarDe } from '../services/familiaVida'
 import { abrirFuncion } from './Funciones'
-import { colorMagnitud, descripcionMagnitud, distanciaKm } from '../services/riesgos'
+import { MERCALLI, ROMANO, colorMagnitud, descripcionMagnitud, distanciaKm } from '../services/riesgos'
 import { hace } from '../services/reportes'
 
-function useFamilia() {
+export function useFamilia() {
   const [l, setL] = useState(ultimaFamilia)
   useEffect(() => {
     const f = (e) => setL(e.detail ?? ultimaFamilia())
@@ -71,7 +71,7 @@ function Senal({ tono, icono, rotulo, texto, sub, onClick, vivo = false, compact
   )
 }
 
-export default function MundoAhora({ alertas, punto, horas = null, sismos = null, focos = null, onIr = () => {} }) {
+export default function MundoAhora({ alertas, punto, horas = null, sismos = null, focos = null, comuna = null, onIr = () => {} }) {
   const [lluvia, setLluvia] = useState(null)
   const familia = useFamilia()
   const grupo = leerGrupo()
@@ -142,9 +142,18 @@ export default function MundoAhora({ alertas, punto, horas = null, sismos = null
   const num = (m) => Number(m).toFixed(1).replace('.', ',')
   const cercanos = punto && sismos ? sismos.filter((x) => distanciaKm(punto, x) <= 300 && Date.now() - new Date(x.hora).getTime() < 24 * 3600e3) : []
   const fuerte = cercanos.reduce((a, b) => (b.magnitud > (a?.magnitud ?? 0) ? b : a), null)
+  // si SENAPRED publicó cuánto se sintió en TU comuna (Mercalli), eso manda: es lo que la gente busca
+  const reportado = comuna?.cut && sismos ? sismos.find((x) => x.intensidades?.comunas?.[comuna.cut] && Date.now() - new Date(x.hora).getTime() < 24 * 3600e3) : null
+  const grado = reportado?.intensidades.comunas[comuna.cut].mercalli
   const sis = !sismos
-    ? { tono: '#9b9ea6', texto: 'Revisando los temblores…', sub: 'Datos del USGS' }
-    : fuerte && fuerte.magnitud >= 3
+    ? { tono: '#9b9ea6', texto: 'Revisando los temblores…', sub: 'CSN y USGS' }
+    : reportado
+      ? {
+          tono: colorMagnitud(reportado.magnitud),
+          texto: `Tembló ${num(reportado.magnitud)} ${hace(new Date(reportado.hora))}`,
+          sub: `En ${comuna.nombre} se sintió ${ROMANO[grado]} (${MERCALLI[grado].nombre.toLowerCase()}), según SENAPRED`,
+        }
+      : fuerte && fuerte.magnitud >= 3
       ? {
           tono: colorMagnitud(fuerte.magnitud),
           texto: `Tembló ${num(fuerte.magnitud)} ${hace(new Date(fuerte.hora))}`,

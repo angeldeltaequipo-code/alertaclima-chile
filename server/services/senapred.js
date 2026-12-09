@@ -20,7 +20,7 @@ const NIVEL = { v: 'preventiva', a: 'amarilla', r: 'roja' }
 const VENCE_DIAS = { preventiva: 30, amarilla: 12, roja: 10 }
 
 const CAT = JSON.parse(readFileSync(new URL('../data/senapred-catalogo.json', import.meta.url), 'utf8'))
-const norm = (t) =>
+export const norm = (t) =>
   String(t ?? '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -30,7 +30,7 @@ const norm = (t) =>
     .trim()
 // índices del catálogo
 const regionDeProvincia = Object.fromEntries(Object.entries(CAT.provincias).map(([id, [, reg]]) => [id, reg]))
-const COMUNAS = CAT.comunas.map(([cut, nombre, prov]) => ({ cut, nombre, n: norm(nombre), prov, reg: regionDeProvincia[prov] }))
+export const COMUNAS = CAT.comunas.map(([cut, nombre, prov]) => ({ cut, nombre, n: norm(nombre), prov, reg: regionDeProvincia[prov] }))
 const PROVINCIAS = Object.entries(CAT.provincias).map(([id, [nombre, reg]]) => ({ id, n: norm(nombre), reg }))
 const REGIONES = Object.entries(CAT.regiones).map(([id, nombre]) => ({ id, n: norm(nombre).replace(/^region (de |del )?/, ''), nombre }))
 
@@ -62,7 +62,7 @@ export function cobertura(titulo, regionesIds = []) {
   return [...cuts]
 }
 
-const sinHtml = (h) =>
+export const sinHtml = (h) =>
   String(h ?? '')
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<\/(p|tr|li|h\d)>/gi, '\n')
@@ -158,7 +158,7 @@ async function credencialesInvitado(fetchFn) {
   return credenciales
 }
 
-async function graphql(query, variables, fetchFn) {
+export async function graphql(query, variables, fetchFn) {
   const c = await credencialesInvitado(fetchFn)
   const body = JSON.stringify({ query, variables })
   const amz = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')

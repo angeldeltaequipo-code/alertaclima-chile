@@ -1,9 +1,16 @@
 // Riesgos naturales en tiempo real, desde fuentes científicas públicas:
-// - Sismos: USGS (Servicio Geológico de EE.UU.), catálogo mundial actualizado al minuto.
+// - Sismos: CSN (Centro Sismológico Nacional, U. de Chile), la fuente chilena, unido al USGS
+//   (Servicio Geológico de EE.UU.) como respaldo y para lo que el CSN aún no publica.
 // - Tsunamis: boletines del Centro de Alerta de Tsunamis del Pacífico (PTWC, NOAA).
 //   En Chile la autoridad oficial es el SHOA junto a SENAPRED; la app siempre lo indica.
 // - Volcanes: reporte semanal del Programa Global de Volcanismo (Smithsonian), que cita a SERNAGEOMIN.
 // Cada fuente se consulta como máximo cada pocos minutos (caché) para no sobrecargarlas.
+
+import { sismosCSN, unirSismos } from './csn.js'
+import { sismosPercibidos } from './intensidades.js'
+
+/** Hora de Chile «HH:MM» de una marca de tiempo (como la escribe SENAPRED). */
+export const horaChile = (t) => new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(t)).replace(/^24/, '00')
 
 const CHILE = { minLat: -56.5, maxLat: -17, minLng: -80, maxLng: -66 }
 const cache = new Map() // clave -> { hasta, datos }
@@ -80,7 +87,17 @@ export function interpretarSismo(f) {
   }
 }
 
+/** Sismos para la app: CSN (Chile) unido al USGS. Si una fuente falla, sirve la otra. */
 export async function sismos({ fetchFn = fetch } = {}) {
+  const [csn, usgs] = await Promise.all([
+    conCache('sismos-csn', 2 * 60 * 1000, () => sismosCSN({ fetchFn })),
+    sismosUSGS({ fetchFn }),
+  ])
+  if (!csn && !usgs) return null
+  return unirSismos(csn ?? [], usgs ?? [])
+}
+
+export async function sismosUSGS({ fetchFn = fetch } = {}) {
   return conCache('sismos', 90 * 1000, async () => {
     const u = new URL('https://earthquake.usgs.gov/fdsnws/event/1/query')
     const desde = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 19)
@@ -181,8 +198,13 @@ export async function volcanesActivos({ fetchFn = fetch } = {}) {
 }
 
 export async function resumenRiesgos(opciones) {
-  const [s, t, v] = await Promise.all([sismos(opciones), tsunami(opciones), volcanesActivos(opciones)])
-  return { sismos: s, tsunami: t, volcanes: v, hora: new Date().toISOString(), ...(fallas.size ? { fallas: Object.fromEntries(fallas) } : {}) }
+  const [s, t, v, p] = await Promise.all([sismos(opciones), tsunami(opciones), volcanesActivos(opciones), sismosPercibidos(opciones)])
+  // a cada sismo se le pega su reporte de intensidades (SENAPRED), si lo hay: mismo cuarto de hora
+  const conIntensidades = (s ?? []).map((x) => {
+    const rep = p.find((e) => Math.abs(e.publicado - x.hora) < 6 * 3600e3 && e.horaSismo === horaChile(x.hora) && (e.magnitud == null || Math.abs(e.magnitud - x.magnitud) < 1))
+    return rep ? { ...x, intensidades: { comunas: rep.comunas, maximo: rep.maximo, url: rep.url } } : x
+  })
+  return { sismos: s ? conIntensidades : s, tsunami: t, volcanes: v, percibidos: p, hora: new Date().toISOString(), ...(fallas.size ? { fallas: Object.fromEntries(fallas) } : {}) }
 }
 
 export function limpiarCacheRiesgos() {

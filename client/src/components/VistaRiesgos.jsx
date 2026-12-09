@@ -8,7 +8,7 @@ import Hoja from './Hoja'
 import LoQueSeComenta from './LoQueSeComenta'
 import AlertaHeladas from './AlertaHeladas'
 import { picos } from '../services/comunidad'
-import { GUIAS, colorMagnitud, descripcionMagnitud, distanciaKm, volcanesCercanos } from '../services/riesgos'
+import { GUIAS, ROMANO, colorMagnitud, descripcionMagnitud, distanciaKm, volcanesCercanos } from '../services/riesgos'
 import { hace } from '../services/reportes'
 import { NIVELES, alertaPrincipal, nombreSimple } from '../services/alertas'
 
@@ -32,6 +32,12 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
         accion: onVerAlertas,
       }]
     : []
+  // SENAPRED dice cuánto se sintió en TU comuna (Mercalli): eso vale más que la distancia al epicentro
+  const sentidoAqui = comuna?.cut
+    ? (datos?.sismos ?? [])
+        .filter((x) => x.intensidades?.comunas?.[comuna.cut] && Date.now() - new Date(x.hora).getTime() < 48 * 3600e3)
+        .map((x) => ({ ...x, grado: x.intensidades.comunas[comuna.cut].mercalli }))[0]
+    : null
   const filas0 = [
     ...filaAlerta,
     {
@@ -45,7 +51,11 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
       id: 't-sismos',
       ok: !cercaUltimo || cercaUltimo.magnitud < 5,
       titulo: 'Temblores cerca',
-      texto: cercaUltimo ? `El último fue de magnitud ${num(cercaUltimo.magnitud)}, ${hace(new Date(cercaUltimo.hora))}` : 'Esta semana no hubo temblores cerca de ti',
+      texto: sentidoAqui
+        ? `Se sintió ${ROMANO[sentidoAqui.grado]} en ${comuna?.nombre ?? 'tu comuna'} ${hace(new Date(sentidoAqui.hora))} (sismo ${num(sentidoAqui.magnitud)} ${sentidoAqui.lugar})`
+        : cercaUltimo
+          ? `El último fue de magnitud ${num(cercaUltimo.magnitud)}, ${hace(new Date(cercaUltimo.hora))}`
+          : 'Esta semana no hubo temblores cerca de ti',
     },
     {
       id: 't-volcanes',
@@ -137,6 +147,7 @@ function Sismo({ s, punto, onAbrir }) {
           <span className="block text-[13px] text-texto-2">
             {d.texto} · {hace(new Date(s.hora))}
             {s.profundidadKm != null ? ` · ${s.profundidadKm} km de profundidad` : ''}
+            {s.intensidades ? ` · se sintió hasta ${ROMANO[s.intensidades.maximo]}` : s.percibido ? ' · percibido' : ''}
           </span>
         </span>
         {km != null && <span className="shrink-0 text-[13px] font-bold text-texto-2 tabular-nums">{km < 1000 ? `${km} km` : ''}</span>}
@@ -278,11 +289,11 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
               </button>
             )}
             <p className="mt-2 text-[12px] text-texto-2">
-              Datos: Servicio Geológico de EE.UU. (USGS), magnitud 2,5 o más. Para el informe oficial chileno, revisa el{' '}
+              Datos del{' '}
               <a href="https://www.sismologia.cl/" target="_blank" rel="noopener" className="underline">
                 Centro Sismológico Nacional
-              </a>
-              .
+              </a>{' '}
+              (la fuente oficial de Chile), completados con el USGS. Intensidades por comuna según SENAPRED.
             </p>
           </section>
 

@@ -181,7 +181,7 @@ export default function VistaAhora({ clima, comuna, enLinea, nombre = null, resu
         </Resguardo>
       )}
       <Resguardo>
-        <MundoAhora alertas={alertas} punto={datos.punto} horas={horas} sismos={sismos} focos={focos} onIr={onIr} />
+        <MundoAhora alertas={alertas} punto={datos.punto} horas={horas} sismos={sismos} focos={focos} comuna={comuna} onIr={onIr} />
       </Resguardo>
       <Resguardo>
         <HoyEnDiez punto={datos.punto} horas={horas} dias={dias} ahora={ahora} />

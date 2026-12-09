@@ -41,7 +41,12 @@ export async function avisarSismos(pool, { ahora = Date.now(), lista, enviar = e
   const resumen = []
   for (const s of todos ?? []) {
     if (!s?.id || !(s.magnitud >= MAGNITUD_MINIMA) || !Number.isFinite(s.hora) || ahora - s.hora > MAX_EDAD_MS) continue
-    const { rows: ya } = await pool.query('SELECT 1 FROM sismos_avisados WHERE id = $1', [s.id])
+    // mismo sismo ya avisado (por su id, o por otra fuente con otro id: CSN y USGS lo publican por separado)
+    const { rows: ya } = await pool.query(
+      `SELECT 1 FROM sismos_avisados WHERE id = $1
+          OR (hora BETWEEN $2::timestamptz - interval '3 minutes' AND $2::timestamptz + interval '3 minutes' AND abs(magnitud - $3) < 1.2)`,
+      [s.id, new Date(s.hora), s.magnitud],
+    )
     if (ya.length) continue
     // se marca ANTES de enviar: si algo se cae a la mitad, nadie recibe el aviso dos veces
     await pool.query('INSERT INTO sismos_avisados (id, magnitud, lugar, hora) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING', [

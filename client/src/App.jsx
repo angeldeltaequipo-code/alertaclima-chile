@@ -479,8 +479,10 @@ export default function App() {
     const q = (riesgos.datos?.sismos ?? []).find(
       (x) => x.magnitud >= 5 && Date.now() - new Date(x.hora).getTime() < 30 * 60e3 && distanciaSismo(puntoComuna, x) <= radio(x.magnitud),
     )
-    if (!q || leer(`sismo:visto:${q.id}`, false)) return
-    guardar(`sismo:visto:${q.id}`, true)
+    // la clave es la hora (en bloques de 2 min), no el id: CSN y USGS publican el mismo sismo con ids distintos
+    const clave = `sismo:visto:${Math.round(new Date(q.hora).getTime() / 120e3)}`
+    if (leer(clave, false)) return
+    guardar(clave, true)
     setTrasSismo(true)
   }, [riesgos.datos, puntoComuna?.lat]) // eslint-disable-line react-hooks/exhaustive-deps
   const ubicacionEnComuna =

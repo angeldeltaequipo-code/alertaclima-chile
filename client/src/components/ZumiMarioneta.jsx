@@ -97,6 +97,9 @@ export default function ZumiMarioneta({ escena = 'sala', estado = 'reposo', gest
   // Primero carga su reposo (lo que se ve al tiro); los gestos y tomas hablando, un poco después.
   const [cargarResto, setCargarResto] = useState(false)
   useEffect(() => {
+    // con señal lenta (2G/3G, típico de prepago en el campo) solo va el reposo: los gestos son 350 KB más
+    const lento = /(^|-)[23]g$/.test(navigator.connection?.effectiveType ?? '')
+    if (lento) return
     const t = setTimeout(() => setCargarResto(true), 2500)
     return () => clearTimeout(t)
   }, [])
