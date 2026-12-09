@@ -167,7 +167,10 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
   const fuertes = sismos.filter((s) => s.magnitud >= 4)
   const cerca = punto ? sismos.filter((s) => distanciaKm(punto, s) <= 300) : []
   const mayor = sismos.reduce((a, b) => (b.magnitud > (a?.magnitud ?? 0) ? b : a), null)
-  const lista = todos ? sismos : sismos.slice(0, 8)
+  // El CSN publica hasta los microsismos de 2,5 que nadie siente: por defecto van los que importan
+  // (sentidos, con informe de SENAPRED o de 3,5 o más); «Ver todos» muestra el catálogo completo.
+  const importantes = sismos.filter((s) => s.percibido || s.intensidades || s.magnitud >= 3.5)
+  const lista = todos ? sismos : (importantes.length >= 3 ? importantes : sismos).slice(0, 8)
   const volcanes = (punto ? volcanesCercanos(punto, datos?.volcanes ?? []) : []).map((v) => {
     const n = volcanesNivel?.find((x) => x.nombre === v.nombre)
     if (n?.origen === 'prensa' && !v.actividad) return { ...v, prensa: n }
@@ -283,7 +286,7 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
                 <Sismo key={s.id} s={s} punto={punto} onAbrir={setSismoAbierto} />
               ))}
             </ul>
-            {sismos.length > 8 && (
+            {sismos.length > lista.length && (
               <button type="button" onClick={() => setTodos(!todos)} className="mt-1 min-h-11 w-full rounded-xl bg-superficie-2 text-[15px] font-bold">
                 {todos ? 'Ver menos' : `Ver los ${sismos.length} sismos`}
               </button>

@@ -11,6 +11,8 @@ import { API_URL } from './reportes'
 import { cabeceraSesion } from './sesion'
 import { NIVELES, alertaPrincipal } from './alertas'
 import { describir, direccionViento } from './clima'
+import { MERCALLI, ROMANO } from './riesgos'
+import { sismoQueImporta } from './sismoQueImporta'
 import { faseLunar } from './cielo'
 import { riesgoAluvion } from './aluvion'
 import { noSe, responderConversacion } from './zumiConversa'
@@ -50,7 +52,7 @@ export function armarContexto({ comuna, ahora, horas, dias, alertas, sismos, rep
     })),
     alertaOficial: p ? { nivel: NIVELES[p.nivel].etiqueta, amenaza: p.amenaza, instrucciones: p.instrucciones ?? null } : alertas?.tipo === 'ok' ? 'ninguna' : 'desconocido',
     riesgoAluvion: riesgoAluvion(horas)?.nivel ?? null,
-    sismosRecientes: (sismos ?? []).slice(0, 3).map((s) => ({ magnitud: s.magnitud, lugar: s.lugar, haceHoras: Math.round((Date.now() - s.hora) / 3600e3) })),
+    sismosRecientes: [sismoQueImporta(sismos, comuna), ...(sismos ?? []).filter((x) => x.magnitud >= 4).slice(0, 2)].filter((x, i, a) => x && a.indexOf(x) === i).map((s) => ({ magnitud: s.magnitud, lugar: s.lugar, fuente: s.fuente ?? 'USGS', haceHoras: Math.round((Date.now() - s.hora) / 3600e3), ...(comuna?.cut && s.intensidades?.comunas?.[comuna.cut] ? { intensidadMercalliEnComuna: s.intensidades.comunas[comuna.cut].mercalli } : {}) })),
     reportesVecinos: reportes?.length ?? 0,
     luna: faseLunar().nombre,
     ...(comunidad ? { loQueSeComenta: comunidad } : {}),
@@ -325,10 +327,12 @@ export function responderSinIA(pregunta, { nombre, comuna, ahora, horas, dias, a
   if (QUIERE.sismo.test(t)) {
     if (/que hago|que hacer|como (me )?protej|como ayudo/.test(t))
       return 'Si tiembla: agáchate, cúbrete bajo una mesa firme y afírmate hasta que pare. Si estás con una persona mayor o con niños, quédense juntos y protéjanle la cabeza; si usa silla de ruedas, frénala y que se cubra con los brazos. Después, revisen si hay heridos y salgan con calma.'
-    const s = sismos?.[0]
+    const s = sismoQueImporta(sismos, comuna)
     if (!s) return 'No tengo sismos recientes registrados. Puedes revisar la pestaña Riesgos.'
     const horasAtras = Math.max(0, Math.round((Date.now() - new Date(s.hora ?? s.fecha).getTime()) / 3600e3)) || 0
-    return `El último sismo que registré fue de magnitud ${String(s.magnitud).replace('.', ',')}${s.lugar ? `, ${s.lugar}` : ''}, hace ${horasAtras < 1 ? 'menos de una hora' : `${horasAtras} ${horasAtras === 1 ? 'hora' : 'horas'}`}. Si tiembla fuerte: agáchate, cúbrete y afírmate.`
+    const grado = comuna?.cut && s.intensidades?.comunas?.[comuna.cut]?.mercalli
+    const sentido = grado ? ` En ${comuna.nombre} se sintió con intensidad ${ROMANO[grado]}, ${MERCALLI[grado].nombre.toLowerCase()}, según SENAPRED.` : s.percibido ? ' La gente lo sintió.' : ''
+    return `El último sismo que importa fue de magnitud ${String(s.magnitud).replace('.', ',')}${s.lugar ? `, ${s.lugar}` : ''}, hace ${horasAtras < 1 ? 'menos de una hora' : `${horasAtras} ${horasAtras === 1 ? 'hora' : 'horas'}`}${s.fuente === 'CSN' ? ', según el Centro Sismológico Nacional' : ''}.${sentido} Si tiembla fuerte: agáchate, cúbrete y afírmate.`
   }
 
   if (QUIERE.aluvion.test(t)) {
