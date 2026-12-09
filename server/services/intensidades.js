@@ -55,6 +55,8 @@ export const textoLimpio = (contenido) =>
       .replace(/&([A-Za-z]+);/g, (m, e) => ENTIDADES[e] ?? m),
   )
     .normalize('NFC')
+    // guiones blandos y caracteres invisibles que SENAPRED pega al copiar («Valparaí\u00adso»)
+    .replace(/[\u00ad\u200b-\u200d\ufeff]/g, '')
     // «Valparaí\nso: IV» → «Valparaíso: IV» (un salto de línea dentro de una palabra no es un salto)
     .replace(/([a-záéíóúñü])\n([a-záéíóúñü])/g, '$1$2')
 
