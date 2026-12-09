@@ -27,8 +27,9 @@ export const ESCALA_MERCALLI = {
 }
 
 const porNombre = new Map(COMUNAS.map((c) => [c.n, c.cut]))
+const nombreDe = new Map(COMUNAS.map((c) => [c.cut, c.nombre]))
 // nombres que SENAPRED escribe distinto al catálogo
-const ALIAS = { mehuin: '14106', 'san vicente de tagua tagua': '06117', 'alto hospicio': '01107', calera: '05502', ohiggins: '11302', paiguano: '04105', coihaique: '11101', aisen: '11201', trehuaco: '16204' }
+const ALIAS = { mehuin: '14106', 'san vicente de tagua tagua': '06117', 'alto hospicio': '01107', calera: '05502', ohiggins: '11302', paiguano: '04105', coihaique: '11101', aisen: '11201', trehuaco: '16204', 'el salvador': '03202', potrerillos: '03202', 'puerto varas': '10109' }
 
 export function cutDeComuna(nombre) {
   const n = norm(nombre).replace(/\s+/g, ' ').trim()
@@ -44,9 +45,22 @@ export function cutDeComuna(nombre) {
   return null
 }
 
+// SENAPRED a veces escribe las tildes como entidades HTML («Valpara&iacute;so») o con un salto en medio
+const ENTIDADES = { aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', uuml: 'ü', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ' }
+export const textoLimpio = (contenido) =>
+  sinHtml(
+    String(contenido ?? '')
+      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+      .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+      .replace(/&([A-Za-z]+);/g, (m, e) => ENTIDADES[e] ?? m),
+  )
+    .normalize('NFC')
+    // «Valparaí\nso: IV» → «Valparaíso: IV» (un salto de línea dentro de una palabra no es un salto)
+    .replace(/([a-záéíóúñü])\n([a-záéíóúñü])/g, '$1$2')
+
 /** Lee «Comuna: IV» del contenido del evento. Devuelve { cut: { nombre, mercalli } } y lo que no se reconoció. */
 export function interpretarIntensidades(contenido) {
-  const texto = sinHtml(contenido)
+  const texto = textoLimpio(contenido)
   const comunas = {}
   const sinReconocer = []
   const re = /([A-Za-zÁÉÍÓÚÑáéíóúñü'’. -]{2,40}?)\s*:\s*\n?\s*(XII|XI|IX|X|VIII|VII|VI|V|IV|III|II|I)\b(?![A-Za-z])/g
@@ -56,7 +70,13 @@ export function interpretarIntensidades(contenido) {
     if (!nombre || /regi[oó]n/i.test(nombre)) continue
     const grado = ROMANOS[m[2]]
     const cut = cutDeComuna(nombre)
-    if (cut) comunas[cut] = { nombre: nombre.replace(/\s+/g, ' '), mercalli: grado }
+    // el nombre sale del catálogo (SENAPRED a veces lo parte o lo escribe distinto); si es una localidad
+    // («Mehuín», «El Salvador»), se muestra la localidad y entre paréntesis la comuna
+    if (cut) {
+      const oficial = nombreDe.get(cut)
+      const localidad = ALIAS[norm(nombre)] && norm(nombre) !== norm(oficial)
+      comunas[cut] = { nombre: localidad ? `${nombre.replace(/\s+/g, ' ')} (${oficial})` : oficial, mercalli: grado }
+    }
     else sinReconocer.push(`${nombre}: ${m[2]}`)
   }
   return { comunas, sinReconocer }
@@ -67,7 +87,7 @@ export function interpretarEvento(e) {
   if (!/^sismo/i.test(String(e?.titulo ?? ''))) return null
   const { comunas, sinReconocer } = interpretarIntensidades(e.contenido)
   if (!Object.keys(comunas).length) return null
-  const texto = sinHtml(e.contenido)
+  const texto = textoLimpio(e.contenido)
   const mag = /magnitud(?: del sismo)? fue\s*(\d+(?:[.,]\d+)?)/i.exec(texto)?.[1]
   const lugar = /localizado a\s+(.+?)(?:\.|$)/im.exec(texto)?.[1]?.trim()
   const horaSismo = /a las (\d{1,2}):(\d{2}) horas/i.exec(texto)
@@ -94,16 +114,15 @@ export async function descargarEventosSismo({ fetchFn = fetch, ahora = Date.now(
     fetchFn,
   )
   const items = (d.eventosByDate?.items ?? []).filter((e) => !e.isDeleted && ahora - Date.parse(e.fechaHora) < DIAS * 864e5)
-  // de cada cadena (parentId) queda la publicación más reciente con intensidades
-  const vistos = new Set()
+  // SENAPRED publica el mismo sismo varias veces (primero una región, después más comunas): se queda la
+  // publicación con más comunas de cada sismo (misma hora del sismo, publicadas con menos de 6 h de diferencia)
   const lista = []
   for (const e of items) {
     const s = interpretarEvento(e)
     if (!s) continue
-    const cadena = e.parentId ?? e.id
-    if (vistos.has(cadena)) continue
-    vistos.add(cadena)
-    lista.push(s)
+    const mismo = lista.find((x) => x.horaSismo && x.horaSismo === s.horaSismo && Math.abs(x.publicado - s.publicado) < 6 * 3600e3)
+    if (!mismo) lista.push(s)
+    else if (Object.keys(s.comunas).length > Object.keys(mismo.comunas).length) lista[lista.indexOf(mismo)] = { ...s, publicado: Math.max(s.publicado, mismo.publicado) }
   }
   return lista
 }
