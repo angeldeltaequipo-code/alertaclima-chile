@@ -479,6 +479,7 @@ export default function App() {
     const q = (riesgos.datos?.sismos ?? []).find(
       (x) => x.magnitud >= 5 && Date.now() - new Date(x.hora).getTime() < 30 * 60e3 && distanciaSismo(puntoComuna, x) <= radio(x.magnitud),
     )
+    if (!q) return
     // la clave es la hora (en bloques de 2 min), no el id: CSN y USGS publican el mismo sismo con ids distintos
     const clave = `sismo:visto:${Math.round(new Date(q.hora).getTime() / 120e3)}`
     if (leer(clave, false)) return
@@ -647,7 +648,7 @@ export default function App() {
   }, [ambienteMusica])
   const ultimoDato = [clima.datos?.obtenido, radar.ultimaCarga].filter(Boolean).sort((a, b) => b - a)[0]
 
-  // La única forma de entrar es con cuenta (Google; Apple en iPhone). Mientras no la haya, solo se ve el portón.
+  // Se entra con cuenta (Google; Apple en iPhone) o mirando primero sin cuenta. Hasta elegir, solo se ve el portón.
   if (cuenta.porton) {
     return (
       <Porton cuenta={cuenta} estado={cuenta.porton} onReintentar={cuenta.reintentar} invitacion={invitacionFamilia} />

@@ -1,4 +1,4 @@
-// El portón de ZUMI: la única forma de entrar es con una cuenta (Google; Apple en iPhone).
+// El portón de ZUMI: se entra con una cuenta (Google; Apple en iPhone) o mirando primero sin cuenta.
 // Es lo primero que ve una persona nueva, así que presenta a ZUMI con cariño y sin ruido.
 // Las llamadas de emergencia quedan a mano aunque no se haya entrado: eso nunca se bloquea.
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
@@ -80,9 +80,21 @@ export default function Porton({ cuenta, estado, onReintentar, invitacion = null
             </div>
           )}
           {estado === 'sin-sesion' && (
-            <Suspense fallback={<div className="mx-auto min-h-12 max-w-[360px] rounded-full bg-white/10" />}>
-              <BotonGoogle clientId={cuenta.clientId} onListo={() => {}} />
-            </Suspense>
+            <>
+              <Suspense fallback={<div className="mx-auto min-h-12 max-w-[360px] rounded-full bg-white/10" />}>
+                <BotonGoogle clientId={cuenta.clientId} onListo={() => {}} />
+              </Suspense>
+              {/* Mirar primero: el clima, las alertas y el SOS no necesitan cuenta. Lo demás la pide cuando toca. */}
+              {!invitacion && (
+                <button
+                  type="button"
+                  onClick={cuenta.entrarComoInvitado}
+                  className="mx-auto mt-2.5 flex min-h-12 w-full max-w-[360px] items-center justify-center rounded-full border border-white/30 text-[16px] font-semibold text-white"
+                >
+                  Mirar primero sin cuenta
+                </button>
+              )}
+            </>
           )}
           {estado === 'sin-conexion' && (
             <div className="mx-auto max-w-[360px] text-center">
@@ -93,7 +105,7 @@ export default function Porton({ cuenta, estado, onReintentar, invitacion = null
             </div>
           )}
           <p className="mx-auto mt-2.5 max-w-[360px] text-center text-[12px] leading-snug text-white/60">
-            Gratis, en un toque. Entrar con {ios && nativa ? 'Apple o ' : ''}Google es la única forma de usar ZUMI: así tu familia te encuentra y tus ajustes te siguen en cualquier teléfono. Al continuar aceptas los{' '}
+            Gratis, en un toque. Con tu cuenta de {ios && nativa ? 'Apple o ' : ''}Google tu familia te encuentra, chateas con tus vecinos y tus ajustes te siguen en cualquier teléfono. Al continuar aceptas los{' '}
             <a href={`${import.meta.env.BASE_URL}terminos.html`} className="underline" target="_blank" rel="noopener">
               términos
             </a>{' '}
