@@ -11,7 +11,9 @@ const esDeDia = () => {
 export const LOOKS = [
   // Regla de los clips de look: ZUMI se expresa con el cuerpo y la cara, pero NO habla (si mueve la boca
   // como hablando, no calza con su voz). Los clips de Mezclilla donde hablaba quedaron en media-original.
-  { id: 'invierno', nombre: 'Mezclilla', fotoDia: 'mezclilla-dia' },
+  // saludo: la única excepción a «no habla»: en el clip ZUMI dice exactamente esa frase, y la app la
+  // dice con su voz de verdad (la del servidor) en el momento en que mueve la boca (`desde`, en ms).
+  { id: 'invierno', nombre: 'Mezclilla', fotoDia: 'mezclilla-dia', saludo: { noche: { clip: 'mezclilla-buenas-noches', frase: '¡Hola! Buenas noches.', desde: 900 } } },
   // Clips «respira» y «asiente»: ZUMI respira, parpadea y mira a la cámara (4 s); empiezan y terminan en
   // la misma pose que la foto del look, así el cambio no se nota. Estos looks tienen una sola foto (la de
   // la sala de noche), por eso sus clips valen de día y de noche.
@@ -35,7 +37,7 @@ export function lookGuardado() {
   }
 }
 
-export default function ZumiLooks({ onTocar, hablando = false, lookId = null, onCambiar }) {
+export default function ZumiLooks({ onTocar, hablando = false, lookId = null, onCambiar, onDecir }) {
   const [i, setI] = useState(() => {
     try {
       const v = localStorage.getItem(K)
@@ -61,16 +63,57 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
   const [dia] = useState(esDeDia)
   const hablandoRef = useRef(hablando)
   hablandoRef.current = hablando
+  const clipConVoz = useRef(false) // el clip de saludo sí va con su voz: no se corta al hablar
   // si empieza a hablar, el clip suelto se corta para que no hable encima del video
   useEffect(() => {
-    if (hablando) setClip(null)
+    if (hablando && !clipConVoz.current) setClip(null)
   }, [hablando])
   const inicio = useRef(null)
   const video = useRef(null)
   const caja = useRef(null)
   const lk = LOOKS[i]
   const clipsDe = (x) => x.videos?.[dia ? 'dia' : 'noche'] ?? []
-  const reproducir = (nombre) => nombre && setClip(`${nombre}:${Date.now()}`)
+  const reproducir = (nombre) => {
+    if (!nombre) return
+    clipConVoz.current = false
+    setClip(`${nombre}:${Date.now()}`)
+  }
+
+  // Saludo con voz: al llegar a un look que tiene uno para esta hora (una vez por sesión y por look),
+  // corre el clip y, cuando ZUMI abre la boca, dice la frase con su voz real. Al abrir la app ZUMI ya
+  // está saludando con su parte del día, así que ahí espera a que termine; al cambiar de look es al tiro.
+  const yaMontado = useRef(false)
+  useEffect(() => {
+    const s = lk.saludo?.[dia ? 'dia' : 'noche']
+    const k = `ac:look-saludo:${lk.id}:${dia ? 'dia' : 'noche'}`
+    const espera = yaMontado.current ? 600 : 9000
+    yaMontado.current = true
+    let ya = false
+    try {
+      ya = sessionStorage.getItem(k) === '1'
+    } catch {
+      /* sin almacenamiento */
+    }
+    const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
+    if (!s || ya || calma || !onDecir) return
+    let t2
+    const t1 = setTimeout(() => {
+      if (hablandoRef.current || document.hidden) return // otra vez será (no se marca como hecho)
+      try {
+        sessionStorage.setItem(k, '1')
+      } catch {
+        /* sin almacenamiento */
+      }
+      clipConVoz.current = true
+      setClip(`${s.clip}:${Date.now()}`)
+      t2 = setTimeout(() => onDecir(s.frase), s.desde ?? 0)
+    }, espera)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i])
 
   // Cada 7 a 12 segundos ZUMI se mueve solo (si el look tiene videos y no ahorras datos).
   useEffect(() => {
@@ -79,7 +122,7 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
     if (!lista.length || calma) return
     let t = setTimeout(function otro() {
-      if (!document.hidden && !hablandoRef.current) reproducir(lista[Math.floor(Math.random() * lista.length)])
+      if (!document.hidden && !hablandoRef.current && !clipConVoz.current) reproducir(lista[Math.floor(Math.random() * lista.length)])
       t = setTimeout(otro, 7000 + Math.random() * 5000)
     }, 2500)
     return () => clearTimeout(t)
@@ -141,8 +184,14 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
           muted
           playsInline
           preload="auto"
-          onEnded={() => setClip(null)}
-          onError={() => setClip(null)}
+          onEnded={() => {
+            clipConVoz.current = false
+            setClip(null)
+          }}
+          onError={() => {
+            clipConVoz.current = false
+            setClip(null)
+          }}
           className="zumi-look-video pointer-events-none absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: '50% 38%' }}
           aria-hidden="true"

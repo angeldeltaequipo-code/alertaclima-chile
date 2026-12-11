@@ -467,7 +467,16 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
         </div>
       ) : presencia === 'looks' ? (
         <>
-          <ZumiLooks onTocar={tocarCharm} hablando={suena && !pelicula} lookId={lookId} onCambiar={setLookId} />
+          <ZumiLooks
+            onTocar={tocarCharm}
+            hablando={suena && !pelicula}
+            lookId={lookId}
+            onCambiar={setLookId}
+            onDecir={(f) => {
+              // el saludo del look va con la voz real de ZUMI, calzado con la boca del clip
+              hablar([f], { prioridad: 'respuesta' }).catch(() => {})
+            }}
+          />
           {/* el tiempo y el ánimo de hoy también se ven con el look puesto */}
           {escena === 'lluvia' && <LluviaSuave />}
           {animo && <div className="animo-zumi pointer-events-none absolute inset-0" data-animo={animo} aria-hidden="true" />}
