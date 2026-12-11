@@ -50,6 +50,40 @@ export function useMundoTactil(caja, mundo, { onDeslizar, onTocar, activo = true
       return { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }
     }
 
+    // Giroscopio: al inclinar el teléfono la escena se ladea un poco (cuando no hay dedos ni zoom).
+    // El iPhone pide permiso y solo se puede pedir en un toque; se pide una vez y se recuerda la respuesta.
+    let giroBase = null
+    const giro = (ev) => {
+      if (dedos.size || zoom > 1.01 || calma || document.hidden) return
+      if (ev.gamma == null || ev.beta == null) return
+      if (!giroBase) giroBase = { g: ev.gamma, b: ev.beta }
+      const g = lim(ev.gamma - giroBase.g, -30, 30)
+      const bb = lim(ev.beta - giroBase.b, -30, 30)
+      st.ry = st.ry * 0.8 + (g / 30) * 7 * 0.2
+      st.rx = st.rx * 0.8 + (-bb / 30) * 5 * 0.2
+      st.tx = st.tx * 0.8 + (g / 30) * 6 * 0.2
+      st.ty = st.ty * 0.8 + (bb / 30) * 4 * 0.2
+      pintar()
+    }
+    let giroActivo = false
+    const activarGiro = async () => {
+      if (giroActivo || calma || typeof DeviceOrientationEvent === 'undefined') return
+      try {
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          if (localStorage.getItem('ac:giro') === 'no') return
+          const r = await DeviceOrientationEvent.requestPermission()
+          localStorage.setItem('ac:giro', r === 'granted' ? 'si' : 'no')
+          if (r !== 'granted') return
+        }
+        giroActivo = true
+        window.addEventListener('deviceorientation', giro)
+      } catch {
+        /* sin giroscopio o sin permiso */
+      }
+    }
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function')
+      activarGiro()
+
     const abajo = (e) => {
       if (e.target.closest('button')) return
       c.setPointerCapture?.(e.pointerId)
@@ -143,6 +177,7 @@ export function useMundoTactil(caja, mundo, { onDeslizar, onTocar, activo = true
           return
         }
         ultimoToque = ahora
+        activarGiro() // el iPhone solo deja pedir el giroscopio dentro de un toque
         cb.current.onTocar?.(e)
         return
       }
@@ -157,6 +192,7 @@ export function useMundoTactil(caja, mundo, { onDeslizar, onTocar, activo = true
     c.addEventListener('pointercancel', cancela)
     return () => {
       cancelAnimationFrame(raf)
+      window.removeEventListener('deviceorientation', giro)
       c.removeEventListener('pointerdown', abajo)
       c.removeEventListener('pointermove', mueve)
       c.removeEventListener('pointerup', arriba)

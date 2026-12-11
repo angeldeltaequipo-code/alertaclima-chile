@@ -5,6 +5,7 @@ import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies'
 import { ExpirationPlugin } from 'workbox-expiration'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
+import { RangeRequestsPlugin } from 'workbox-range-requests'
 
 self.skipWaiting()
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
@@ -53,6 +54,25 @@ registerRoute(
   }),
 )
 // El mapa base de OpenStreetMap NO se guarda aquí: su política no lo permite.
+
+// Los clips y fotos de ZUMI (looks y marioneta) se guardan una vez y se sirven desde el teléfono: así
+// se mueve al tiro y no vuelve a bajar los mismos videos en cada sesión. RangeRequests es lo que
+// necesita el iPhone para reproducir video desde la caché (pide el archivo por pedazos).
+registerRoute(
+  ({ url, request }) =>
+    url.origin === self.location.origin &&
+    /\/zumi\/(looks|marioneta|poses|viajes|cine)\//.test(url.pathname) &&
+    /\.(mp4|webm|webp|png|json)$/.test(url.pathname) &&
+    request.method === 'GET',
+  new CacheFirst({
+    cacheName: 'zumi-clips',
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [0, 200] }),
+      new RangeRequestsPlugin(),
+      new ExpirationPlugin({ maxEntries: 160, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true }),
+    ],
+  }),
+)
 
 // ---- Notificaciones ----
 
@@ -120,7 +140,10 @@ self.addEventListener('pushsubscriptionchange', (evento) => {
       let nueva = evento.newSubscription
       if (!nueva && API) {
         const { clave } = await fetch(`${API}/api/push/clave`).then((r) => r.json())
-        nueva = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: aUint8(clave) })
+        nueva = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: aUint8(clave),
+        })
       }
       if (anterior && nueva && API) {
         await fetch(`${API}/api/push/renovar`, {

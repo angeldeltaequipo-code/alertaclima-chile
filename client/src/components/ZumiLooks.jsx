@@ -134,18 +134,34 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i])
 
-  // Cada 7 a 12 segundos ZUMI se mueve solo (si el look tiene videos y no ahorras datos).
+  // ZUMI se mueve solo cada 3 a 6 segundos (si el look tiene videos y no ahorras datos). Antes del
+  // primero, precalienta los clips del look en segundo plano, así el primer movimiento no espera la red.
   useEffect(() => {
     setClip(null)
     const lista = clipsDe(lk)
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
     if (!lista.length || calma) return
+    const extra = [lk.toque, lk.saludo?.[dia ? 'dia' : 'noche']?.clip].filter(Boolean)
+    const pre = [...new Set([...lista, ...extra])].slice(0, 4).map((n) => {
+      const v = document.createElement('video')
+      v.muted = true
+      v.preload = 'auto'
+      v.src = `${RUTA}videos/${n}.mp4`
+      v.load()
+      return v
+    })
     let t = setTimeout(function otro() {
       if (!document.hidden && !hablandoRef.current && !clipConVoz.current)
         reproducir(lista[Math.floor(Math.random() * lista.length)])
-      t = setTimeout(otro, 7000 + Math.random() * 5000)
-    }, 2500)
-    return () => clearTimeout(t)
+      t = setTimeout(otro, 3000 + Math.random() * 3000)
+    }, 1200)
+    return () => {
+      clearTimeout(t)
+      pre.forEach((v) => {
+        v.removeAttribute('src')
+        v.load()
+      })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i])
 
