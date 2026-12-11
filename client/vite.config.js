@@ -24,7 +24,9 @@ function cspWeb() {
           "media-src 'self' blob: data: https:",
           "connect-src 'self' https: wss:",
           "worker-src 'self' blob:",
-          "frame-src https://accounts.google.com https://appleid.apple.com https://*.firebaseapp.com",
+          // 'self': en computador la app corre dentro de un teléfono en pantalla (iframe del mismo sitio);
+          // windy: el reproductor de las cámaras públicas.
+          "frame-src 'self' https://accounts.google.com https://appleid.apple.com https://*.firebaseapp.com https://*.windy.com https://windy.com",
           "object-src 'none'",
           "base-uri 'self'",
           "form-action 'self' https://accounts.google.com https://appleid.apple.com",
