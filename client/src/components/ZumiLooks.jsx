@@ -12,10 +12,13 @@ export const LOOKS = [
   // Regla de los clips de look: ZUMI se expresa con el cuerpo y la cara, pero NO habla (si mueve la boca
   // como hablando, no calza con su voz). Los clips de Mezclilla donde hablaba quedaron en media-original.
   { id: 'invierno', nombre: 'Mezclilla', fotoDia: 'mezclilla-dia' },
-  { id: 'casual', nombre: 'Casual', toque: 'casual-rie' },
+  // Clips «respira» y «asiente»: ZUMI respira, parpadea y mira a la cámara (4 s); empiezan y terminan en
+  // la misma pose que la foto del look, así el cambio no se nota. Estos looks tienen una sola foto (la de
+  // la sala de noche), por eso sus clips valen de día y de noche.
+  { id: 'casual', nombre: 'Casual', videos: { dia: ['casual-respira'], noche: ['casual-respira'] }, toque: 'casual-rie' },
   { id: 'lector', nombre: 'Lector' },
-  { id: 'elegante', nombre: 'Elegante', videos: { noche: ['elegante-bosteza'] } },
-  { id: 'urbano', nombre: 'Urbano' },
+  { id: 'elegante', nombre: 'Elegante', videos: { dia: ['elegante-respira'], noche: ['elegante-respira', 'elegante-respira', 'elegante-bosteza'] } },
+  { id: 'urbano', nombre: 'Urbano', videos: { dia: ['urbano-asiente'], noche: ['urbano-asiente'] } },
   { id: 'campamento', nombre: 'Campamento', videos: { noche: ['campamento-escucha'], dia: ['campamento-escucha'] }, toque: 'campamento-rie' },
   { id: 'explorador', nombre: 'Explorador' },
   { id: 'montana', nombre: 'Montaña' },
