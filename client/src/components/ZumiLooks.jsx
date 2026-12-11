@@ -105,7 +105,7 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
   useEffect(() => {
     const s = lk.saludo?.[dia ? 'dia' : 'noche']
     const k = `ac:look-saludo:${lk.id}:${dia ? 'dia' : 'noche'}`
-    const espera = yaMontado.current ? 600 : 9000
+    const espera = yaMontado.current ? 600 : 2500
     yaMontado.current = true
     let ya = false
     try {
@@ -115,9 +115,15 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
     }
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
     if (!s || ya || calma || !onDecir) return
+    let t1
     let t2
-    const t1 = setTimeout(() => {
-      if (hablandoRef.current || document.hidden) return // otra vez será (no se marca como hecho)
+    let intentos = 0
+    const probar = () => {
+      // si ZUMI está hablando (su saludo del día) o la app está de fondo, espera y vuelve a intentar
+      if (hablandoRef.current || document.hidden) {
+        if (++intentos < 20) t1 = setTimeout(probar, 1500)
+        return
+      }
       try {
         sessionStorage.setItem(k, '1')
       } catch {
@@ -126,7 +132,8 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
       clipConVoz.current = true
       setClip(`${s.clip}:${Date.now()}`)
       t2 = setTimeout(() => onDecir(s.frase), s.desde ?? 0)
-    }, espera)
+    }
+    t1 = setTimeout(probar, espera)
     return () => {
       clearTimeout(t1)
       clearTimeout(t2)
