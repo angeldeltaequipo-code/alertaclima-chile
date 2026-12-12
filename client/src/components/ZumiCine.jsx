@@ -189,19 +189,24 @@ export default function ZumiCine({
     return true
   }
 
-  // ZUMI no se queda congelado: en reposo, cada 8–14 s hace solo un gesto filmado al azar (sin sonido),
-  // así los videos de Google Flow van circulando. Se pausa fuera de pantalla y con ahorro de datos.
+  // ZUMI no se queda quieto: en reposo hace solo un gesto filmado al azar (sin sonido), el primero a los
+  // 2,5–4 s y después cada 4,5–8 s, sin repetir el mismo dos veces seguidas. Se pausa fuera de pantalla
+  // y con ahorro de datos.
+  const ultimoSolo = useRef(null)
+  const yaHizoUno = useRef(false)
   useEffect(() => {
     if (!listo || activo || estado === 'hablando' || ahorroDatos()) return
-    const gestos = lista.filter((n) => n !== 'reposo' && !n.startsWith('habla') && !ESPECIALES.includes(n))
+    const todos = lista.filter((n) => n !== 'reposo' && !n.startsWith('habla') && !ESPECIALES.includes(n))
+    const gestos = todos.length > 1 ? todos.filter((n) => n !== ultimoSolo.current) : todos
     if (!gestos.length) return
-    const t = setTimeout(
-      () => {
-        if (!visible.current || document.hidden) return
-        reproducir(gestos[Math.floor(Math.random() * gestos.length)])
-      },
-      8000 + Math.random() * 6000,
-    )
+    const espera = yaHizoUno.current ? 4500 + Math.random() * 3500 : 2500 + Math.random() * 1500
+    const t = setTimeout(() => {
+      if (!visible.current || document.hidden) return
+      const g = gestos[Math.floor(Math.random() * gestos.length)]
+      ultimoSolo.current = g
+      yaHizoUno.current = true
+      reproducir(g)
+    }, espera)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listo, activo, estado, escena])
