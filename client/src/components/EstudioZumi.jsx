@@ -20,13 +20,14 @@ import {
   modoNarrador,
   nombrePreferido,
   vozDisponible,
-  vozSilenciada, ocupar } from '../services/narrador'
+  vozSilenciada,
+  ocupar,
+} from '../services/narrador'
 import { SUGERENCIAS, preguntarZumi } from '../services/zumiCerebro'
 import { PELICULAS, consejoDelDia, frasePelicula, peliculaPara, vistaHoy, yaVista } from '../services/cine'
 import { NIVELES, alertaPrincipal } from '../services/alertas'
 import { NARRADOR } from '../services/viajes'
 import { emocionDe } from '../services/zumiEmocion'
-
 
 /** Alto de ZUMI según la pantalla: grande, pero dejando sitio a los datos y a los subtítulos. */
 function useNarrador() {
@@ -48,7 +49,9 @@ function Holograma({ t }) {
         <>
           <p className="holo-etiqueta">Reporte del clima</p>
           <p className="text-[26px] leading-tight font-bold">{t.comuna}</p>
-          <p className="text-[14px] text-white/75 first-letter:uppercase">{new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="text-[14px] text-white/75 first-letter:uppercase">
+            {new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </p>
         </>
       )
       break
@@ -99,11 +102,16 @@ function Holograma({ t }) {
         <div className="flex items-center gap-3">
           <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
             <circle cx="28" cy="28" r="25" fill="none" stroke="currentColor" strokeOpacity=".35" strokeWidth="2" />
-            <path d="M28 8 L35 34 L28 29 L21 34 Z" fill="currentColor" transform={`rotate(${(t.grados ?? 0) + 180} 28 28)`} />
+            <path
+              d="M28 8 L35 34 L28 29 L21 34 Z"
+              fill="currentColor"
+              transform={`rotate(${(t.grados ?? 0) + 180} 28 28)`}
+            />
           </svg>
           <span>
             <span className="holo-etiqueta block">Viento</span>
-            <span className="text-[40px] leading-none font-bold tabular-nums">{t.valor}</span> <span className="text-[16px]">km/h</span>
+            <span className="text-[40px] leading-none font-bold tabular-nums">{t.valor}</span>{' '}
+            <span className="text-[16px]">km/h</span>
           </span>
         </div>
       )
@@ -118,7 +126,15 @@ function Holograma({ t }) {
           </p>
           <div className="mt-2 flex h-10 items-end gap-[3px]">
             {(t.barras ?? []).map((v, i) => (
-              <span key={i} className="holo-barra flex-1 rounded-t-sm" style={{ height: `${Math.max(6, (v / max) * 100)}%`, opacity: v > 0 ? 1 : 0.3, animationDelay: `${i * 40}ms` }} />
+              <span
+                key={i}
+                className="holo-barra flex-1 rounded-t-sm"
+                style={{
+                  height: `${Math.max(6, (v / max) * 100)}%`,
+                  opacity: v > 0 ? 1 : 0.3,
+                  animationDelay: `${i * 40}ms`,
+                }}
+              />
             ))}
           </div>
         </>
@@ -202,7 +218,16 @@ function conPreguntaDeVuelta(texto, pregunta) {
   return `${t} ${azar(sigue)}`
 }
 
-export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'presentador', escenasIniciales, peliculaInicial = null, inicio = null, onCerrar }) {
+export default function EstudioZumi({
+  datos,
+  nombreCuenta,
+  conCuenta,
+  traje = 'presentador',
+  escenasIniciales,
+  peliculaInicial = null,
+  inicio = null,
+  onCerrar,
+}) {
   // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
   useEffect(() => ocupar('estudio'), [])
   const e = useNarrador()
@@ -212,7 +237,8 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
   // El reporte de ZUMI, con sus películas donde corresponde: la primera vez se presenta actuando, y si
   // hoy llueve o hace calor, actúa el consejo (una vez al día). Así todo es el mismo personaje.
   const escenas = useMemo(() => {
-    if (peliculaInicial && PELICULAS[peliculaInicial]) return [{ ...frasePelicula(peliculaInicial), tarjeta: null, clip: 'estudio' }]
+    if (peliculaInicial && PELICULAS[peliculaInicial])
+      return [{ ...frasePelicula(peliculaInicial), tarjeta: null, clip: 'estudio' }]
     const base = escenasIniciales ?? escenasReporte({ ...datos, nombre: quien })
     if (escenasIniciales) return base
     const lista = [...base]
@@ -224,7 +250,10 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
     }
     return lista
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const textos = useMemo(() => escenas.map((x) => (x.pelicula ? { texto: x.texto, pelicula: x.pelicula } : x.texto)), [escenas])
+  const textos = useMemo(
+    () => escenas.map((x) => (x.pelicula ? { texto: x.texto, pelicula: x.pelicula } : x.texto)),
+    [escenas],
+  )
   const [silencio, setSilencio] = useState(() => vozSilenciada() || !vozDisponible())
   const [conversa, setConversa] = useState(false)
   const [pregunta, setPregunta] = useState('')
@@ -266,7 +295,12 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
   const enReporte = e.frases === textos
   const i = enReporte ? e.frase : -1
   const escena = i >= 0 ? escenas[i] : null
-  const respondiendo = ultima && e.hablando && e.frases.length > 0 && e.frases !== textos && e.frases.map((x) => (typeof x === 'string' ? x : x?.texto)).join(' ') === ultima.texto
+  const respondiendo =
+    ultima &&
+    e.hablando &&
+    e.frases.length > 0 &&
+    e.frases !== textos &&
+    e.frases.map((x) => (typeof x === 'string' ? x : x?.texto)).join(' ') === ultima.texto
   const terminado = !e.hablando
 
   useEffect(() => {
@@ -288,8 +322,7 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
         setInicioLlamada(Date.now())
       }
       preguntar(inicio.pregunta)
-    }
-    else hablar(textos, { silencio })
+    } else hablar(textos, { silencio })
     const tecla = (ev) => ev.key === 'Escape' && onCerrar()
     document.addEventListener('keydown', tecla)
     document.body.style.overflow = 'hidden'
@@ -320,20 +353,33 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
     const peli = peliculaPara(q)
     if (peli) {
       const f = frasePelicula(peli)
-      historial.current = [...historial.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: f.texto }].slice(-6)
+      historial.current = [...historial.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: f.texto }].slice(
+        -6,
+      )
       setPensando(false)
       setUltima({ pregunta: q, texto: f.texto, fuente: 'zumi' })
       hablar([f], { silencio })
       return
     }
     // Si la respuesta tarda, ZUMI piensa en voz alta («Mmm… a ver…») en vez de quedarse mudo
-    const muletilla = setTimeout(() => hablar([MULETILLAS[Math.floor(Math.random() * MULETILLAS.length)]], { silencio }), 650)
+    const muletilla = setTimeout(
+      () => hablar([MULETILLAS[Math.floor(Math.random() * MULETILLAS.length)]], { silencio }),
+      650,
+    )
     const r = await preguntarZumi(q, { ...datos, nombre: quien }, historial.current, { conCuenta })
     clearTimeout(muletilla)
     // Las respuestas rápidas también siguen la conversación con una pregunta de vuelta
     let dicho = conPreguntaDeVuelta(r.texto, q)
     // En la llamada, ZUMI arranca como una persona («Ya, mira…»), salvo en emergencias o si ya dijo una muletilla.
-    if (llamada && r.fuente !== 'ia' && !URGENTE.test(dicho) && !URGENTE.test(q) && !/^(uy|ja|mmm|tranqui|ya|aj[aá]|a ver|s[ií]|no|fácil|¡)/i.test(dicho) && Math.random() < 0.7) dicho = `${azar(ARRANQUES)} ${dicho}`
+    if (
+      llamada &&
+      r.fuente !== 'ia' &&
+      !URGENTE.test(dicho) &&
+      !URGENTE.test(q) &&
+      !/^(uy|ja|mmm|tranqui|ya|aj[aá]|a ver|s[ií]|no|fácil|¡)/i.test(dicho) &&
+      Math.random() < 0.7
+    )
+      dicho = `${azar(ARRANQUES)} ${dicho}`
     historial.current = [...historial.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: dicho }].slice(-6)
     setPensando(false)
     setUltima({ pregunta: q, ...r, texto: enTrozos(dicho).join(' ') })
@@ -391,7 +437,8 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
       vigia.current = false
       setOido('')
       if (oyo || !corto) return
-      if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') return colgar('Necesito permiso para usar el micrófono. Puedes escribirme cuando quieras.')
+      if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed')
+        return colgar('Necesito permiso para usar el micrófono. Puedes escribirme cuando quieras.')
       // escribiendo no cuenta como silencio
       if (document.activeElement?.matches?.('input, textarea')) return
       silenciosLlamada.current += 1
@@ -442,7 +489,10 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
     // Si no oye nada, primero pregunta si sigues ahí; recién después de un buen rato se despide.
     if (silenciosLlamada.current >= 2 && !preguntoSiSigue.current) {
       preguntoSiSigue.current = true
-      const f = azar(['¿Sigues ahí? Puedes hablarme o escribirme abajo, sin apuro.', '¿Aló? No te escuché bien. ¿Me repites? También me puedes escribir.'])
+      const f = azar([
+        '¿Sigues ahí? Puedes hablarme o escribirme abajo, sin apuro.',
+        '¿Aló? No te escuché bien. ¿Me repites? También me puedes escribir.',
+      ])
       setUltima({ pregunta: null, texto: f, fuente: 'zumi' })
       hablar(enTrozos(f), { silencio })
       return
@@ -466,24 +516,54 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
 
   // Director de escena: dónde está ZUMI según la hora, el clima, las alertas y el tema de la frase.
   const hora = new Date().getHours()
-  const llueve = (datos.horas ?? []).slice(0, 3).some((h) => (h.lluvia ?? 0) >= 0.5) || /lluv|chubas|tormenta|llovizna/i.test(datos.ahora?.texto ?? '')
+  const llueve =
+    (datos.horas ?? []).slice(0, 3).some((h) => (h.lluvia ?? 0) >= 0.5) ||
+    /lluv|chubas|tormenta|llovizna/i.test(datos.ahora?.texto ?? '')
   const base = hora >= 20 || hora < 7 ? 'noche' : llueve ? 'lluvia' : 'sala'
-  const hayAlerta = escena?.clip === 'alerta' || (NIVELES[(datos.alertas?.alertas && alertaPrincipal(datos.alertas.alertas))?.nivel]?.gravedad ?? 0) >= 2
+  const hayAlerta =
+    escena?.clip === 'alerta' ||
+    (NIVELES[(datos.alertas?.alertas && alertaPrincipal(datos.alertas.alertas))?.nivel]?.gravedad ?? 0) >= 2
   // Un solo lugar durante todo el reporte (cambiar de set a mitad de frase rompía la continuidad):
   // su casa según la hora y el clima, o el estudio en rojo si hay una alerta oficial.
   const escenario = hayAlerta ? 'alerta' : base
   const enPantalla = escenario === 'estudio' || escenario === 'alerta'
   // Lo que hace con el cuerpo según lo que cuenta (la clave cambia en cada frase para repetir el gesto)
-  const GESTO_DE = { saludo: 'saludo', ok: 'celebrar', lluvia: 'senalar', temp: 'senalar', minmax: 'caminar', viento: 'senalar', alerta: 'calma', sismo: 'calma', aluvion: 'calma', vecinos: 'caminar', luna: 'senalar' }
+  const GESTO_DE = {
+    saludo: 'saludo',
+    ok: 'celebrar',
+    lluvia: 'senalar',
+    temp: 'senalar',
+    minmax: 'caminar',
+    viento: 'senalar',
+    alerta: 'calma',
+    sismo: 'calma',
+    aluvion: 'calma',
+    vecinos: 'caminar',
+    luna: 'senalar',
+  }
   // Al responder, ZUMI reacciona con la emoción que corresponde (se alegra, advierte, piensa, se pone serio…)
   const reaccion = respondiendo && ultima ? emocionDe(ultima.pregunta, ultima.texto, escenario) : null
-  const gestoEscena = escuchando && !vigia.current && gestoOido ? gestoOido : respondiendo ? (reaccion?.toma ? `${reaccion.toma}:${ultima?.pregunta}` : null) : escena?.tarjeta?.tipo && GESTO_DE[escena.tarjeta.tipo] ? `${GESTO_DE[escena.tarjeta.tipo]}:${i}` : i === -1 && conversa && !e.hablando ? 'reposo' : null
+  const gestoEscena =
+    escuchando && !vigia.current && gestoOido
+      ? gestoOido
+      : respondiendo
+        ? reaccion?.toma
+          ? `${reaccion.toma}:${ultima?.pregunta}`
+          : null
+        : escena?.tarjeta?.tipo && GESTO_DE[escena.tarjeta.tipo]
+          ? `${GESTO_DE[escena.tarjeta.tipo]}:${i}`
+          : i === -1 && conversa && !e.hablando
+            ? 'reposo'
+            : null
 
   const subtitulo = pensando
     ? 'Déjame pensar…'
     : respondiendo || (ultima?.texto && terminado && conversa)
       ? ultima?.texto
-      : (escena?.texto ?? (conversa && !e.hablando ? `¿Te ayudo con algo más${quien ? `, ${quien}` : ''}? Pregúntame lo que quieras.` : null))
+      : (escena?.texto ??
+        (conversa && !e.hablando
+          ? `¿Te ayudo con algo más${quien ? `, ${quien}` : ''}? Pregúntame lo que quieras.`
+          : null))
   const alerta = escena?.clip === 'alerta'
 
   return (
@@ -505,17 +585,32 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
           <ZumiCine
             peliculas
             escena={escenario}
-            estado={pensando ? 'pensando' : e.sonando ? 'hablando' : escuchando && !vigia.current ? 'escuchando' : 'reposo'}
+            estado={
+              pensando ? 'pensando' : e.sonando ? 'hablando' : escuchando && !vigia.current ? 'escuchando' : 'reposo'
+            }
             gesto={gestoEscena}
             posicion={[0.5, 0.3]}
-            pantalla={enPantalla ? <div className="holo-en-pantalla">{!conversa && <Holograma t={escena?.tarjeta} />}</div> : null}
+            pantalla={
+              enPantalla ? (
+                <div className="holo-en-pantalla">{!conversa && <Holograma t={escena?.tarjeta} />}</div>
+              ) : null
+            }
           />
         ) : (
-          <Orbe estado={pensando ? 'pensando' : e.hablando ? 'hablando' : escuchando && !vigia.current ? 'escuchando' : 'reposo'} />
+          <Orbe
+            estado={
+              pensando ? 'pensando' : e.hablando ? 'hablando' : escuchando && !vigia.current ? 'escuchando' : 'reposo'
+            }
+          />
         )}
         {/* En llamada, tocar a ZUMI mientras habla lo interrumpe */}
         {llamada && e.hablando && (
-          <button type="button" onClick={interrumpir} aria-label="Interrumpir a ZUMI y hablar" className="absolute inset-x-0 top-[18%] bottom-[38%] z-[1]" />
+          <button
+            type="button"
+            onClick={interrumpir}
+            aria-label="Interrumpir a ZUMI y hablar"
+            className="absolute inset-x-0 top-[18%] bottom-[38%] z-[1]"
+          />
         )}
         <div className="estudio-velo absolute inset-0" aria-hidden="true" />
 
@@ -526,33 +621,97 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
             {llamada && <Cronometro desde={inicioLlamada} />}
           </span>
           <span className="flex-1" />
-          <button type="button" onClick={cambiarPresencia} aria-label={presencia === 'cara' ? 'Pasar a solo voz' : 'Ver a ZUMI cara a cara'} className="boton-vidrio grid size-11 place-items-center rounded-full">
+          <button
+            type="button"
+            onClick={cambiarPresencia}
+            aria-label={presencia === 'cara' ? 'Pasar a solo voz' : 'Ver a ZUMI cara a cara'}
+            className="boton-vidrio grid size-11 place-items-center rounded-full"
+          >
             {presencia === 'cara' ? (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <circle cx="12" cy="12" r="4" />
                 <circle cx="12" cy="12" r="8.5" opacity=".5" />
               </svg>
             ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
                 <rect x="3" y="6" width="13" height="12" rx="2.5" />
                 <path d="M16 10.5l5-3v9l-5-3" />
               </svg>
             )}
           </button>
-          <button type="button" onClick={cambiarSilencio} aria-pressed={silencio} aria-label={silencio ? 'Activar la voz' : 'Silenciar la voz'} className="boton-vidrio grid size-11 place-items-center rounded-full">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <button
+            type="button"
+            onClick={cambiarSilencio}
+            aria-pressed={silencio}
+            aria-label={silencio ? 'Activar la voz' : 'Silenciar la voz'}
+            className="boton-vidrio grid size-11 place-items-center rounded-full"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M4 9v6h4l5 4V5L8 9z" />
-              {silencio ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />}
+              {silencio ? (
+                <path d="M17 9l5 6M22 9l-5 6" />
+              ) : (
+                <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+              )}
             </svg>
           </button>
-          <button type="button" onClick={() => setAjustes(!ajustes)} aria-expanded={ajustes} aria-label="Ajustes de ZUMI" className="boton-vidrio grid size-11 place-items-center rounded-full">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <button
+            type="button"
+            onClick={() => setAjustes(!ajustes)}
+            aria-expanded={ajustes}
+            aria-label="Ajustes de ZUMI"
+            className="boton-vidrio grid size-11 place-items-center rounded-full"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
               <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
               <circle cx="16" cy="7" r="2" />
               <circle cx="10" cy="17" r="2" />
             </svg>
           </button>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="boton-vidrio grid size-11 place-items-center rounded-full">
+          <button
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+            className="boton-vidrio grid size-11 place-items-center rounded-full"
+          >
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
               <path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
             </svg>
@@ -563,7 +722,9 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
         <div className="absolute inset-x-4 top-[calc(env(safe-area-inset-top)+4.1rem)] flex gap-1" aria-hidden="true">
           {escenas.map((_, k) => (
             <span key={k} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
-              <span className={`block h-full rounded-full bg-white transition-all duration-500 ${enReporte && k < i ? 'w-full' : enReporte && k === i ? 'progreso-activo' : !enReporte && (conversa || terminado) ? 'w-full' : 'w-0'}`} />
+              <span
+                className={`block h-full rounded-full bg-white transition-all duration-500 ${enReporte && k < i ? 'w-full' : enReporte && k === i ? 'progreso-activo' : !enReporte && (conversa || terminado) ? 'w-full' : 'w-0'}`}
+              />
             </span>
           ))}
         </div>
@@ -576,7 +737,9 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
         {/* Subtítulos y conversación */}
         <div className="safe-bottom absolute inset-x-0 bottom-0 px-4 pb-4">
           {conversa && ultima?.pregunta && (
-            <p className="mb-2 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-white/90 px-3 py-2 text-[15px] font-medium text-black">{ultima.pregunta}</p>
+            <p className="mb-2 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-white/90 px-3 py-2 text-[15px] font-medium text-black">
+              {ultima.pregunta}
+            </p>
           )}
           {subtitulo && (
             <div className="subtitulo-zumi" aria-live="polite">
@@ -588,14 +751,18 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
               </span>
               {ultima?.pregunta && subtitulo === ultima.texto && (
                 <span className="mt-1 block text-[11.5px] text-white/60">
-                  {ultima.fuente === 'ia' ? 'Respuesta con IA usando solo ' : 'Con '}datos de SENAPRED, SHOA, CSN, USGS y Open-Meteo · {new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
+                  {ultima.fuente === 'ia' ? 'Respuesta con IA usando solo ' : 'Con '}datos de SENAPRED, SHOA, CSN, USGS
+                  y Open-Meteo · {new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
                 </span>
               )}
             </div>
           )}
 
           {llamada && oido && (
-            <p className="oido-vivo mt-2 text-right text-[17px] leading-snug font-medium text-white/80" aria-live="polite">
+            <p
+              className="oido-vivo mt-2 text-right text-[17px] leading-snug font-medium text-white/80"
+              aria-live="polite"
+            >
               <span className="rotulo mr-2 !text-white/65">Tú</span>
               {oido}
             </p>
@@ -603,10 +770,25 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
           {llamada && (
             <div className="llamada-zumi mt-4">
               <p className="rotulo mb-3 flex items-center justify-center gap-2 !text-white/70" aria-live="polite">
-                <span className={`ondas-estado ${pensando ? 'pensando' : e.hablando ? 'hablando' : escuchando && !vigia.current ? 'escuchando' : ''}`} aria-hidden="true">
-                  <i /><i /><i /><i /><i />
+                <span
+                  className={`ondas-estado ${pensando ? 'pensando' : e.hablando ? 'hablando' : escuchando && !vigia.current ? 'escuchando' : ''}`}
+                  aria-hidden="true"
+                >
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
                 </span>
-                {pensando ? 'Pensando' : e.hablando ? (IOS ? 'Hablando · toca para interrumpir' : 'Hablando · interrúmpelo cuando quieras') : escuchando ? 'Te escucho' : 'En llamada'}
+                {pensando
+                  ? 'Pensando'
+                  : e.hablando
+                    ? IOS
+                      ? 'Hablando · toca para interrumpir'
+                      : 'Hablando · interrúmpelo cuando quieras'
+                    : escuchando
+                      ? 'Te escucho'
+                      : 'En llamada'}
               </p>
               <div className="flex items-center justify-center gap-5">
                 <button
@@ -615,17 +797,36 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
                   aria-label={escuchando && !vigia.current ? 'Dejar de escuchar' : 'Hablar ahora'}
                   className={`grid size-15 place-items-center rounded-full ${escuchando && !vigia.current ? 'bg-white text-black' : 'boton-vidrio'}`}
                 >
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
                     <rect x="9" y="3" width="6" height="11" rx="3" />
                     <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
                   </svg>
                 </button>
-                <button type="button" onClick={() => colgar()} aria-label="Colgar la llamada" className="grid size-17 place-items-center rounded-full bg-[#ff3b30] shadow-[0_8px_30px_rgb(255_59_48/0.45)] active:scale-95">
+                <button
+                  type="button"
+                  onClick={() => colgar()}
+                  aria-label="Colgar la llamada"
+                  className="grid size-17 place-items-center rounded-full bg-[#ff3b30] shadow-[0_8px_30px_rgb(255_59_48/0.45)] active:scale-95"
+                >
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M12 9c-2.5 0-4.9.5-7.1 1.4-.7.3-1 1-1 1.7v2.4c0 .7.6 1.2 1.3 1.1l3-.6c.6-.1 1-.6 1-1.2v-1.7a12 12 0 0 1 5.6 0v1.7c0 .6.4 1.1 1 1.2l3 .6c.7.1 1.3-.4 1.3-1.1v-2.4c0-.7-.3-1.4-1-1.7C16.9 9.5 14.5 9 12 9z" />
                   </svg>
                 </button>
-                <button type="button" onClick={cambiarPresencia} aria-label={presencia === 'cara' ? 'Pasar a solo voz' : 'Ver a ZUMI cara a cara'} className="boton-vidrio grid size-15 place-items-center rounded-full">
+                <button
+                  type="button"
+                  onClick={cambiarPresencia}
+                  aria-label={presencia === 'cara' ? 'Pasar a solo voz' : 'Ver a ZUMI cara a cara'}
+                  className="boton-vidrio grid size-15 place-items-center rounded-full"
+                >
                   <span className="mono text-[10px] tracking-[0.08em]">{presencia === 'cara' ? 'VOZ' : 'CARA'}</span>
                 </button>
               </div>
@@ -644,12 +845,26 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
               {!pensando && !e.hablando && (
                 <div className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1">
                   {!ultima && (
-                    <button type="button" onClick={() => hablar(textos, { silencio })} className="boton-vidrio min-h-10 shrink-0 rounded-full px-3 text-[14px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => hablar(textos, { silencio })}
+                      className="boton-vidrio min-h-10 shrink-0 rounded-full px-3 text-[14px] font-bold"
+                    >
                       ↻ Repetir el reporte
                     </button>
                   )}
-                  {[...SUGERENCIAS.slice(0, 2), '¿Qué hago si tiembla?', '¿Qué llevo en la mochila de emergencia?', ...SUGERENCIAS.slice(2)].map((s) => (
-                    <button key={s} type="button" onClick={() => preguntar(s)} className="boton-vidrio min-h-10 shrink-0 rounded-full px-3 text-[14px] font-bold">
+                  {[
+                    ...SUGERENCIAS.slice(0, 2),
+                    '¿Qué hago si tiembla?',
+                    '¿Qué llevo en la mochila de emergencia?',
+                    ...SUGERENCIAS.slice(2),
+                  ].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => preguntar(s)}
+                      className="boton-vidrio min-h-10 shrink-0 rounded-full px-3 text-[14px] font-bold"
+                    >
                       {s}
                     </button>
                   ))}
@@ -681,13 +896,27 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
                     aria-label={escuchando ? 'Dejar de escuchar' : `Hablarle a ${NOMBRE}`}
                     className={`grid size-13 shrink-0 place-items-center rounded-full ${escuchando ? 'microfono-activo bg-white text-black' : 'boton-vidrio'}`}
                   >
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
                       <rect x="9" y="3" width="6" height="11" rx="3" />
                       <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
                     </svg>
                   </button>
                 )}
-                <button type="submit" disabled={!pregunta.trim() || pensando} aria-label="Preguntar" className="grid size-13 shrink-0 place-items-center rounded-full bg-white text-black disabled:opacity-40">
+                <button
+                  type="submit"
+                  disabled={!pregunta.trim() || pensando}
+                  aria-label="Preguntar"
+                  className="grid size-13 shrink-0 place-items-center rounded-full bg-white text-black disabled:opacity-40"
+                >
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M3 20l18-8L3 4l2 7 9 1-9 1z" />
                   </svg>
@@ -697,7 +926,11 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
           )}
           {!conversa && (
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => (callar(), setConversa(true))} className="boton-vidrio min-h-12 flex-1 rounded-full text-[15px] font-bold">
+              <button
+                type="button"
+                onClick={() => (callar(), setConversa(true))}
+                className="boton-vidrio min-h-12 flex-1 rounded-full text-[15px] font-bold"
+              >
                 Saltar y preguntarle algo
               </button>
               {SR && (
@@ -714,7 +947,8 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
             <div className="flex items-center gap-3">
               <PortalZumi tam={64} traje={traje} />
               <p className="text-[14px] text-white/80">
-                Hoy {NOMBRE} viste su traje <strong className="text-white">{TRAJES[traje]?.toLowerCase()}</strong>: se cambia solo según el clima.
+                Hoy {NOMBRE} viste su traje <strong className="text-white">{TRAJES[traje]?.toLowerCase()}</strong>: se
+                cambia solo según el clima.
               </p>
             </div>
             <label className="block">
@@ -730,9 +964,22 @@ export default function EstudioZumi({ datos, nombreCuenta, conCuenta, traje = 'p
                 className="mt-1 min-h-12 w-full rounded-xl border-2 border-white/20 bg-black/30 px-3 text-[16px] text-white placeholder:text-white/40"
               />
             </label>
-            <Interruptor etiqueta="Leer en voz alta las alertas oficiales" inicial={leerAlertasEnVoz()} onCambiar={guardarLeerAlertas} />
-            <Interruptor etiqueta="Modo narrador" detalle={`${NOMBRE} te cuenta el reporte cada vez que abres la app.`} inicial={modoNarrador()} onCambiar={guardarModoNarrador} />
-            <button type="button" onClick={() => setAjustes(false)} className="min-h-11 w-full rounded-full bg-white/15 text-[15px] font-bold">
+            <Interruptor
+              etiqueta="Leer en voz alta las alertas oficiales"
+              inicial={leerAlertasEnVoz()}
+              onCambiar={guardarLeerAlertas}
+            />
+            <Interruptor
+              etiqueta="Modo narrador"
+              detalle={`${NOMBRE} te cuenta el reporte cada vez que abres la app.`}
+              inicial={modoNarrador()}
+              onCambiar={guardarModoNarrador}
+            />
+            <button
+              type="button"
+              onClick={() => setAjustes(false)}
+              className="min-h-11 w-full rounded-full bg-white/15 text-[15px] font-bold"
+            >
               Listo
             </button>
           </div>
@@ -768,7 +1015,11 @@ function Interruptor({ etiqueta, detalle, inicial, onCambiar }) {
  * suena), así ZUMI empieza a hablar mucho antes, como en una llamada real.
  */
 export function enTrozos(texto) {
-  const partes = String(texto ?? '').match(/[^.!?¡¿]*[¡¿]?[^.!?]*[.!?]+["»)]?|[^.!?]+$/g)?.map((x) => x.trim()).filter(Boolean) ?? []
+  // corta solo donde el punto va seguido de un espacio: «2.345 clientes» no se parte en dos
+  const partes = String(texto ?? '')
+    .split(/(?<=[.!?]["»)]?)\s+/)
+    .map((x) => x.trim())
+    .filter(Boolean)
   const out = []
   for (const p of partes) {
     const ult = out.at(-1)
@@ -786,7 +1037,9 @@ function Cronometro({ desde }) {
     return () => clearInterval(id)
   }, [])
   const s = Math.max(0, Math.floor((Date.now() - desde) / 1000))
-  return <span className="ml-1 text-white/60 tabular-nums">{`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`}</span>
+  return (
+    <span className="ml-1 text-white/60 tabular-nums">{`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`}</span>
+  )
 }
 
 /** ¿Lo que oyó el micrófono es la propia voz de ZUMI? (la mayoría de las palabras están en lo que dice) */
@@ -797,8 +1050,14 @@ function esEco(oido, frases) {
       .normalize('NFD')
       .replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9ñ\s]/g, ' ')
-  const dice = new Set(norma((frases ?? []).map((f) => (typeof f === 'string' ? f : f?.texto)).join(' ')).split(/\s+/).filter(Boolean))
-  const palabras = norma(oido).split(/\s+/).filter((w) => w.length > 2)
+  const dice = new Set(
+    norma((frases ?? []).map((f) => (typeof f === 'string' ? f : f?.texto)).join(' '))
+      .split(/\s+/)
+      .filter(Boolean),
+  )
+  const palabras = norma(oido)
+    .split(/\s+/)
+    .filter((w) => w.length > 2)
   if (!palabras.length) return true
   return palabras.filter((w) => dice.has(w)).length / palabras.length > 0.5
 }
