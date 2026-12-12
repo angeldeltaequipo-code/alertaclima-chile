@@ -1,6 +1,7 @@
 import { lugarRouter } from './routes/lugar.js'
 import { calleRouter } from './routes/calle.js'
 import { soporteRouter } from './routes/soporte.js'
+import { luzRouter } from './routes/luz.js'
 import { metricasRouter } from './routes/metricas.js'
 import { panelRouter } from './routes/panel.js'
 import { creaPanel } from './services/panel.js'
@@ -83,6 +84,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
   app.use('/api/cuenta', cuentaRouter({ verificar: verificarGoogle }))
   app.use('/api/chat', chatRouter({ emitirChat }))
   app.use('/api/riesgos', riesgosRouter())
+  app.use('/api/luz', luzRouter())
   app.use('/api/focos', focosRouter({ focos: creaFocos({ pool: process.env.DATABASE_URL ? pool : null }) }))
   app.use('/api/zumi', zumiRouter())
   app.use('/api/familia', familiaRouter())

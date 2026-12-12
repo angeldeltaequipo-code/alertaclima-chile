@@ -6,6 +6,7 @@ import MapaSismos from './MapaSismos'
 import FichaSismo from './FichaSismo'
 import Hoja from './Hoja'
 import LoQueSeComenta from './LoQueSeComenta'
+import CortesLuz from './CortesLuz'
 import AlertaHeladas from './AlertaHeladas'
 import { picos } from '../services/comunidad'
 import { GUIAS, ROMANO, colorMagnitud, descripcionMagnitud, distanciaKm, volcanesCercanos } from '../services/riesgos'
@@ -17,21 +18,38 @@ const num = (v, d = 1) => v.toLocaleString('es-CL', { maximumFractionDigits: d }
 const ir = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
 /** Resumen de un vistazo: cada fila dice si hay algo de qué preocuparse y lleva a su detalle. */
-function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, consultando = false, alertas = null, onVerAlertas }) {
+function Resumen({
+  datos,
+  comuna,
+  amenaza,
+  cercaUltimo,
+  volcanesNoticia,
+  picos,
+  consultando = false,
+  alertas = null,
+  onVerAlertas,
+}) {
   // Lo primero: la alerta oficial de SENAPRED vigente en la comuna (o que no hay ninguna)
   const lista = alertas?.alertas ?? []
   const oficial = alertaPrincipal(lista)
-  const filaAlerta = alertas && alertas.tipo !== 'sin_servidor'
-    ? [{
-        id: 't-alertas',
-        ok: alertas.tipo === 'sin_conexion' ? null : !oficial || NIVELES[oficial.nivel].gravedad <= 1,
-        titulo: oficial ? `${nombreSimple(oficial.nivel)} por ${oficial.amenaza.toLowerCase()}` : 'Alertas oficiales',
-        texto: oficial
-          ? `${lista.length > 1 ? `Hay ${lista.length} alertas. ` : ''}Toca aquí y te explico qué hacer.`
-          : alertas.tipo === 'sin_conexion' ? 'No pude revisar ahora. Mira senapred.cl' : 'No hay alertas del Gobierno para tu comuna',
-        accion: onVerAlertas,
-      }]
-    : []
+  const filaAlerta =
+    alertas && alertas.tipo !== 'sin_servidor'
+      ? [
+          {
+            id: 't-alertas',
+            ok: alertas.tipo === 'sin_conexion' ? null : !oficial || NIVELES[oficial.nivel].gravedad <= 1,
+            titulo: oficial
+              ? `${nombreSimple(oficial.nivel)} por ${oficial.amenaza.toLowerCase()}`
+              : 'Alertas oficiales',
+            texto: oficial
+              ? `${lista.length > 1 ? `Hay ${lista.length} alertas. ` : ''}Toca aquí y te explico qué hacer.`
+              : alertas.tipo === 'sin_conexion'
+                ? 'No pude revisar ahora. Mira senapred.cl'
+                : 'No hay alertas del Gobierno para tu comuna',
+            accion: onVerAlertas,
+          },
+        ]
+      : []
   // SENAPRED dice cuánto se sintió en TU comuna (Mercalli): eso vale más que la distancia al epicentro
   const sentidoAqui = comuna?.cut
     ? (datos?.sismos ?? [])
@@ -44,7 +62,9 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
       id: 't-tsunami',
       ok: !amenaza,
       titulo: 'Tsunami',
-      texto: amenaza ? 'Hay aviso de tsunami. Sigue lo que dicen la Armada (SHOA) y SENAPRED.' : 'No hay peligro de tsunami. Lo confirma la Armada (SHOA).',
+      texto: amenaza
+        ? 'Hay aviso de tsunami. Sigue lo que dicen la Armada (SHOA) y SENAPRED.'
+        : 'No hay peligro de tsunami. Lo confirma la Armada (SHOA).',
       enlace: amenaza ? null : 'https://www.shoa.cl/',
     },
     {
@@ -61,7 +81,9 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
       id: 't-volcanes',
       ok: !volcanesNoticia.length,
       titulo: 'Volcanes',
-      texto: volcanesNoticia.length ? `Salen en las noticias: ${volcanesNoticia.slice(0, 2).join(', ')}` : 'Los volcanes cercanos están tranquilos',
+      texto: volcanesNoticia.length
+        ? `Salen en las noticias: ${volcanesNoticia.slice(0, 2).join(', ')}`
+        : 'Los volcanes cercanos están tranquilos',
     },
     {
       id: 't-comunidad',
@@ -73,12 +95,28 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
   // Sin datos del servidor no se puede decir «OK»: se dice que no se pudo consultar (nunca una calma falsa).
   const SIN = { 't-tsunami': 'shoa.cl', 't-sismos': 'sismologia.cl', 't-volcanes': 'sernageomin.cl' }
   const filas = filas0.map((f) =>
-    datos || !SIN[f.id] ? f : { ...f, ok: null, enlace: `https://www.${SIN[f.id]}/`, texto: consultando ? 'Consultando…' : `No se pudo consultar ahora. Revisa ${SIN[f.id]}` },
+    datos || !SIN[f.id]
+      ? f
+      : {
+          ...f,
+          ok: null,
+          enlace: `https://www.${SIN[f.id]}/`,
+          texto: consultando ? 'Consultando…' : `No se pudo consultar ahora. Revisa ${SIN[f.id]}`,
+        },
   )
   return (
-    <section aria-labelledby="t-resumen-riesgos" className="riesgos-tierra relative overflow-hidden rounded-[28px] px-4 pt-5 pb-4 text-white">
+    <section
+      aria-labelledby="t-resumen-riesgos"
+      className="riesgos-tierra relative overflow-hidden rounded-[28px] px-4 pt-5 pb-4 text-white"
+    >
       <div className="cielo-estrellas" aria-hidden="true" />
-      <img src={poseZumi(filas.some((f) => f.ok === false) ? 'alerta' : 'ok')} alt="" width="64" height="76" className="zumi-pose absolute top-3 right-3 h-[76px] w-auto" />
+      <img
+        src={poseZumi(filas.some((f) => f.ok === false) ? 'alerta' : 'ok')}
+        alt=""
+        width="64"
+        height="76"
+        className="zumi-pose absolute top-3 right-3 h-[76px] w-auto"
+      />
       <div className="relative">
         <p className="rotulo flex items-center gap-2 !text-white/60">
           <span className="punto-vivo" aria-hidden="true" /> ZUMI vigila por ti
@@ -89,9 +127,24 @@ function Resumen({ datos, comuna, amenaza, cercaUltimo, volcanesNoticia, picos, 
         <ul className="mt-4 divide-y divide-white/10 border-y border-white/10">
           {filas.map((f) => (
             <li key={f.id}>
-              <button type="button" onClick={() => (f.accion ? f.accion() : f.enlace ? window.open(f.enlace, '_blank', 'noopener') : ir(f.id))} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left active:bg-white/5">
-                <span className={`w-[4.6rem] shrink-0 text-[13px] font-bold leading-tight ${f.ok === null ? 'text-white/50' : f.id === 't-alertas' && f.ok && oficial ? (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 3 ? 'text-red-400' : (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 2 ? 'text-amber-300' : 'text-vivo' : f.ok ? 'text-vivo' : 'text-amber-300'}`} aria-hidden="true">
-                  {f.ok === null ? 'Sin datos' : f.id === 't-alertas' && f.ok && oficial ? '● Aviso' : f.ok ? '● Tranquilo' : '▲ Atención'}
+              <button
+                type="button"
+                onClick={() =>
+                  f.accion ? f.accion() : f.enlace ? window.open(f.enlace, '_blank', 'noopener') : ir(f.id)
+                }
+                className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left active:bg-white/5"
+              >
+                <span
+                  className={`w-[4.6rem] shrink-0 text-[13px] font-bold leading-tight ${f.ok === null ? 'text-white/50' : f.id === 't-alertas' && f.ok && oficial ? ((NIVELES[oficial.nivel]?.gravedad ?? 1) >= 3 ? 'text-red-400' : (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 2 ? 'text-amber-300' : 'text-vivo') : f.ok ? 'text-vivo' : 'text-amber-300'}`}
+                  aria-hidden="true"
+                >
+                  {f.ok === null
+                    ? 'Sin datos'
+                    : f.id === 't-alertas' && f.ok && oficial
+                      ? '● Aviso'
+                      : f.ok
+                        ? '● Tranquilo'
+                        : '▲ Atención'}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16.5px] font-semibold tracking-tight">{f.titulo}</span>
@@ -114,7 +167,12 @@ function Guia({ id }) {
   const g = GUIAS[id]
   return (
     <div className="rounded-2xl bg-superficie-2">
-      <button type="button" onClick={() => setAbierta(!abierta)} aria-expanded={abierta} className="flex min-h-12 w-full items-center justify-between px-3 text-left text-[16px] font-bold">
+      <button
+        type="button"
+        onClick={() => setAbierta(!abierta)}
+        aria-expanded={abierta}
+        className="flex min-h-12 w-full items-center justify-between px-3 text-left text-[16px] font-bold"
+      >
         {g.titulo}
         <Flecha abierto={abierta} size={14} />
       </button>
@@ -134,7 +192,11 @@ function Sismo({ s, punto, onAbrir }) {
   const km = punto ? Math.round(distanciaKm(punto, s)) : null
   return (
     <li>
-      <button type="button" onClick={() => onAbrir(s)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left active:bg-superficie-2">
+      <button
+        type="button"
+        onClick={() => onAbrir(s)}
+        className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left active:bg-superficie-2"
+      >
         <span
           className="grid size-12 shrink-0 place-items-center rounded-2xl text-[17px] font-bold text-white tabular-nums"
           style={{ background: colorMagnitud(s.magnitud), boxShadow: `0 0 18px -4px ${colorMagnitud(s.magnitud)}` }}
@@ -143,22 +205,43 @@ function Sismo({ s, punto, onAbrir }) {
           {num(s.magnitud)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 block text-[16px] leading-snug font-bold first-letter:uppercase">{s.lugar ?? 'Chile'}</span>
+          <span className="line-clamp-2 block text-[16px] leading-snug font-bold first-letter:uppercase">
+            {s.lugar ?? 'Chile'}
+          </span>
           <span className="block text-[13px] text-texto-2">
             {d.texto} · {hace(new Date(s.hora))}
             {s.profundidadKm != null ? ` · ${s.profundidadKm} km de profundidad` : ''}
             {s.intensidades ? ` · se sintió hasta ${ROMANO[s.intensidades.maximo]}` : s.percibido ? ' · percibido' : ''}
           </span>
         </span>
-        {km != null && <span className="shrink-0 text-[13px] font-bold text-texto-2 tabular-nums">{km < 1000 ? `${km} km` : ''}</span>}
-        <span aria-hidden="true" className="shrink-0 text-[20px] text-texto-2">›</span>
+        {km != null && (
+          <span className="shrink-0 text-[13px] font-bold text-texto-2 tabular-nums">
+            {km < 1000 ? `${km} km` : ''}
+          </span>
+        )}
+        <span aria-hidden="true" className="shrink-0 text-[20px] text-texto-2">
+          ›
+        </span>
       </button>
     </li>
   )
 }
 
 /** Pestaña Riesgos: sismos de los últimos 7 días, tsunamis y volcanes cercanos. */
-export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerSismo, onVerVolcanes, comunidad, comunidadItems, volcanesNivel, informes = null, alertas = null, onVerAlertas }) {
+export default function VistaRiesgos({
+  riesgos,
+  punto,
+  comuna,
+  onVerMapa,
+  onVerSismo,
+  onVerVolcanes,
+  comunidad,
+  comunidadItems,
+  volcanesNivel,
+  informes = null,
+  alertas = null,
+  onVerAlertas,
+}) {
   const [todos, setTodos] = useState(false)
   const [sismoAbierto, setSismoAbierto] = useState(null)
   const entrada = useEntrada()
@@ -178,7 +261,9 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
     return v
   })
   const amenaza = (datos?.tsunami ?? []).find((t) => t.nivel !== 'informacion')
-  const picosTexto = picos(comunidad?.datos?.tendencias).map((p) => p.etiqueta.toLowerCase()).join(', ')
+  const picosTexto = picos(comunidad?.datos?.tendencias)
+    .map((p) => p.etiqueta.toLowerCase())
+    .join(', ')
 
   return (
     <div className={`${entrada} space-y-3 px-4 pt-4 pb-8`}>
@@ -222,31 +307,33 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
         <>
           {/* Tsunami: tarjeta propia solo si hay amenaza (si no, basta la fila del resumen) */}
           {amenaza && (
-          <section aria-labelledby="t-tsunami" className="tarjeta ring-2 ring-peligro">
-            <h2 id="t-tsunami" className="titulo-tarjeta flex items-center gap-2">
-              <span className={`size-3 rounded-full ${amenaza ? 'bg-peligro' : 'bg-ok'}`} aria-hidden="true" />
-              Tsunami
-            </h2>
-            {amenaza ? (
-              <p className="text-[16px] font-bold">
-                Boletín del Centro de Alerta de Tsunamis del Pacífico: sismo de magnitud {amenaza.magnitud ?? '—'} en {amenaza.zona.toLowerCase()}.
-                Sigue las instrucciones del SHOA y de SENAPRED.
+            <section aria-labelledby="t-tsunami" className="tarjeta ring-2 ring-peligro">
+              <h2 id="t-tsunami" className="titulo-tarjeta flex items-center gap-2">
+                <span className={`size-3 rounded-full ${amenaza ? 'bg-peligro' : 'bg-ok'}`} aria-hidden="true" />
+                Tsunami
+              </h2>
+              {amenaza ? (
+                <p className="text-[16px] font-bold">
+                  Boletín del Centro de Alerta de Tsunamis del Pacífico: sismo de magnitud {amenaza.magnitud ?? '—'} en{' '}
+                  {amenaza.zona.toLowerCase()}. Sigue las instrucciones del SHOA y de SENAPRED.
+                </p>
+              ) : (
+                <p className="text-[16px]">
+                  Sin boletines de amenaza de tsunami en el Pacífico en las últimas 48 horas.
+                </p>
+              )}
+              <p className="mt-2 text-[13px] text-texto-2">
+                En Chile, la alerta oficial la dan el{' '}
+                <a href="https://www.shoa.cl/" target="_blank" rel="noopener" className="underline">
+                  SHOA
+                </a>{' '}
+                y{' '}
+                <a href="https://senapred.cl/" target="_blank" rel="noopener" className="underline">
+                  SENAPRED
+                </a>
+                .
               </p>
-            ) : (
-              <p className="text-[16px]">Sin boletines de amenaza de tsunami en el Pacífico en las últimas 48 horas.</p>
-            )}
-            <p className="mt-2 text-[13px] text-texto-2">
-              En Chile, la alerta oficial la dan el{' '}
-              <a href="https://www.shoa.cl/" target="_blank" rel="noopener" className="underline">
-                SHOA
-              </a>{' '}
-              y{' '}
-              <a href="https://senapred.cl/" target="_blank" rel="noopener" className="underline">
-                SENAPRED
-              </a>
-              .
-            </p>
-          </section>
+            </section>
           )}
 
           {/* Sismos */}
@@ -255,7 +342,11 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
               <h2 id="t-sismos" className="titulo-tarjeta !mb-0">
                 Sismos en Chile
               </h2>
-              <button type="button" onClick={onVerMapa} className="min-h-10 rounded-full bg-superficie-2 px-3 text-[14px] font-bold">
+              <button
+                type="button"
+                onClick={onVerMapa}
+                className="min-h-10 rounded-full bg-superficie-2 px-3 text-[14px] font-bold"
+              >
                 Ver en el mapa
               </button>
             </div>
@@ -278,7 +369,8 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
             </dl>
             {mayor && (
               <p className="mt-3 text-[15px] text-texto-2">
-                El mayor de la semana: <strong className="text-texto">magnitud {num(mayor.magnitud)}</strong> {mayor.lugar}.
+                El mayor de la semana: <strong className="text-texto">magnitud {num(mayor.magnitud)}</strong>{' '}
+                {mayor.lugar}.
               </p>
             )}
             <ul className="-mx-2 mt-2">
@@ -287,7 +379,11 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
               ))}
             </ul>
             {sismos.length > lista.length && (
-              <button type="button" onClick={() => setTodos(!todos)} className="mt-1 min-h-11 w-full rounded-xl bg-superficie-2 text-[15px] font-bold">
+              <button
+                type="button"
+                onClick={() => setTodos(!todos)}
+                className="mt-1 min-h-11 w-full rounded-xl bg-superficie-2 text-[15px] font-bold"
+              >
                 {todos ? 'Ver menos' : `Ver los ${sismos.length} sismos`}
               </button>
             )}
@@ -312,7 +408,15 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-bold">{v.nombre}</span>
                     <span className="block text-[13px] text-texto-2">
-                      {v.actividad ? `${v.actividad.estado}${v.actividad.nivel ? ` · alerta técnica ${v.actividad.nivel}` : ''}` : v.prensa ? `Alerta ${v.prensa.nivel.toLowerCase()} según la prensa (confirmar en SERNAGEOMIN)` : v.noticia ? `En las noticias: ${v.noticia.texto}` : datos.volcanesConocidos ? 'Sin actividad destacada esta semana' : 'Revisa su nivel en SERNAGEOMIN'}
+                      {v.actividad
+                        ? `${v.actividad.estado}${v.actividad.nivel ? ` · alerta técnica ${v.actividad.nivel}` : ''}`
+                        : v.prensa
+                          ? `Alerta ${v.prensa.nivel.toLowerCase()} según la prensa (confirmar en SERNAGEOMIN)`
+                          : v.noticia
+                            ? `En las noticias: ${v.noticia.texto}`
+                            : datos.volcanesConocidos
+                              ? 'Sin actividad destacada esta semana'
+                              : 'Revisa su nivel en SERNAGEOMIN'}
                     </span>
                   </span>
                   <span className="shrink-0 text-[14px] font-bold tabular-nums">{v.distanciaKm} km</span>
@@ -322,24 +426,36 @@ export default function VistaRiesgos({ riesgos, punto, comuna, onVerMapa, onVerS
             {(datos.volcanes ?? []).length > 0 && (
               <p className="mt-3 text-[14px]">
                 Con actividad en Chile esta semana:{' '}
-                <strong>{datos.volcanes.map((v) => `${v.nombre}${v.nivel ? ` (${v.nivel.toLowerCase()})` : ''}`).join(', ')}</strong>.
+                <strong>
+                  {datos.volcanes.map((v) => `${v.nombre}${v.nivel ? ` (${v.nivel.toLowerCase()})` : ''}`).join(', ')}
+                </strong>
+                .
               </p>
             )}
             <p className="mt-2 text-[12px] text-texto-2">
-              {datos.volcanesConocidos ? 'Fuente: reporte semanal del Smithsonian, que cita a SERNAGEOMIN.' : 'No pudimos consultar el reporte semanal de actividad.'} Niveles oficiales en la{' '}
+              {datos.volcanesConocidos
+                ? 'Fuente: reporte semanal del Smithsonian, que cita a SERNAGEOMIN.'
+                : 'No pudimos consultar el reporte semanal de actividad.'}{' '}
+              Niveles oficiales en la{' '}
               <a href="https://rnvv.sernageomin.cl/" target="_blank" rel="noopener" className="underline">
                 Red Nacional de Vigilancia Volcánica
               </a>
               .
             </p>
             {onVerVolcanes && (
-              <button type="button" onClick={onVerVolcanes} className="mt-3 min-h-11 w-full rounded-xl bg-senal px-3 font-bold text-sobre-senal">
+              <button
+                type="button"
+                onClick={onVerVolcanes}
+                className="mt-3 min-h-11 w-full rounded-xl bg-senal px-3 font-bold text-sobre-senal"
+              >
                 Ver los 31 volcanes en el mapa
               </button>
             )}
           </section>
         </>
       )}
+
+      <CortesLuz comuna={comuna} />
 
       <AlertaHeladas punto={punto} comuna={comuna} />
 
