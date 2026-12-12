@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prueba ZUMI en Google Play</title>
+<meta name="description" content="Ayuda a que ZUMI llegue a Google Play: únete a la prueba en tu Android en tres pasos. Gratis.">
+<link rel="icon" href="/img/zumi-icono-64.png" type="image/png">
+<link rel="preload" href="/fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(/fuentes/archivo.woff2) format('woff2-variations'),url(/fuentes/archivo.woff2) format('woff2')}
+:root{
+  --noche:#0f1d2e; --glaciar:#eef3f6; --blanco:#fff; --tinta:#14202c; --pizarra:#536577; --linea:#d5dfe6;
+  --panda:#c8501f; --panda-hondo:#a63f14; --crema-panda:#f6dcc9; --verde:#1e7a4c;
+  --f:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--glaciar);color:var(--tinta);font-family:var(--f);font-size:18px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--panda);outline-offset:3px;border-radius:6px}
+.envoltura{max-width:640px;margin:0 auto;padding:32px max(20px,env(safe-area-inset-right)) 56px max(20px,env(safe-area-inset-left))}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:20px;margin-bottom:28px}
+.marca img{width:40px;height:40px;border-radius:12px}
+h1{font-variation-settings:'wdth' 66;font-weight:850;font-size:clamp(38px,9vw,56px);line-height:1;letter-spacing:-.01em;margin:0 0 14px}
+.lead{color:var(--pizarra);font-size:19px;margin:0 0 28px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+li{background:var(--blanco);border:1px solid var(--linea);border-radius:20px;padding:18px 18px 18px 70px;position:relative}
+li::before{counter-increment:paso;content:counter(paso);position:absolute;left:18px;top:18px;width:36px;height:36px;border-radius:50%;background:var(--crema-panda);color:var(--panda-hondo);font-weight:850;display:grid;place-items:center;font-size:19px}
+ol{counter-reset:paso}
+li h2{font-size:20px;margin:0 0 4px;line-height:1.2}
+li p{margin:0;color:var(--pizarra);font-size:17px}
+.boton{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;padding:0 22px;border-radius:999px;background:var(--panda);color:#fff;font-weight:750;text-decoration:none;font-size:17px}
+.boton:hover{background:var(--panda-hondo)}
+.boton[aria-disabled="true"]{background:#b9c3cc;pointer-events:none}
+.nota{margin-top:26px;padding:16px 18px;border-radius:16px;background:#fff7f1;border:1px solid #f1d3bf;font-size:16px;color:#5b3a27}
+.pronto{margin:0 0 22px;padding:14px 16px;border-radius:14px;background:#e9f5ee;border:1px solid #bfe0cc;color:#174d33;font-size:16px}
+.pie{margin-top:32px;font-size:15px;color:var(--pizarra)}
+</style>
+</head>
+<body>
+<main class="envoltura">
+  <a class="marca" href="/"><img src="/img/zumi-icono-64.png" alt="" width="40" height="40">ZUMI</a>
+  <h1>Prueba ZUMI en Google Play antes que nadie.</h1>
+  <p class="lead">Google pide que una app nueva la usen 12 personas durante 14 días antes de publicarla para todos. Si tienes Android, puedes ser una de ellas. Es gratis y toma un minuto.</p>
+
+  <!-- PRONTO: se quita cuando el grupo y la prueba estén activos (ver docs/ficha-google-play.md) -->
+  <p class="pronto" id="pronto">Ya puedes hacer el paso 1. Los pasos 2 y 3 se abren cuando Google apruebe la prueba, en unos días: vuelve a esta página.</p>
+
+  <ol>
+    <li>
+      <h2>Únete al grupo de testers</h2>
+      <p>Con la misma cuenta de Gmail de tu teléfono. Solo sirve para darte permiso; no te llegan correos.</p>
+      <a class="boton" id="grupo" href="https://groups.google.com/g/testers-zumi" rel="noopener">Unirme al grupo</a>
+    </li>
+    <li>
+      <h2>Acepta la prueba en Google Play</h2>
+      <p>Toca «Convertirme en tester».</p>
+      <a class="boton" id="prueba" href="https://play.google.com/apps/testing/cl.alertaclima.app" aria-disabled="true" rel="noopener">Abrir la prueba</a>
+    </li>
+    <li>
+      <h2>Instala ZUMI y déjala 14 días</h2>
+      <p>Ábrela de vez en cuando. Si la desinstalas antes de 14 días, no cuenta.</p>
+      <a class="boton" id="instalar" href="https://play.google.com/store/apps/details?id=cl.alertaclima.app" aria-disabled="true" rel="noopener">Instalar desde Play</a>
+    </li>
+  </ol>
+
+  <p class="nota">Si algo falla o tienes una idea, escríbela en el chat de ayuda de <a href="/">zumichile.com</a>. Llega directo a quien hace ZUMI.</p>
+  <p class="pie">¿iPhone? ZUMI ya funciona en <a href="/app/">zumichile.com/app</a>. Agrégala a tu pantalla de inicio desde Safari.</p>
+</main>
+</body>
+</html>
