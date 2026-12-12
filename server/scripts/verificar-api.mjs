@@ -32,9 +32,14 @@ await prueba('Servidor vivo', true, async () => {
   return { ok: r.status === 200, detalle: `HTTP ${r.status} en ${r.ms} ms · estado ${r.cuerpo?.estado}` }
 })
 await prueba('Base de datos', true, async () => {
-  const r = await pedir('/api/salud')
+  // Sin clave, /api/salud solo dice "ok" o "degradado" (el detalle de la base es solo para administración).
+  // Si ADMIN_TOKEN está en el entorno, se manda para ver además el error y el servidor de la base.
+  const token = process.env.ADMIN_TOKEN?.trim()
+  const r = await pedir('/api/salud', token ? { headers: { authorization: `Bearer ${token}` } } : {})
   const db = r.cuerpo?.baseDeDatos
-  return { ok: Boolean(db?.ok), detalle: (db?.ok ? 'conectada' : `sin conexión${db?.error ? `: ${String(db.error).slice(0, 120)}` : ''}`) + ` · servidor de base: ${r.cuerpo?.hostBase ?? '?'}` }
+  const ok = db ? Boolean(db.ok) : r.cuerpo?.estado === 'ok'
+  const detalle = ok ? 'conectada' : `sin conexión${db?.error ? `: ${String(db.error).slice(0, 120)}` : ` (estado ${r.cuerpo?.estado ?? '?'})`}`
+  return { ok, detalle: db ? `${detalle} · servidor de base: ${r.cuerpo?.hostBase ?? '?'}` : detalle }
 })
 await prueba('Alertas SENAPRED (Linares)', true, async () => {
   const r = await pedir(`/api/alertas?comuna=${LINARES}`)
