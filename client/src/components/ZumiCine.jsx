@@ -36,7 +36,18 @@ function caja(cw, ch, posicion, encuadre, zoom = 1, zona = 1) {
   return { left: ox, top: oy, width: ancho * k, height: alto * k, relleno }
 }
 
-export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = null, posicion = [0.5, 0.3], encuadre = null, zoom = 1, zona = 1, className = '', peliculas = false, pantalla = null }) {
+export default function ZumiCine({
+  escena = 'sala',
+  estado = 'reposo',
+  gesto = null,
+  posicion = [0.5, 0.3],
+  encuadre = null,
+  zoom = 1,
+  zona = 1,
+  className = '',
+  peliculas = false,
+  pantalla = null,
+}) {
   const peli = useRef(null)
   const [enPelicula, setEnPelicula] = useState(false)
   const actual = useRef(null)
@@ -101,21 +112,43 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
 
   useEffect(() => setListo(false), [escena])
 
-  // Ya con ZUMI vivo en pantalla, se deja lista una toma hablando y su saludo (para responder al tiro).
+  // Ya con ZUMI vivo en pantalla: se deja lista una toma hablando y su saludo (cargadas en el video), y
+  // los demás gestos se bajan uno por uno a la caché del teléfono (sin decodificarlos, para no gastar
+  // memoria). Así, cuando lo tocas, el gesto parte al tiro en vez de esperar la red.
   useEffect(() => {
     if (!listo || ahorroDatos()) return
-    // después de que la pantalla ya respira (3 s) y cuando el teléfono está libre
+    const red = navigator.connection?.effectiveType
+    if (red && /(^|-)2g$|^3g$/.test(red)) return
+    let vivo = true
     const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 200))
-    const t = setTimeout(() => idle(() => {
-      for (const n of [lista.find((x) => x.startsWith('habla')), 'saludo']) {
-        const v = n && capas.current[n]
-        if (v && v.readyState === 0 && v.networkState !== 2) {
-          v.preload = 'auto'
-          v.load()
-        }
-      }
-    }), 3000)
-    return () => clearTimeout(t)
+    const t = setTimeout(
+      () =>
+        idle(async () => {
+          for (const n of [lista.find((x) => x.startsWith('habla')), 'saludo']) {
+            const v = n && capas.current[n]
+            if (v && v.readyState === 0 && v.networkState !== 2) {
+              v.preload = 'auto'
+              v.load()
+            }
+          }
+          // mismo formato que elegirá el <video> (webm si el navegador lo acepta, si no mp4)
+          const ext = document.createElement('video').canPlayType('video/webm') ? 'webm' : 'mp4'
+          const resto = lista.filter(
+            (n) => n !== 'reposo' && !ESPECIALES.includes(n) && !n.startsWith('habla') && n !== 'saludo',
+          )
+          for (const n of resto) {
+            if (!vivo || document.hidden) return
+            await fetch(`${RUTA_VIDEOS}${escena}/${n}.${ext}`, { priority: 'low' })
+              .then((r) => r.blob())
+              .catch(() => null)
+          }
+        }),
+      3000,
+    )
+    return () => {
+      vivo = false
+      clearTimeout(t)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listo, escena])
 
@@ -162,10 +195,13 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
     if (!listo || activo || estado === 'hablando' || ahorroDatos()) return
     const gestos = lista.filter((n) => n !== 'reposo' && !n.startsWith('habla') && !ESPECIALES.includes(n))
     if (!gestos.length) return
-    const t = setTimeout(() => {
-      if (!visible.current || document.hidden) return
-      reproducir(gestos[Math.floor(Math.random() * gestos.length)])
-    }, 8000 + Math.random() * 6000)
+    const t = setTimeout(
+      () => {
+        if (!visible.current || document.hidden) return
+        reproducir(gestos[Math.floor(Math.random() * gestos.length)])
+      },
+      8000 + Math.random() * 6000,
+    )
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listo, activo, estado, escena])
@@ -174,8 +210,12 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
   useEffect(() => {
     if (!gesto || estado === 'hablando') return
     let g = String(gesto).split(':')[0]
-    const gestos = lista.filter((n) => n !== 'reposo' && !n.startsWith('habla') && !ESPECIALES.includes(n) && !/\d$/.test(n))
-    if (!lista.includes(g)) g = gestos.includes('saludo') && Math.random() < 0.5 ? 'saludo' : gestos[Math.floor(Math.random() * gestos.length)]
+    const gestos = lista.filter(
+      (n) => n !== 'reposo' && !n.startsWith('habla') && !ESPECIALES.includes(n) && !/\d$/.test(n),
+    )
+    if (!lista.includes(g))
+      g =
+        gestos.includes('saludo') && Math.random() < 0.5 ? 'saludo' : gestos[Math.floor(Math.random() * gestos.length)]
     // variantes filmadas del mismo gesto (saludo, saludo2…): una al azar
     const variantes = lista.filter((n) => n === g || (n.startsWith(g) && /^\d+$/.test(n.slice(g.length))))
     if (variantes.length > 1) g = variantes[Math.floor(Math.random() * variantes.length)]
@@ -221,7 +261,8 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
     const datos = bocas.current[escena]
     const pista = datos?.[activo]
     const fps = datos?.fps ?? 24
-    const abierta = (seg) => (pista ? Number(pista[Math.min(pista.length - 1, Math.max(0, Math.round(seg * fps)))] ?? 0) / 9 : null)
+    const abierta = (seg) =>
+      pista ? Number(pista[Math.min(pista.length - 1, Math.max(0, Math.round(seg * fps)))] ?? 0) / 9 : null
     // el cuadro más cercano (hacia adelante, hasta medio segundo) con la boca cerrada
     const cerrada = (desde) => {
       if (!pista) return null
@@ -235,9 +276,22 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
     let raf = 0
     let ultimoSonido = performance.now()
     let callado = false
+    // Si el teléfono no deja medir el volumen de la voz (pasa en iPhone, o con la voz de respaldo del
+    // sistema), la energía queda siempre en 0: antes eso dejaba el video en pausa y ZUMI se veía
+    // congelado todo el rato. Hasta oír el primer sonido medible, la toma corre normal.
+    let oyo = false
     const paso = (t) => {
       const e = energiaVoz()
-      if (e > 0.06) ultimoSonido = t
+      if (e > 0.06) {
+        ultimoSonido = t
+        oyo = true
+      }
+      if (!oyo) {
+        if (v.paused) v.play().catch(() => {})
+        v.playbackRate = 1
+        raf = requestAnimationFrame(paso)
+        return
+      }
       const ahoraCallado = t - ultimoSonido > 120
       if (ahoraCallado && !callado) {
         callado = true
@@ -252,7 +306,14 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
       if (!callado) {
         const o = abierta(v.currentTime)
         // sin datos de la boca: solo el ritmo según el volumen (como antes)
-        v.playbackRate = o == null ? (e > 0.5 ? 1.12 : e > 0.25 ? 1 : 0.9) : Math.min(1.5, 0.92 + Math.abs(Math.min(1, e * 1.4) - o) * 0.75)
+        v.playbackRate =
+          o == null
+            ? e > 0.5
+              ? 1.12
+              : e > 0.25
+                ? 1
+                : 0.9
+            : Math.min(1.5, 0.92 + Math.abs(Math.min(1, e * 1.4) - o) * 0.75)
       }
       raf = requestAnimationFrame(paso)
     }
@@ -294,25 +355,54 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
 
   // La toma hablando que quedó cargando ya no se ve: se pausa.
   useEffect(() => {
-    for (const [n, v] of Object.entries(capas.current)) if (v && n !== 'reposo' && n !== activo && !v.paused) setTimeout(() => n !== activo && v.pause(), 250)
+    for (const [n, v] of Object.entries(capas.current))
+      if (v && n !== 'reposo' && n !== activo && !v.paused) setTimeout(() => n !== activo && v.pause(), 250)
   }, [activo])
 
   const c = medida ? caja(medida.w, medida.h, posicion, encuadre, zoom, zona) : null
   const pr = c && PANTALLA[escena]
-  const rect = pr ? [Math.max(8, c.left + pr[0] * c.width), c.top + pr[1] * c.height, Math.min(medida.w - 8, c.left + (pr[0] + pr[2]) * c.width) - Math.max(8, c.left + pr[0] * c.width), pr[3] * c.height] : null
+  const rect = pr
+    ? [
+        Math.max(8, c.left + pr[0] * c.width),
+        c.top + pr[1] * c.height,
+        Math.min(medida.w - 8, c.left + (pr[0] + pr[2]) * c.width) - Math.max(8, c.left + pr[0] * c.width),
+        pr[3] * c.height,
+      ]
+    : null
   // Posición y tamaño por transform (no por left/top/width): los ajustes de encuadre no cuentan como
   // «salto de diseño» y el navegador los compone sin volver a maquetar.
   const estilo = c
-    ? { left: 0, top: 0, width: ESCENA.ancho, height: ESCENA.alto, transform: `translate(${c.left}px, ${c.top}px) scale(${c.width / ESCENA.ancho})`, transformOrigin: '0 0', willChange: 'transform' }
+    ? {
+        left: 0,
+        top: 0,
+        width: ESCENA.ancho,
+        height: ESCENA.alto,
+        transform: `translate(${c.left}px, ${c.top}px) scale(${c.width / ESCENA.ancho})`,
+        transformOrigin: '0 0',
+        willChange: 'transform',
+      }
     : { inset: 0, width: '100%', height: '100%' }
 
   return (
     <div ref={raiz} className={`zumi-cine absolute inset-0 overflow-hidden bg-[#1b1410] ${className}`}>
       {/* Franjas laterales (pantallas anchas): la misma habitación, desenfocada y oscura */}
       {c?.relleno && (
-        <img src={POSTER(escena)} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl brightness-50" />
+        <img
+          src={POSTER(escena)}
+          alt=""
+          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl brightness-50"
+        />
       )}
-      <img src={POSTER(escena)} alt="" className="absolute max-w-none" style={estilo} decoding="sync" loading="eager" fetchPriority="high" onLoad={() => window.__quitarSplash?.()} />
+      <img
+        src={POSTER(escena)}
+        alt=""
+        className="absolute max-w-none"
+        style={estilo}
+        decoding="sync"
+        loading="eager"
+        fetchPriority="high"
+        onLoad={() => window.__quitarSplash?.()}
+      />
       {!ahorro &&
         lista.map((nombre) => {
           const esReposo = nombre === 'reposo'
@@ -333,7 +423,11 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
               onPlaying={esReposo ? () => setListo(true) : undefined}
               onEnded={esReposo ? undefined : () => alTerminar(nombre)}
               className="absolute max-w-none"
-              style={{ ...estilo, opacity: ver ? 1 : 0, transition: `opacity ${esReposo ? 300 : ESPECIALES.includes(nombre) ? 700 : 140}ms ease` }}
+              style={{
+                ...estilo,
+                opacity: ver ? 1 : 0,
+                transition: `opacity ${esReposo ? 300 : ESPECIALES.includes(nombre) ? 700 : 140}ms ease`,
+              }}
             >
               <source src={`${RUTA_VIDEOS}${escena}/${nombre}.webm`} type="video/webm" />
               <source src={`${RUTA_VIDEOS}${escena}/${nombre}.mp4`} type="video/mp4" />
@@ -347,11 +441,18 @@ export default function ZumiCine({ escena = 'sala', estado = 'reposo', gesto = n
           disablePictureInPicture
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
-          style={{ objectPosition: `${posicion[0] * 100}% ${posicion[1] * 100}%`, opacity: enPelicula ? 1 : 0, pointerEvents: 'none' }}
+          style={{
+            objectPosition: `${posicion[0] * 100}% ${posicion[1] * 100}%`,
+            opacity: enPelicula ? 1 : 0,
+            pointerEvents: 'none',
+          }}
         />
       )}
       {pantalla && rect && !enPelicula && (
-        <div className="pantalla-estudio absolute overflow-hidden" style={{ left: rect[0], top: rect[1], width: rect[2], height: rect[3] }}>
+        <div
+          className="pantalla-estudio absolute overflow-hidden"
+          style={{ left: rect[0], top: rect[1], width: rect[2], height: rect[3] }}
+        >
           {pantalla}
         </div>
       )}

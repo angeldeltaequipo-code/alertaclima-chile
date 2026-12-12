@@ -10,7 +10,15 @@ import Guardarropa from './Guardarropa'
 import LluviaSuave from './LluviaSuave'
 import SaludoZumi, { yaSaludo } from './SaludoZumi'
 import { abrirFuncion } from './Funciones'
-import { alCambiarNarrador, escenasReporte, nombrePreferido, paraVoz, hablar, callar, msDesdeUltimaVoz } from '../services/narrador'
+import {
+  alCambiarNarrador,
+  escenasReporte,
+  nombrePreferido,
+  paraVoz,
+  hablar,
+  callar,
+  msDesdeUltimaVoz,
+} from '../services/narrador'
 import { useGuionZumi } from '../hooks/useGuionZumi'
 import { sonar } from '../services/sonidosZumi'
 // El «cerebro» de ZUMI se carga recién cuando alguien le pregunta algo: la app abre más rápido
@@ -31,7 +39,12 @@ const visita = () => (visitaDeHoy ??= registrarVisita())
 const grados = (v) => `${Math.round(v)}°`
 
 // Preguntas que se pueden hacer con un toque (ZUMI las responde hablando).
-const PREGUNTAS = ['¿Va a llover mañana?', '¿Qué me pongo hoy?', '¿Hay alguna alerta?', '¿Cómo estará el fin de semana?']
+const PREGUNTAS = [
+  '¿Va a llover mañana?',
+  '¿Qué me pongo hoy?',
+  '¿Hay alguna alerta?',
+  '¿Cómo estará el fin de semana?',
+]
 
 // Franja de la escena que siempre se ve: de sus orejas a sus pies (con un poco de aire)
 const ENCUADRE = [0.17, 0.72]
@@ -41,7 +54,7 @@ const REACCIONES = [
   ['¡Jaja, cosquillas no!', 'celebrar'],
   ['¡Aquí estoy! ¿Conversamos?', 'saludo'],
   ['¡Mira mi pelota!', 'pelota'],
-  ['¡Pa\' la plaza! ¡A bailar cueca!', 'cueca'],
+  ["¡Pa' la plaza! ¡A bailar cueca!", 'cueca'],
   ['Mmm… ¿qué quieres saber?', 'pensar'],
   ['¡Toca «Hablar con ZUMI» y pregúntame lo que quieras!', 'senalar'],
 ]
@@ -50,7 +63,9 @@ export function escenaDeZumi({ alertas, horas, ahora }, hora = new Date().getHou
   // Escenario de emergencia solo con alerta Amarilla o mayor (la Temprana Preventiva es monitoreo)
   const p = alertas?.alertas && alertaPrincipal(alertas.alertas)
   if (p && NIVELES[p.nivel].gravedad >= 2) return 'alerta'
-  const llueve = (horas ?? []).slice(0, 3).some((h) => (h.lluvia ?? 0) >= 0.5) || /lluv|chubas|tormenta|llovizna/i.test(ahora?.texto ?? '')
+  const llueve =
+    (horas ?? []).slice(0, 3).some((h) => (h.lluvia ?? 0) >= 0.5) ||
+    /lluv|chubas|tormenta|llovizna/i.test(ahora?.texto ?? '')
   if (llueve) return 'lluvia'
   return hora >= 20 || hora < 7 ? 'noche' : 'sala'
 }
@@ -69,14 +84,41 @@ export function animoDeZumi({ ahora, dias }, escena, hora = new Date().getHours(
 }
 
 const CHARLA_ANIMO = {
-  calor: [['¡Uf, qué calor! ¿Tomaste agua?', 'verano'], ['Yo me pongo a la sombra. ¿Tú también?', 'verano'], ['Gorro y bloqueador si sales, ¿ya?', 'senalar']],
-  frio: [['¡Brrr! Abrígate bien hoy.', 'invierno'], ['Si prendes la estufa, ventila un poquito.', 'senalar'], ['¿Un tecito calentito?', 'invierno']],
-  lluvia: [['¡Qué lluvia! ¿Tienes paraguas a mano?', 'saludo'], ['Ojo con las calles mojadas al caminar.', 'saludo']],
-  viento: [['¡Uy, cómo sopla! Cuidado con lo que vuela.', 'curioso'], ['Amarra lo que tengas suelto en el patio.', 'senalar']],
-  sueno: [['Aaah… ya es tarde. Yo vigilo el cielo mientras duermes.', 'saludo'], ['Buenas noches. Si pasa algo, te aviso.', 'saludo']],
+  calor: [
+    ['¡Uf, qué calor! ¿Tomaste agua?', 'verano'],
+    ['Yo me pongo a la sombra. ¿Tú también?', 'verano'],
+    ['Gorro y bloqueador si sales, ¿ya?', 'senalar'],
+  ],
+  frio: [
+    ['¡Brrr! Abrígate bien hoy.', 'invierno'],
+    ['Si prendes la estufa, ventila un poquito.', 'senalar'],
+    ['¿Un tecito calentito?', 'invierno'],
+  ],
+  lluvia: [
+    ['¡Qué lluvia! ¿Tienes paraguas a mano?', 'saludo'],
+    ['Ojo con las calles mojadas al caminar.', 'saludo'],
+  ],
+  viento: [
+    ['¡Uy, cómo sopla! Cuidado con lo que vuela.', 'curioso'],
+    ['Amarra lo que tengas suelto en el patio.', 'senalar'],
+  ],
+  sueno: [
+    ['Aaah… ya es tarde. Yo vigilo el cielo mientras duermes.', 'saludo'],
+    ['Buenas noches. Si pasa algo, te aviso.', 'saludo'],
+  ],
 }
 
-export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreguntar, onPelicula, puedeLlamar = true, conCuenta = false, cargando = false }) {
+export default function EscenarioZumi({
+  datos,
+  hoy,
+  onLlamar,
+  onEscuchar,
+  onPreguntar,
+  onPelicula,
+  puedeLlamar = true,
+  conCuenta = false,
+  cargando = false,
+}) {
   // Llegó desde «Buenos días de ZUMI» (#dia): apenas haya datos, ZUMI cuenta el día sin que toquen nada
   useEffect(() => {
     const contar = () => {
@@ -108,7 +150,11 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       .slice(0, 3)
       .map((x) => x.texto)
     const reencuentro = fraseDeReencuentro(visita(), { nombre: quien })
-    return [`${hola}${quien ? `, ${quien}` : ''}!${visita().total > 1 ? '' : ' Soy ZUMI.'}`, ...(reencuentro ? [reencuentro] : []), ...cuerpo]
+    return [
+      `${hola}${quien ? `, ${quien}` : ''}!${visita().total > 1 ? '' : ' Soy ZUMI.'}`,
+      ...(reencuentro ? [reencuentro] : []),
+      ...cuerpo,
+    ]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [datos.ahora?.temperatura, datos.ahora?.texto, datos.horas, datos.alertas, quien])
 
@@ -118,7 +164,15 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   const [reaccion, setReaccion] = useState(null) // texto del globo cuando lo tocas
   // Al llegar saluda; si hace mucho calor o frío, se cambia de ropa delante tuyo
   const tempAhora = datos.ahora?.temperatura
-  const [gesto, setGesto] = useState(() => (escena === 'sala' && new Date().getMonth() === 8 && new Date().getDate() <= 20 ? 'cueca:inicio' : escena === 'sala' && tempAhora >= 27 ? 'verano:inicio' : escena === 'sala' && tempAhora <= 8 ? 'invierno:inicio' : 'saludo:inicio'))
+  const [gesto, setGesto] = useState(() =>
+    escena === 'sala' && new Date().getMonth() === 8 && new Date().getDate() <= 20
+      ? 'cueca:inicio'
+      : escena === 'sala' && tempAhora >= 27
+        ? 'verano:inicio'
+        : escena === 'sala' && tempAhora <= 8
+          ? 'invierno:inicio'
+          : 'saludo:inicio',
+  )
   const toques = useRef(0)
   // Cuando ZUMI habla en voz alta aquí, se le ve hablar (toma con la boca moviéndose)
   const [suena, setSuena] = useState(false)
@@ -173,7 +227,10 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       if (!PELICULAS[e.detail]) return
       marcarVista(e.detail)
       setPelicula(e.detail)
-      raiz.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+      raiz.current?.scrollIntoView({
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      })
     }
     window.addEventListener('ac:pelicula-portada', f)
     return () => window.removeEventListener('ac:pelicula-portada', f)
@@ -197,7 +254,10 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       const clave = `${r.estado}:${r.minutos}`
       if (avisado === clave) return
       avisado = clave
-      const f = r.estado === 'empieza' ? `¡Ojo! Empieza a llover en ${r.minutos} minutos. Lluvia ${r.intensidad}: lleva paraguas.` : `Está lloviendo${r.minutos ? ` y para en unos ${r.minutos} minutos` : ''}. ¡Abrígate!`
+      const f =
+        r.estado === 'empieza'
+          ? `¡Ojo! Empieza a llover en ${r.minutos} minutos. Lluvia ${r.intensidad}: lleva paraguas.`
+          : `Está lloviendo${r.minutos ? ` y para en unos ${r.minutos} minutos` : ''}. ¡Abrígate!`
       // aviso útil: espera a que ZUMI termine su frase y lo dice (no se corta)
       guionRef.current?.decir([f], { gesto: `senalar:${Date.now()}`, prioridad: 'respuesta', esperar: true })
     }
@@ -212,7 +272,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       n += 1
       // cada quinto gesto (unos 2 minutos) es del clima: con calor se pone ropa de verano, con frío se abriga
       const delClima = escena === 'sala' && n % 5 === 0 ? { calor: 'verano', frio: 'invierno' }[animo] : null
-      setGesto(`${delClima ?? ['curioso', 'senalar', 'saludo', 'pensar', 'curioso'][Math.floor(Math.random() * 5)]}:${Date.now()}`)
+      setGesto(
+        `${delClima ?? ['curioso', 'senalar', 'saludo', 'pensar', 'curioso'][Math.floor(Math.random() * 5)]}:${Date.now()}`,
+      )
     }, 22000)
     return () => clearInterval(id)
   }, [escena, animo])
@@ -220,7 +282,14 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   // La voz del reporte se prepara en segundo plano: al tocar «Escuchar», habla de inmediato.
   const claveVoz = frases.join('|')
   useEffect(() => {
-    const t = setTimeout(() => precargarFrases(escenasReporte({ ...datos, nombre: quien }).map((x) => paraVoz(x.texto)), 2), 4000)
+    const t = setTimeout(
+      () =>
+        precargarFrases(
+          escenasReporte({ ...datos, nombre: quien }).map((x) => paraVoz(x.texto)),
+          2,
+        ),
+      4000,
+    )
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [claveVoz])
@@ -228,9 +297,23 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   const tocarZumi = () => {
     // con un clima que se nota, uno de cada dos toques habla de eso
     const charla = animo && toques.current % 2 === 0 ? CHARLA_ANIMO[animo] : null
-    const [texto, g] = charla ? charla[Math.floor(toques.current / 2) % charla.length] : REACCIONES[toques.current % REACCIONES.length]
+    const [texto, g] = charla
+      ? charla[Math.floor(toques.current / 2) % charla.length]
+      : REACCIONES[toques.current % REACCIONES.length]
     toques.current += 1
     setReaccion(texto)
+    // Respuesta al instante: un saltito en el mismo cuadro del toque (el video del gesto llega después).
+    // Va en `translate`/`rotate`, aparte del `transform` de la respiración, así no se pisan.
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      respiro.current?.animate(
+        [
+          { translate: '0 0', rotate: '0deg' },
+          { translate: '0 -2.4%', rotate: '-1.2deg', offset: 0.35 },
+          { translate: '0 0.5%', rotate: '0.4deg', offset: 0.7 },
+          { translate: '0 0', rotate: '0deg' },
+        ],
+        { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)' },
+      )
     // con alerta, ZUMI no festeja: tranquiliza
     setGesto(`${escena === 'alerta' ? 'calma' : g}:${Date.now()}`)
     navigator.vibrate?.(12)
@@ -268,7 +351,8 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     // el tamaño de letra «Grande» usa zoom: el alto se divide por ese zoom para calzar exacto
     const zoom = () => {
       let z = 1
-      for (let x = raiz.current?.parentElement; x && x !== cont; x = x.parentElement) z *= parseFloat(getComputedStyle(x).zoom) || 1
+      for (let x = raiz.current?.parentElement; x && x !== cont; x = x.parentElement)
+        z *= parseFloat(getComputedStyle(x).zoom) || 1
       return z
     }
     const medir = () => cont.clientHeight && setAlto(Math.floor(cont.clientHeight / zoom()))
@@ -310,7 +394,10 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     r.continuous = true
     dicho.current = ''
     r.onresult = (ev) => {
-      dicho.current = Array.from(ev.results).map((x) => x[0].transcript).join(' ').trim()
+      dicho.current = Array.from(ev.results)
+        .map((x) => x[0].transcript)
+        .join(' ')
+        .trim()
       setOido(dicho.current)
     }
     r.onend = () => {
@@ -367,7 +454,10 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     setReaccion(`«${q}»`)
     setGesto(`pensar:${Date.now()}`)
     setPensandoVoz(true)
-    const historial = [...(preguntaRef.current ? [{ rol: 'zumi', texto: preguntaRef.current }] : []), ...charla.current].slice(-6)
+    const historial = [
+      ...(preguntaRef.current ? [{ rol: 'zumi', texto: preguntaRef.current }] : []),
+      ...charla.current,
+    ].slice(-6)
     let r
     try {
       r = await preguntarZumi(q, { ...datos, nombre: quien }, historial, { conCuenta })
@@ -377,7 +467,8 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     setPensandoVoz(false)
     let dicho = String(r?.texto ?? '').trim() || 'Mmm, no sé eso todavía. ¿Me lo preguntas de otra forma?'
     // la conversación sigue: si no terminó preguntando, ZUMI pregunta algo corto
-    if (!/\?\s*$/.test(dicho) && !/evacu|tsunami|incendio|terremoto|emergencia|133|132|131/i.test(dicho + q)) dicho += ' ¿Algo más?'
+    if (!/\?\s*$/.test(dicho) && !/evacu|tsunami|incendio|terremoto|emergencia|133|132|131/i.test(dicho + q))
+      dicho += ' ¿Algo más?'
     charla.current = [...charla.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: dicho }].slice(-6)
     setPregunta(/\?\s*$/.test(dicho) ? dicho : null)
     setReaccion(null)
@@ -433,7 +524,8 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
     return () => ro.disconnect()
   }, [])
   const tocarCharm = () => {
-    if (principal && NIVELES[principal.nivel]?.gravedad >= 2) return 'Estoy atento a la alerta. Toca «Hablar con ZUMI» y te explico qué hacer.'
+    if (principal && NIVELES[principal.nivel]?.gravedad >= 2)
+      return 'Estoy atento a la alerta. Toca «Hablar con ZUMI» y te explico qué hacer.'
     const [texto] = REACCIONES[toques.current % REACCIONES.length]
     toques.current += 1
     return texto
@@ -442,7 +534,13 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
   const consejo = consejoDelDia(datos)
   const ahora = datos.ahora
   // El globo dice lo mismo que ZUMI: lo que escuchas es lo que lees
-  const globo = (grabando ? (oido ? `«${oido}»` : 'Te escucho… habla y suelta cuando termines.') : null) ?? reaccion ?? (guion.dicho || null) ?? (urgente ? `${NIVELES[urgente.nivel].etiqueta}: ${urgente.amenaza}. Tócame y te explico qué hacer.` : frases[k % frases.length])
+  const globo =
+    (grabando ? (oido ? `«${oido}»` : 'Te escucho… habla y suelta cuando termines.') : null) ??
+    reaccion ??
+    (guion.dicho || null) ??
+    (urgente
+      ? `${NIVELES[urgente.nivel].etiqueta}: ${urgente.amenaza}. Tócame y te explico qué hacer.`
+      : frases[k % frases.length])
 
   return (
     <section
@@ -450,10 +548,17 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       aria-label="ZUMI, tu amigo del clima"
       className={`portada-zumi inmersiva relative -mx-4 -mt-3 overflow-hidden ${urgente ? 'con-alerta' : ''} ${charm ? 'modo-charm' : ''}`}
       // Charm: el alto mínimo es la pantalla; en celulares bajos crece (nunca se superpone nada).
-      style={charm ? { minHeight: alto ? `${alto}px` : 'calc(100svh - 9rem)', display: 'flex', flexDirection: 'column' } : { height: alto ? `${alto}px` : 'calc(100svh - 9rem)' }}
+      style={
+        charm
+          ? { minHeight: alto ? `${alto}px` : 'calc(100svh - 9rem)', display: 'flex', flexDirection: 'column' }
+          : { height: alto ? `${alto}px` : 'calc(100svh - 9rem)' }
+      }
     >
       {charm ? (
-        <div className="relative z-[2] flex flex-1 flex-col" style={alto && hud ? { '--cabe': `${alto - hud}px` } : undefined}>
+        <div
+          className="relative z-[2] flex flex-1 flex-col"
+          style={alto && hud ? { '--cabe': `${alto - hud}px` } : undefined}
+        >
           <ZumiCharm
             temperatura={ahora?.temperatura}
             llueve={escena === 'lluvia'}
@@ -479,7 +584,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           />
           {/* el tiempo y el ánimo de hoy también se ven con el look puesto */}
           {escena === 'lluvia' && <LluviaSuave />}
-          {animo && <div className="animo-zumi pointer-events-none absolute inset-0" data-animo={animo} aria-hidden="true" />}
+          {animo && (
+            <div className="animo-zumi pointer-events-none absolute inset-0" data-animo={animo} aria-hidden="true" />
+          )}
         </>
       ) : (
         <>
@@ -488,9 +595,24 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
             {presencia === 'vivo' ? (
               // ZUMI en vivo: el personaje en 3D, en tiempo real (sin videos). La boca sigue cada sílaba de su voz,
               // parpadea, te mira y reacciona cuando lo tocas. Si el teléfono no puede con 3D, vuelve al video.
-              <Zumi3D escena={escena} hablando={suena && !pelicula} gesto={gesto} onFallo={() => cambiarPresencia('cine')} className="escenario-zumi-lienzo" />
+              <Zumi3D
+                escena={escena}
+                hablando={suena && !pelicula}
+                gesto={gesto}
+                onFallo={() => cambiarPresencia('cine')}
+                className="escenario-zumi-lienzo"
+              />
             ) : (
-              <ZumiCine escena={escena} estado={suena && !pelicula ? 'hablando' : 'reposo'} gesto={gesto} posicion={[0.5, 0.45]} encuadre={ENCUADRE} zoom={1.1} zona={0.66} className="escenario-zumi-lienzo" />
+              <ZumiCine
+                escena={escena}
+                estado={suena && !pelicula ? 'hablando' : 'reposo'}
+                gesto={gesto}
+                posicion={[0.5, 0.45]}
+                encuadre={ENCUADRE}
+                zoom={1.1}
+                zona={0.66}
+                className="escenario-zumi-lienzo"
+              />
             )}
           </div>
           {animo && (
@@ -532,10 +654,26 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
           />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-5 pt-24 pb-7">
             <p className="text-[13px] font-semibold text-white/70">{PELICULAS[pelicula].titulo}</p>
-            <p className="pelicula-subtitulo mt-1 text-[19px] leading-snug font-bold text-white">{PELICULAS[pelicula].texto}</p>
+            <p className="pelicula-subtitulo mt-1 text-[19px] leading-snug font-bold text-white">
+              {PELICULAS[pelicula].texto}
+            </p>
           </div>
-          <button type="button" onClick={cerrarPelicula} aria-label="Cerrar el video" className="vidrio absolute top-3 right-3 grid size-11 place-items-center rounded-full">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+          <button
+            type="button"
+            onClick={cerrarPelicula}
+            aria-label="Cerrar el video"
+            className="vidrio absolute top-3 right-3 grid size-11 place-items-center rounded-full"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
@@ -543,7 +681,9 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
       )}
 
       {/* Guardarropa flotante: sus otros looks al lado, para tocar y cambiar; la primera carita es ZUMI tal cual */}
-      {!charm && <Guardarropa actual={presencia === 'looks' ? lookId : 'cine'} onElegir={elegirLook} hablando={suena} />}
+      {!charm && (
+        <Guardarropa actual={presencia === 'looks' ? lookId : 'cine'} onElegir={elegirLook} hablando={suena} />
+      )}
 
       {/* Música de fondo: encender / apagar */}
       <button
@@ -553,39 +693,65 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
         aria-label={musica ? 'Apagar la música de fondo' : 'Encender la música de fondo'}
         className="vidrio absolute top-3 left-3 z-10 grid size-11 place-items-center rounded-full active:scale-95"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <path d="M9 18V5l11-2v13" />
           <circle cx="6" cy="18" r="3" />
           <circle cx="17" cy="16" r="3" />
           {!musica && <path d="M3 3l18 18" />}
         </svg>
-        {musica && <span className="nota-viva absolute -top-0.5 -right-0.5 size-2 rounded-full bg-vivo" aria-hidden="true" />}
+        {musica && (
+          <span className="nota-viva absolute -top-0.5 -right-0.5 size-2 rounded-full bg-vivo" aria-hidden="true" />
+        )}
       </button>
 
       {/* Tocar a ZUMI */}
-      {!charm && <button type="button" onClick={tocarZumi} aria-label="Tocar a ZUMI" className="absolute inset-x-[20%] top-[14%] bottom-[44%] z-[1] rounded-[40%] focus-visible:outline-4" />}
+      {!charm && (
+        <button
+          type="button"
+          onClick={tocarZumi}
+          aria-label="Tocar a ZUMI"
+          className="absolute inset-x-[20%] top-[14%] bottom-[44%] z-[1] rounded-[40%] focus-visible:outline-4"
+        />
+      )}
 
       {/* Lo que dice ZUMI */}
-      {!charm && presencia !== 'looks' && !conversando && <button
-        type="button"
-        onClick={() => {
-          if (urgente) return onLlamar()
-          if (reaccion) return setReaccion(null)
-          // tocar el globo pasa al reporte del día, frase por frase
-          guion.setDicho(null)
-          setK((x) => (x + 1) % frases.length)
-        }}
-        // Lo que dice va abajo, como subtítulo de cine: nunca le tapa la cara
-        style={{ bottom: hud + 6 }}
-        className="globo-escenario subtitulo-zumi absolute right-4 left-4 z-[2] mx-auto max-w-md rounded-2xl px-3 py-1.5 text-center text-[15px] leading-snug"
-        aria-live="polite"
-      >
-        <span key={globo} className="globo-texto line-clamp-2">{globo}</span>
-      </button>}
+      {!charm && presencia !== 'looks' && !conversando && (
+        <button
+          type="button"
+          onClick={() => {
+            if (urgente) return onLlamar()
+            if (reaccion) return setReaccion(null)
+            // tocar el globo pasa al reporte del día, frase por frase
+            guion.setDicho(null)
+            setK((x) => (x + 1) % frases.length)
+          }}
+          // Lo que dice va abajo, como subtítulo de cine: nunca le tapa la cara
+          style={{ bottom: hud + 6 }}
+          className="globo-escenario subtitulo-zumi absolute right-4 left-4 z-[2] mx-auto max-w-md rounded-2xl px-3 py-1.5 text-center text-[15px] leading-snug"
+          aria-live="polite"
+        >
+          <span key={globo} className="globo-texto line-clamp-2">
+            {globo}
+          </span>
+        </button>
+      )}
       {/* Para hablarle: el botón ZUMI de abajo (mantener apretado). Sin micrófono repetido aquí arriba. */}
 
       {/* Telemetría y acciones, sobre el video */}
-      <div ref={hudRef} className={`portada-acciones hud-zumi ${charm ? 'relative' : 'absolute inset-x-0 bottom-0'} z-[3] px-4 pb-1 text-white`}>
+      <div
+        ref={hudRef}
+        className={`portada-acciones hud-zumi ${charm ? 'relative' : 'absolute inset-x-0 bottom-0'} z-[3] px-4 pb-1 text-white`}
+      >
         {conversando && (
           <SaludoZumi
             datos={datos}
@@ -593,14 +759,21 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
             textoHola={guion.textoApertura}
             onPreguntar={onPreguntar}
             onEscuchar={onEscuchar}
-            onGesto={(paso) => setGesto(`${{ hola: 'saludo', bien: 'celebra', preocupado: 'explica', avisos: 'explica', listo: 'celebra' }[paso] ?? 'saludo'}:${Date.now()}`)}
+            onGesto={(paso) =>
+              setGesto(
+                `${{ hola: 'saludo', bien: 'celebra', preocupado: 'explica', avisos: 'explica', listo: 'celebra' }[paso] ?? 'saludo'}:${Date.now()}`,
+              )
+            }
             onCerrar={() => setConversando(false)}
             onFamilia={() => abrirFuncion('familia')}
           />
         )}
         {/* El clima ya está arriba (en la barra): aquí solo una línea discreta, para que ZUMI se vea entero */}
         {!conversando && cargando && !ahora?.texto && (
-          <p className="mb-2 flex items-center gap-2 text-[14.5px] font-semibold text-white/85 [text-shadow:0_1px_8px_rgba(0,0,0,.6)]" aria-live="polite">
+          <p
+            className="mb-2 flex items-center gap-2 text-[14.5px] font-semibold text-white/85 [text-shadow:0_1px_8px_rgba(0,0,0,.6)]"
+            aria-live="polite"
+          >
             <span className="punto-vivo" aria-hidden="true" />
             <span className="truncate">Un segundo, miro el cielo de {datos.comuna?.nombre ?? 'tu comuna'}…</span>
           </p>
@@ -614,66 +787,92 @@ export default function EscenarioZumi({ datos, hoy, onLlamar, onEscuchar, onPreg
             </span>
           </p>
         )}
-        {!conversando && (<>
-        <div className="-mx-4 mb-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          <button
-            type="button"
-            onClick={() => {
-              rastro('compartir', { que: 'dia', escena })
-              compartirClima({
-                escena,
-                comuna: datos.comuna?.nombre ?? datos.nombreComuna,
-                temperatura: ahora?.temperatura,
-                texto: ahora?.texto,
-                max: hoy?.max,
-                min: hoy?.min,
-                lluvia: hoy?.probabilidad ?? null,
-                alerta: urgente ? `${nombreSimple(urgente.nivel)}: ${urgente.amenaza ?? urgente.titulo ?? ''}`.replace(/: $/, '') : null,
-                frase: frases.find((f) => !/alertas oficiales|sin alertas/i.test(f)) ?? frases[0],
-              }).catch((e) => console.warn('tarjeta', e))
-            }}
-            className="chip-escenario chip-compartir shrink-0"
-          >
-            <span className="chip-punto" aria-hidden="true" />
-            Mandar el clima de hoy
-          </button>
-          <button type="button" onClick={() => viajar()} className="chip-escenario chip-viaje shrink-0">
-            Viajar por Chile
-          </button>
-          {consejo && onPelicula && (
-            <button type="button" onClick={() => onPelicula(consejo)} className="chip-escenario shrink-0">
-              ▶ {PELICULAS[consejo].titulo}
-            </button>
-          )}
-          {PREGUNTAS.slice(0, 2).map((p) => (
-            <button key={p} type="button" onClick={() => onPreguntar(p)} className="chip-escenario shrink-0">
-              {p}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          {puedeLlamar && (
-            <button type="button" onClick={onLlamar} className="boton-primario flex-1 px-3 text-[17px] whitespace-nowrap">
-              <span className="onda-zumi" aria-hidden="true">
-                <i /><i /><i /><i />
-              </span>
-              Hablar con ZUMI
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onEscuchar}
-            aria-label="Escuchar el reporte de ZUMI"
-            className={`boton-linea px-5 text-[16px] ${puedeLlamar ? '' : 'flex-1'}`}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
-            </svg>
-            {puedeLlamar ? 'Escuchar el día' : 'Escuchar a ZUMI'}
-          </button>
-        </div>
-        </>)}
-        <button type="button" onClick={bajar} className="mx-auto mt-1 flex min-h-9 items-center gap-1.5 text-[14.5px] font-semibold text-white/80" aria-label="Ver más cosas que hace ZUMI">
+        {!conversando && (
+          <>
+            <div className="-mx-4 mb-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+              <button
+                type="button"
+                onClick={() => {
+                  rastro('compartir', { que: 'dia', escena })
+                  compartirClima({
+                    escena,
+                    comuna: datos.comuna?.nombre ?? datos.nombreComuna,
+                    temperatura: ahora?.temperatura,
+                    texto: ahora?.texto,
+                    max: hoy?.max,
+                    min: hoy?.min,
+                    lluvia: hoy?.probabilidad ?? null,
+                    alerta: urgente
+                      ? `${nombreSimple(urgente.nivel)}: ${urgente.amenaza ?? urgente.titulo ?? ''}`.replace(/: $/, '')
+                      : null,
+                    frase: frases.find((f) => !/alertas oficiales|sin alertas/i.test(f)) ?? frases[0],
+                  }).catch((e) => console.warn('tarjeta', e))
+                }}
+                className="chip-escenario chip-compartir shrink-0"
+              >
+                <span className="chip-punto" aria-hidden="true" />
+                Mandar el clima de hoy
+              </button>
+              <button type="button" onClick={() => viajar()} className="chip-escenario chip-viaje shrink-0">
+                Viajar por Chile
+              </button>
+              {consejo && onPelicula && (
+                <button type="button" onClick={() => onPelicula(consejo)} className="chip-escenario shrink-0">
+                  ▶ {PELICULAS[consejo].titulo}
+                </button>
+              )}
+              {PREGUNTAS.slice(0, 2).map((p) => (
+                <button key={p} type="button" onClick={() => onPreguntar(p)} className="chip-escenario shrink-0">
+                  {p}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              {puedeLlamar && (
+                <button
+                  type="button"
+                  onClick={onLlamar}
+                  className="boton-primario flex-1 px-3 text-[17px] whitespace-nowrap"
+                >
+                  <span className="onda-zumi" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  Hablar con ZUMI
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onEscuchar}
+                aria-label="Escuchar el reporte de ZUMI"
+                className={`boton-linea px-5 text-[16px] ${puedeLlamar ? '' : 'flex-1'}`}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+                </svg>
+                {puedeLlamar ? 'Escuchar el día' : 'Escuchar a ZUMI'}
+              </button>
+            </div>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={bajar}
+          className="mx-auto mt-1 flex min-h-9 items-center gap-1.5 text-[14.5px] font-semibold text-white/80"
+          aria-label="Ver más cosas que hace ZUMI"
+        >
           Más cosas que hace ZUMI
           <svg width="12" height="12" viewBox="0 0 12 12" className="flecha-baja" aria-hidden="true">
             <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
