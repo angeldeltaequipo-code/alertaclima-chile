@@ -59,10 +59,9 @@ const REACCIONES = [
   ['¡Toca «Hablar con ZUMI» y pregúntame lo que quieras!', 'senalar'],
 ]
 
-export function escenaDeZumi({ alertas, horas, ahora }, hora = new Date().getHours()) {
-  // Escenario de emergencia solo con alerta Amarilla o mayor (la Temprana Preventiva es monitoreo)
-  const p = alertas?.alertas && alertaPrincipal(alertas.alertas)
-  if (p && NIVELES[p.nivel].gravedad >= 2) return 'alerta'
+export function escenaDeZumi({ horas, ahora }, hora = new Date().getHours()) {
+  // (La escena «alerta» —luz roja y ZUMI con los ojos cerrados— se quitó: se veía mal. La alerta ya la
+  // avisan la franja de arriba y ZUMI con su voz.)
   const llueve =
     (horas ?? []).slice(0, 3).some((h) => (h.lluvia ?? 0) >= 0.5) ||
     /lluv|chubas|tormenta|llovizna/i.test(ahora?.texto ?? '')
