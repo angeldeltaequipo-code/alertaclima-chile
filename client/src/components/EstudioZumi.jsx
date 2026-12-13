@@ -23,12 +23,14 @@ import {
   vozDisponible,
   vozSilenciada,
   ocupar,
+  prepararFrasesAlInstante,
 } from '../services/narrador'
-import { SUGERENCIAS, preguntarZumi } from '../services/zumiCerebro'
+import { SUGERENCIAS, preguntarZumi, reportarRespuesta } from '../services/zumiCerebro'
 import { PELICULAS, consejoDelDia, frasePelicula, peliculaPara, vistaHoy, yaVista } from '../services/cine'
 import { NIVELES, alertaPrincipal } from '../services/alertas'
 import { NARRADOR } from '../services/viajes'
 import { emocionDe } from '../services/zumiEmocion'
+import { esAppNativa, escucharTurnoNativo } from '../services/oido'
 
 /** Alto de ZUMI según la pantalla: grande, pero dejando sitio a los datos y a los subtítulos. */
 function useNarrador() {
@@ -198,16 +200,30 @@ function Holograma({ t }) {
   )
 }
 
+// Lo que dice ZUMI mientras piensa, como cualquier persona. Se dejan listas con su voz al empezar la
+// llamada para que suenen al instante.
 const MULETILLAS = [
   'Mmm… a ver, a ver…',
   'Ya po, déjame ver…',
-  'Oye, buena pregunta…',
+  'Oye, buena pregunta… déjame ver.',
   'Pucha, déjame revisar al tiro…',
   'Ya, déjame cachar…',
+  'Mmm, déjame pensar…',
+  'Dame un segundito, que lo investigo…',
+  'A ver, déjame pensarlo bien…',
 ]
 const azar = (l) => l[Math.floor(Math.random() * l.length)]
+let ultimaMuletilla = ''
+/** Una frase de «déjame pensar» distinta a la anterior. */
+function muletillaNueva() {
+  const m = azar(MULETILLAS.filter((x) => x !== ultimaMuletilla))
+  ultimaMuletilla = m
+  return m
+}
 // Cómo arranca a responder en una llamada, como cualquier persona («Ya, mira…»), para que suene a conversación.
 const ARRANQUES = ['Ya, mira…', 'Ya po…', 'A ver…', 'Oye, te cuento…', 'Mira, fíjate que…', 'Sipo…', 'Ya, al tiro…']
+// Cuántos mensajes recuerda de la conversación (lo que dijiste y lo que respondió)
+const HISTORIAL = 14
 const URGENTE = /evacu|tsunami|alerta roja|incendio|sismo fuerte|terremoto|emergencia|herid|socorro|ayuda|133|132|131/i
 /** Si ZUMI no terminó con una pregunta, agrega una corta (nunca en emergencias), para que la charla siga. */
 function conPreguntaDeVuelta(texto, pregunta) {
@@ -265,6 +281,7 @@ export default function EstudioZumi({
   const [conversa, setConversa] = useState(false)
   const [pregunta, setPregunta] = useState('')
   const [ultima, setUltima] = useState(null) // { pregunta, texto, fuente }
+  const [reporte, setReporte] = useState({ texto: null, estado: null }) // «Reportar respuesta» de la IA
   const [pensando, setPensando] = useState(false)
   const [escuchando, setEscuchando] = useState(false)
   // con el look puesto, ZUMI hace su gesto de escuchar (si su look lo tiene)
@@ -309,6 +326,7 @@ export default function EstudioZumi({
   const ultimoAsentir = useRef(0)
   const vigia = useRef(false) // escucha mientras ZUMI habla, para poder interrumpirlo
   const historial = useRef([])
+  const idPregunta = useRef(0) // cada pregunta tiene su número: si cambia, la respuesta vieja ya no se dice
   const reconocedor = useRef(null)
 
   const enReporte = e.frases === textos
@@ -327,7 +345,7 @@ export default function EstudioZumi({
     ref.current?.focus()
     // Desde la portada: llamada directa o una pregunta ya hecha; si no, el reporte.
     if (inicio?.modo === 'llamada') {
-      if (SR) llamar()
+      if (OYE) llamar()
       else {
         setConversa(true)
         hablar(enTrozos('¡Hola! ¡Aquí ZUMI! Escríbeme lo que quieras saber.'), { silencio })
@@ -336,9 +354,10 @@ export default function EstudioZumi({
       // lo que ZUMI te había preguntado en la portada: así entiende «sí», «mañana», «a Viña»…
       if (inicio.contexto) historial.current = [{ rol: 'zumi', texto: inicio.contexto }]
       // Si le respondiste con un audio, la conversación sigue por voz: ZUMI responde, pregunta y te escucha.
-      if (inicio.porVoz && SR) {
+      if (inicio.porVoz && OYE) {
         setLlamada(true)
         setInicioLlamada(Date.now())
+        prepararFrasesAlInstante(MULETILLAS)
       }
       preguntar(inicio.pregunta)
     } else hablar(textos, { silencio })
@@ -373,22 +392,48 @@ export default function EstudioZumi({
     if (peli) {
       const f = frasePelicula(peli)
       historial.current = [...historial.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: f.texto }].slice(
-        -6,
+        -HISTORIAL,
       )
       setPensando(false)
       setUltima({ pregunta: q, texto: f.texto, fuente: 'zumi' })
       hablar([f], { silencio })
       return
     }
-    // Si la respuesta tarda, ZUMI piensa en voz alta («Mmm… a ver…») en vez de quedarse mudo
-    const muletilla = setTimeout(
-      () => hablar([MULETILLAS[Math.floor(Math.random() * MULETILLAS.length)]], { silencio }),
-      650,
-    )
-    const r = await preguntarZumi(q, { ...datos, nombre: quien }, historial.current, { conCuenta })
+    const urgente = URGENTE.test(q)
+    const yo = ++idPregunta.current
+    // Si la respuesta tarda más de medio segundo, ZUMI piensa en voz alta («Mmm, déjame pensar…») en vez de
+    // quedarse mudo. En una emergencia, nunca: ahí la respuesta va directa.
+    const muletilla = urgente ? null : setTimeout(() => hablar([muletillaNueva()], { silencio }), 550)
+    // En la llamada: apenas Claude tiene su primera frase, ZUMI la empieza a decir (no espera la respuesta entera).
+    let primeraDicha = null
+    const alPrimera = (f) => {
+      if (idPregunta.current !== yo) return
+      clearTimeout(muletilla)
+      primeraDicha = f
+      setUltima({ pregunta: q, texto: f, fuente: 'ia' })
+      hablar(enTrozos(f), { silencio, esperar: true })
+    }
+    // En la llamada piensa con Claude primero (como Duet); fuera de ella, su memoria rápida va antes.
+    const r = await preguntarZumi(q, { ...datos, nombre: quien }, historial.current, {
+      conCuenta,
+      conversar: llamada || Boolean(inicio?.porVoz && OYE),
+      alPrimera,
+    })
     clearTimeout(muletilla)
-    // Las respuestas rápidas también siguen la conversación con una pregunta de vuelta
-    let dicho = conPreguntaDeVuelta(r.texto, q)
+    // colgaste, me interrumpiste o preguntaste otra cosa mientras pensaba: esta respuesta ya no va
+    if (idPregunta.current !== yo) return
+    if (primeraDicha && r.fuente === 'ia' && r.primera === primeraDicha) {
+      historial.current = [...historial.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: r.texto }].slice(
+        -HISTORIAL,
+      )
+      setPensando(false)
+      setUltima({ pregunta: q, ...r, texto: r.texto })
+      // la primera frase ya está sonando: sigue con el resto, sin cortarse
+      if (r.resto) hablar(enTrozos(r.resto), { silencio, esperar: true })
+      return
+    }
+    // Claude ya conversa a su manera; a las respuestas rápidas se les agrega una pregunta de vuelta
+    let dicho = r.fuente === 'ia' ? String(r.texto ?? '').trim() : conPreguntaDeVuelta(r.texto, q)
     // En la llamada, ZUMI arranca como una persona («Ya, mira…»), salvo en emergencias o si ya dijo una muletilla.
     if (
       llamada &&
@@ -399,7 +444,9 @@ export default function EstudioZumi({
       Math.random() < 0.7
     )
       dicho = `${azar(ARRANQUES)} ${dicho}`
-    historial.current = [...historial.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: dicho }].slice(-6)
+    historial.current = [...historial.current, { rol: 'persona', texto: q }, { rol: 'zumi', texto: dicho }].slice(
+      -HISTORIAL,
+    )
     setPensando(false)
     setUltima({ pregunta: q, ...r, texto: enTrozos(dicho).join(' ') })
     // si alcanzó a decir «Mmm… a ver», termina esa frase y recién ahí responde (no se corta a sí mismo)
@@ -409,7 +456,68 @@ export default function EstudioZumi({
   const SR = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
   // En iPhone, abrir el micrófono mientras suena la voz la baja de volumen: ahí se interrumpe tocando a ZUMI.
   const IOS = typeof navigator !== 'undefined' && /iP(hone|ad|od)/.test(navigator.userAgent)
+  // En la app (Android/iPhone) el reconocimiento del navegador no funciona: se usa el del teléfono.
+  const NATIVO = esAppNativa()
+  const OYE = NATIVO || Boolean(SR)
+  // Un turno con el oído del teléfono: escucha hasta que te callas y le pasa lo que dijiste a ZUMI.
+  const escucharNativo = () => {
+    if (escuchando) {
+      reconocedor.current?.stop?.()
+      return
+    }
+    callar()
+    vigia.current = false
+    let cancelado = false
+    const turno = escucharTurnoNativo({
+      alParcial: (t) => {
+        setOido(t)
+        setPregunta(t)
+        if (Date.now() - ultimoAsentir.current > 2600) {
+          ultimoAsentir.current = Date.now()
+          setGestoOido(`curioso:${Date.now()}`)
+        }
+      },
+    })
+    const control = {
+      stop: () => turno.stop(),
+      abort: () => {
+        cancelado = true
+        turno.abort()
+      },
+    }
+    reconocedor.current = control
+    setEscuchando(true)
+    turno.termino
+      .then((t) => {
+        if (reconocedor.current === control) reconocedor.current = null
+        setEscuchando(false)
+        setOido('')
+        if (cancelado) return
+        if (t) {
+          silenciosLlamada.current = 0
+          preguntoSiSigue.current = false
+          preguntar(t)
+          return
+        }
+        // escribiendo no cuenta como silencio
+        if (!document.activeElement?.matches?.('input, textarea')) silenciosLlamada.current += 1
+      })
+      .catch((err) => {
+        if (reconocedor.current === control) reconocedor.current = null
+        setEscuchando(false)
+        setOido('')
+        colgar(
+          err?.permiso
+            ? 'Necesito permiso para usar el micrófono. Puedes escribirme cuando quieras.'
+            : 'No pude usar el micrófono de este teléfono. Puedes escribirme cuando quieras.',
+        )
+      })
+  }
   const escuchar = ({ interrumpir = false } = {}) => {
+    if (NATIVO) {
+      if (!interrumpir) escucharNativo()
+      return
+    }
     if (!SR) return
     if (escuchando) {
       reconocedor.current?.stop()
@@ -475,6 +583,7 @@ export default function EstudioZumi({
   // Tocar a ZUMI mientras habla: se calla y te escucha (como interrumpir a alguien en una llamada).
   const interrumpir = () => {
     if (!llamada) return
+    idPregunta.current++
     reconocedor.current?.abort?.()
     callar()
     setTimeout(() => escuchar(), 120)
@@ -489,10 +598,14 @@ export default function EstudioZumi({
     setLlamada(true)
     setInicioLlamada(Date.now())
     hablar(enTrozos(saludo), { silencio })
+    // mientras saluda, deja listas con su voz las frases de «déjame pensar» para que suenen al instante
+    prepararFrasesAlInstante(MULETILLAS)
   }
   const colgar = (despedida = '¡Fue genial hablar contigo! Aquí estaré cuando me necesites. ¡Chao, chao!') => {
     setLlamada(false)
-    reconocedor.current?.stop()
+    idPregunta.current++
+    // al colgar se descarta lo que estaba oyendo (no se manda una pregunta a medias)
+    reconocedor.current?.abort?.()
     window.dispatchEvent(new CustomEvent('ac:zumi-momento', { detail: 'adios' }))
     setUltima({ pregunta: null, texto: despedida, fuente: 'zumi' })
     hablar(enTrozos(despedida), { silencio })
@@ -501,11 +614,11 @@ export default function EstudioZumi({
   useEffect(() => {
     // Mientras ZUMI habla, el oído queda abierto para que lo puedas interrumpir hablando.
     // (Solo con audífonos: por los parlantes el micrófono oía a ZUMI y se respondía a sí mismo. Se interrumpe tocándolo.)
-    if (llamada && SR && !IOS && conAudifonos.current && e.hablando && !pensando && !escuchando) {
+    if (llamada && SR && !NATIVO && !IOS && conAudifonos.current && e.hablando && !pensando && !escuchando) {
       const t = setTimeout(() => escuchar({ interrumpir: true }), 700)
       return () => clearTimeout(t)
     }
-    if (!llamada || !SR || e.hablando || pensando || escuchando) return
+    if (!llamada || !OYE || e.hablando || pensando || escuchando) return
     // Si no oye nada, primero pregunta si sigues ahí; recién después de un buen rato se despide.
     if (silenciosLlamada.current >= 2 && !preguntoSiSigue.current) {
       preguntoSiSigue.current = true
@@ -775,6 +888,24 @@ export default function EstudioZumi({
                 <span className="mt-1 block text-[11.5px] text-white/60">
                   {ultima.fuente === 'ia' ? 'Respuesta con IA usando solo ' : 'Con '}datos de SENAPRED, SHOA, CSN, USGS
                   y Open-Meteo · {new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
+                  {ultima.fuente === 'ia' &&
+                    (reporte.texto === ultima.texto && reporte.estado ? (
+                      <span className="ml-2">{reporte.estado === 'ok' ? 'Gracias, lo revisaremos.' : reporte.estado === 'enviando' ? 'Enviando…' : 'No se pudo enviar.'}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pointer-events-auto ml-2 underline"
+                        onClick={() => {
+                          const { pregunta, texto } = ultima
+                          setReporte({ texto, estado: 'enviando' })
+                          reportarRespuesta(pregunta, texto)
+                            .then(() => setReporte({ texto, estado: 'ok' }))
+                            .catch(() => setReporte({ texto, estado: 'error' }))
+                        }}
+                      >
+                        Reportar respuesta
+                      </button>
+                    ))}
                 </span>
               )}
             </div>
@@ -856,7 +987,7 @@ export default function EstudioZumi({
           )}
           {conversa && !llamada && (
             <div className="mt-3">
-              {SR && !pensando && !e.hablando && (
+              {OYE && !pensando && !e.hablando && (
                 <button type="button" onClick={llamar} className="boton-primario mb-2 w-full text-[16px]">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" />
@@ -910,7 +1041,7 @@ export default function EstudioZumi({
                   placeholder={escuchando ? 'Te escucho…' : `Pregúntale algo a ${NOMBRE}`}
                   className="min-h-13 min-w-0 flex-1 rounded-full border border-white/25 bg-black/45 px-4 py-3 text-[16px] text-white backdrop-blur-md placeholder:text-white/60"
                 />
-                {SR && (
+                {OYE && (
                   <button
                     type="button"
                     onClick={() => escuchar()}
@@ -955,7 +1086,7 @@ export default function EstudioZumi({
               >
                 Saltar y preguntarle algo
               </button>
-              {SR && (
+              {OYE && (
                 <button type="button" onClick={llamar} className="boton-primario min-h-12 flex-1 text-[15px]">
                   Llamar a ZUMI
                 </button>

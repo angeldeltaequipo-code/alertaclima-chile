@@ -21,7 +21,7 @@ export const modeloIA = () =>
     : proveedorIA() === 'gemini'
       ? process.env.GEMINI_MODELO || 'gemini-flash-latest'
       : null
-export const LIMITES_ZUMI = { pregunta: 300, contexto: 9000, porHora: 30, historial: 8, memoria: 1000 }
+export const LIMITES_ZUMI = { pregunta: 300, contexto: 9000, porHora: 30, historial: 14, memoria: 1000 }
 
 const usos = new Map() // clave -> [horas]
 /**
@@ -60,6 +60,17 @@ Puedes dar información general de salud, pero no diagnósticos, dosis de remedi
 Si conoces el nombre de la persona, úsalo de vez en cuando.
 Tienes memoria: en <memoria> está lo que la persona te contó antes y lo que te preguntó hace poco. Úsala con naturalidad y cariño, como un amigo que se acuerda (por ejemplo, su mascota, su trabajo o lo que le preocupaba ayer), sin recitarla ni repetirla en cada respuesta.
 Aprendes: si en su mensaje la persona te cuenta algo personal que te sirva para acompañarla mejor (cómo se llama, con quién vive, mascotas, en qué trabaja, qué le gusta hacer, planes próximos, si algo del clima le afecta), agrega AL FINAL una línea aparte exactamente así: [[recordar: hecho breve en tercera persona]]. Máximo 2 por respuesta y solo si es nuevo. Nunca guardes direcciones exactas, teléfonos, correos, documentos, claves ni datos de salud detallados.`
+
+// En una llamada de voz en vivo (como hablar con una persona por teléfono) se agrega esto al carácter de ZUMI.
+export const EN_LLAMADA = `
+AHORA ESTÁS EN UNA LLAMADA DE VOZ EN VIVO con la persona: lo que te dice llega dictado por el micrófono y tu respuesta se escucha al tiro.
+- Responde como en una conversación por teléfono: 1 o 2 frases cortas (unas 30 palabras), cálidas y naturales. Primero lo más importante.
+- El dictado a veces se equivoca: si algo no tiene sentido, no adivines; pregunta con cariño qué quiso decir («¿Me dijiste Talca o Talcahuano?»).
+- Sigue el hilo de lo que vienen conversando: «y mañana», «sí», «el otro» se refieren a lo anterior.
+- Nunca listas ni números de opciones: dilo como lo diría una persona.
+- Eres su asistente personal del día, no solo del tiempo: ayúdale con lo que necesite (planes, dudas, la casa, la familia) y, cuando sirva, únelo con el clima y su seguridad («si sales a las seis, lleva paraguas»).
+- Si te cuenta algo de su vida que te servirá después (dónde vive, a quién cuida, a qué hora sale), guárdalo con [[recordar: …]] y úsalo con naturalidad más adelante.
+- No prometas avisos, recordatorios ni acciones que la app no hace todavía; si te pide uno, dile con honestidad que aún no puedes y ofrécele lo que sí puedes.`
 
 /** Valida y deja el contexto (datos de la comuna) como texto compacto. */
 export function prepararContexto(contexto) {
@@ -112,7 +123,9 @@ export function separarRecuerdos(texto) {
   return { texto: limpio, recuerdos }
 }
 
-export async function preguntarIA({ pregunta, contexto, historial, nombre, memoria }, { fetchFn = fetch } = {}) {
+const sistema = (enLlamada) => (enLlamada ? PERSONALIDAD + EN_LLAMADA : PERSONALIDAD)
+
+function armarMensajes({ pregunta, contexto, historial, nombre, memoria }) {
   const datos = prepararContexto(contexto)
   const p = prepararPregunta(pregunta)
   const mem = prepararMemoria(memoria)
@@ -125,19 +138,25 @@ export async function preguntarIA({ pregunta, contexto, historial, nombre, memor
   ]
   // La API exige que el primer mensaje sea de la persona.
   while (mensajes.length && mensajes[0].role !== 'user') mensajes.shift()
+  return mensajes
+}
+
+export async function preguntarIA(entrada, { fetchFn = fetch } = {}) {
+  const mensajes = armarMensajes(entrada)
+  const sis = sistema(entrada.enLlamada)
   if (!process.env.ANTHROPIC_API_KEY && process.env.GEMINI_API_KEY)
-    return limpiar(await preguntarGemini(mensajes, fetchFn))
+    return limpiar(await preguntarGemini(mensajes, fetchFn, sis))
   try {
-    return await preguntarClaude(mensajes, fetchFn)
+    return await preguntarClaude(mensajes, fetchFn, sis)
   } catch (e) {
     // Claude sin saldo, caído o lento: responde Gemini (la misma clave de la voz) para que ZUMI nunca quede mudo.
     if (!process.env.GEMINI_API_KEY) throw e
     console.warn('ZUMI IA: Claude no respondió; contesta Gemini')
-    return limpiar(await preguntarGemini(mensajes, fetchFn))
+    return limpiar(await preguntarGemini(mensajes, fetchFn, sis))
   }
 }
 
-async function preguntarClaude(mensajes, fetchFn) {
+async function preguntarClaude(mensajes, fetchFn, sis = PERSONALIDAD) {
   const modelos = [...new Set([MODELO(), MODELO_RESPALDO])]
   for (const [i, model] of modelos.entries()) {
     const ultimo = i === modelos.length - 1
@@ -150,7 +169,7 @@ async function preguntarClaude(mensajes, fetchFn) {
           'anthropic-version': '2023-06-01',
           'content-type': 'application/json',
         },
-        body: JSON.stringify({ model, max_tokens: 320, temperature: 0.7, system: PERSONALIDAD, messages: mensajes }),
+        body: JSON.stringify({ model, max_tokens: 320, temperature: 0.7, system: sis, messages: mensajes }),
         signal: AbortSignal.timeout(ultimo ? 9000 : 8000),
       })
     } catch (e) {
@@ -185,7 +204,7 @@ function limpiar(t) {
 }
 
 /** Misma conversación con Gemini (la misma clave de Google que da la voz). */
-async function preguntarGemini(mensajes, fetchFn) {
+async function preguntarGemini(mensajes, fetchFn, sis = PERSONALIDAD) {
   const modelos = process.env.GEMINI_MODELO ? [process.env.GEMINI_MODELO] : ['gemini-flash-latest', 'gemini-2.5-flash']
   // Sin "pensar" en voz baja: responde en ~1 s en vez de ~5 s. Si un modelo no acepta apagarlo, se pide igual sin eso.
   const intentos = modelos.flatMap((m) => [
@@ -197,7 +216,7 @@ async function preguntarGemini(mensajes, fetchFn) {
       method: 'POST',
       headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: PERSONALIDAD }] },
+        systemInstruction: { parts: [{ text: sis }] },
         contents: mensajes.map((x) => ({
           role: x.role === 'assistant' ? 'model' : 'user',
           parts: [{ text: x.content }],
@@ -221,3 +240,80 @@ async function preguntarGemini(mensajes, fetchFn) {
   }
   throw new ErrorValidacion('ZUMI no pudo pensar la respuesta ahora.', 502)
 }
+
+/** Primera frase completa de un texto que se va escribiendo (para que ZUMI empiece a hablar antes). */
+export function primeraFrase(t) {
+  const sin = String(t ?? '').split('[[')[0]
+  const m = /^([\s\S]{18,}?[.!?…])(?=\s)/.exec(sin)
+  return m ? m[1] : null
+}
+
+/**
+ * Igual que preguntarIA, pero con Claude «en vivo»: apenas tiene la primera frase la entrega con
+ * `alPrimera(frase)` para que ZUMI empiece a hablar mientras Claude termina. Devuelve
+ * { texto, primera } (el texto completo, aún con [[recordar]]). Si Claude falla antes de escribir,
+ * usa el camino normal (respaldo Haiku o Gemini) y no hay primera frase.
+ */
+export async function preguntarIAEnVivo(entrada, { alPrimera = () => {}, fetchFn = fetch } = {}) {
+  const mensajes = armarMensajes(entrada)
+  if (!process.env.ANTHROPIC_API_KEY) return { texto: await preguntarIA(entrada, { fetchFn }), primera: null }
+  let r
+  try {
+    r = await fetchFn('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': process.env.ANTHROPIC_API_KEY,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ model: MODELO(), max_tokens: 320, temperature: 0.7, system: sistema(true), messages: mensajes, stream: true }),
+      signal: AbortSignal.timeout(12000),
+    })
+  } catch {
+    r = null
+  }
+  if (!r?.ok || !r.body) return { texto: await preguntarIA(entrada, { fetchFn }), primera: null }
+  let bruto = ''
+  let primera = null
+  let resto = ''
+  const dec = new TextDecoder()
+  try {
+    for await (const trozo of r.body) {
+      resto += dec.decode(trozo, { stream: true })
+      const eventos = resto.split('\n\n')
+      resto = eventos.pop()
+      for (const ev of eventos) {
+        const linea = ev.split('\n').find((l) => l.startsWith('data:'))
+        if (!linea) continue
+        let d
+        try {
+          d = JSON.parse(linea.slice(5))
+        } catch {
+          continue
+        }
+        if (d.type === 'content_block_delta' && d.delta?.type === 'text_delta') {
+          bruto += d.delta.text
+          if (!primera) {
+            const f = primeraFrase(bruto)
+            if (f) {
+              primera = limpiarFrase(f)
+              if (primera) alPrimera(primera)
+            }
+          }
+        }
+        if (d.type === 'error') throw new Error(d.error?.message ?? 'error')
+      }
+    }
+  } catch (e) {
+    if (!bruto) return { texto: await preguntarIA(entrada, { fetchFn }), primera: null }
+    console.warn('ZUMI IA: el flujo de Claude se cortó', e.message)
+  }
+  if (!bruto.trim()) return { texto: await preguntarIA(entrada, { fetchFn }), primera: null }
+  return { texto: limpiar(bruto), primera }
+}
+
+const limpiarFrase = (t) =>
+  String(t ?? '')
+    .replace(/[*_#`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()

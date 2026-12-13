@@ -94,3 +94,92 @@ export function crearOido({ alParcial = () => {}, idioma = 'es-CL' } = {}) {
     },
   }
 }
+
+/**
+ * Un turno de la llamada en la app de Android: abre el micrófono, escucha hasta que la persona se
+ * calla y devuelve lo que dijo. Así ZUMI conversa sin tener que mantener apretado nada, como en Duet.
+ * Devuelve { stop(), abort(), termino } donde `termino` es una promesa con el texto ('' si no oyó nada)
+ * o un error con `permiso: true` si el teléfono no dio permiso al micrófono.
+ */
+export function escucharTurnoNativo({ alParcial = () => {}, idioma = 'es-CL', silencioMs = 1300, esperaMs = 7000, maxMs = 25000 } = {}) {
+  let texto = ''
+  let plugin = null
+  const escuchas = []
+  let listo = false
+  let ok
+  let falla
+  const termino = new Promise((a, b) => {
+    ok = a
+    falla = b
+  })
+  let reloj = null
+  let parado = false // Android ya detectó el fin de la frase
+  const tope = setTimeout(() => cerrar(), maxMs)
+  const programar = (ms) => {
+    clearTimeout(reloj)
+    reloj = setTimeout(() => cerrar(), ms)
+  }
+  async function soltar() {
+    clearTimeout(reloj)
+    clearTimeout(tope)
+    await plugin?.stop().catch(() => {})
+    for (const e of escuchas) await e?.remove?.().catch?.(() => {})
+  }
+  async function cerrar({ cancelado = false } = {}) {
+    if (listo) return
+    listo = true
+    await soltar()
+    ok(cancelado ? '' : texto.trim())
+  }
+  ;(async () => {
+    try {
+      const m = await import('@capacitor-community/speech-recognition')
+      plugin = m.SpeechRecognition
+      const { available } = await plugin.available().catch(() => ({ available: false }))
+      if (!available) throw Object.assign(new Error('Este teléfono no tiene reconocimiento de voz.'), { sinOido: true })
+      let p = await plugin.checkPermissions().catch(() => null)
+      if (p?.speechRecognition !== 'granted') p = await plugin.requestPermissions().catch(() => null)
+      if (p?.speechRecognition !== 'granted')
+        throw Object.assign(new Error('Necesito permiso para usar el micrófono.'), { permiso: true })
+      if (listo) return
+      escuchas.push(
+        await plugin.addListener('partialResults', (d) => {
+          const t = d?.matches?.[0]
+          if (!t || listo) return
+          texto = t
+          alParcial(t)
+          // cuando deja de hablar un ratito, se terminó su turno
+          programar(parado ? 250 : silencioMs)
+        }),
+      )
+      escuchas.push(
+        await plugin.addListener('listeningState', (d) => {
+          // Android detectó el fin de la frase: espera el último resultado y cierra el turno
+          if (d?.status === 'stopped' && !listo) {
+            parado = true
+            programar(texto ? 450 : 900)
+          }
+        }),
+      )
+      if (listo) return soltar()
+      // si no dice nada en unos segundos, cuenta como silencio
+      programar(esperaMs)
+      await plugin.start({ language: idioma, maxResults: 1, partialResults: true, popup: false })
+    } catch (e) {
+      if (listo) return
+      listo = true
+      await soltar()
+      falla(e)
+    }
+  })()
+  return {
+    termino,
+    /** termina el turno ya, con lo que alcanzó a oír */
+    stop: () => cerrar(),
+    /** lo descarta */
+    abort: () => cerrar({ cancelado: true }),
+  }
+}
+
+/** ¿Este teléfono es la app nativa (Android/iPhone) y no el navegador? */
+export const esAppNativa = nativo

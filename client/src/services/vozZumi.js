@@ -132,6 +132,9 @@ export function envolvente(buf) {
 
 /** Pide la frase al servidor. Devuelve { url, env, ms } o lanza error (se usa entonces la voz del teléfono). */
 export async function pedirFrase(texto, { signal } = {}) {
+  // Frases cortas ya guardadas en memoria (las de «déjame pensar»): suenan al instante, sin esperar al servidor.
+  const g = enMemoria.get(texto)
+  if (g) return { url: URL.createObjectURL(new Blob([g.buf], { type: g.tipo })), env: g.env, ms: g.env ? g.env.length * 20 : null }
   // MP3: ~10 veces más liviano que WAV, así llega y empieza a sonar mucho antes. El movimiento de la boca viene en un encabezado.
   const r = await fetch(urlFrase(texto), { signal: signal ?? AbortSignal.timeout(15000) })
   if (!r.ok) throw new Error(`voz ${r.status}`)
@@ -168,6 +171,25 @@ export async function precargarFrases(textos, max = 3) {
   for (const t of textos.slice(0, max)) {
     try {
       await fetch(urlFrase(t), { signal: AbortSignal.timeout(20000) }).then((r) => r.arrayBuffer())
+    } catch {
+      return
+    }
+  }
+}
+
+// Frases que ZUMI tiene que decir al instante (mientras piensa): se piden una vez y quedan en memoria.
+const enMemoria = new Map()
+export async function guardarEnMemoria(textos) {
+  if (!(await vozPropiaDisponible()) || descansa) return
+  for (const t of textos) {
+    if (enMemoria.has(t)) continue
+    try {
+      const r = await fetch(urlFrase(t), { signal: AbortSignal.timeout(20000) })
+      if (!r.ok) return
+      const buf = await r.arrayBuffer()
+      const tipo = (r.headers.get('content-type') ?? '').includes('mpeg') ? 'audio/mpeg' : 'audio/wav'
+      const env = tipo === 'audio/mpeg' ? envolventeDeCabecera(r.headers.get('x-voz-env')) : envolvente(buf)
+      enMemoria.set(t, { buf, tipo, env })
     } catch {
       return
     }
