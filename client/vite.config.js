@@ -24,7 +24,7 @@ function cspWeb() {
           "font-src 'self' data: https://fonts.gstatic.com",
           "img-src 'self' data: blob: https:",
           "media-src 'self' blob: data: https:",
-          "connect-src 'self' https: wss:",
+          "connect-src 'self' blob: data: https: wss:",
           "worker-src 'self' blob:",
           // 'self': en computador la app corre dentro de un teléfono en pantalla (iframe del mismo sitio);
           // windy: el reproductor de las cámaras públicas.

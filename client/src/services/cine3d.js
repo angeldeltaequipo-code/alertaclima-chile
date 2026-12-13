@@ -56,7 +56,6 @@ export class Cine3D {
     this.medir()
     addEventListener('resize', this.medir)
     this.renderer.setAnimationLoop(this.cuadro)
-    window.__cine3d = this // para revisar desde la consola
   }
 
   medir() {
@@ -93,7 +92,6 @@ export class Cine3D {
       scene.traverse((o) => {
         if (!o.isMesh || !o.material) return
         const viejo = o.material
-        if (!window.__mats || window.__mats.length < 3) (window.__mats ??= []).push({ tipo: viejo.type, claves: Object.keys(viejo).filter((k) => viejo[k]?.isTexture), uniforms: viejo.uniforms ? Object.keys(viejo.uniforms) : null })
         const m = new THREE.MeshBasicMaterial({ map: viejo.map ?? null, side: THREE.FrontSide })
         if (m.map) m.map.colorSpace = THREE.SRGBColorSpace
         viejo.dispose?.()
