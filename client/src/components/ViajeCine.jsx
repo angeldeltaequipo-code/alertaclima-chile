@@ -45,6 +45,20 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
   const quien = nombrePreferido()
   const i = LUGARES.findIndex((l) => l.id === lugar.id)
   const yaHablo = useRef(false)
+  const narracion = useRef(null)
+  const [escrito, setEscrito] = useState(false) // sin voz: ZUMI cuenta por escrito
+  // Sin voz (cupo agotado, sin red): las frases aparecen una por una al ritmo de lectura.
+  const porEscrito = (n) => {
+    if (n.leida) return
+    n.leida = true
+    let t = 0
+    for (const x of n.frases) {
+      n.timers.push(setTimeout(() => setSubtitulo(x), t))
+      t += Math.max(2200, x.length * 65)
+    }
+    n.timers.push(setTimeout(() => setFase((f) => (f === 'narra' ? 'pregunta' : f)), t))
+    setEscrito(true)
+  }
 
   // El motor 3D (uno solo para todo el viaje)
   useEffect(() => {
@@ -92,8 +106,14 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
         if (h) yaHablo.current = true
         const f = e?.frases?.[e.frase]
         if (h && f) setSubtitulo(typeof f === 'string' ? f : (f.texto ?? ''))
-        // terminó de narrar: aparece la pregunta
-        if (!h && yaHablo.current) setFase((f) => (f === 'narra' ? 'pregunta' : f))
+        // terminó de narrar: aparece la pregunta. Si terminó «demasiado rápido» (sin voz hoy), ZUMI
+        // muestra sus frases escritas, una por una, al ritmo de lectura, y después pregunta.
+        if (!h && yaHablo.current) {
+          const n = narracion.current
+          const lectura = n ? n.frases.reduce((t, x) => t + x.length * 65, 0) : 0
+          if (n && !n.leida && Date.now() - n.inicio < lectura * 0.5) porEscrito(n)
+          else if (!n?.leida) setFase((f) => (f === 'narra' ? 'pregunta' : f))
+        }
       }),
     [],
   )
@@ -111,14 +131,20 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
     setSubtitulo('')
     setTitulo(true)
     yaHablo.current = false
+    narracion.current?.timers.forEach(clearTimeout)
+    narracion.current = null
+    setEscrito(false)
     callar()
     cine.current?.ir(lugar, ORBITAS[lugar.id] ?? { r: 600, h: 280, alt: 0 })
     const tTitulo = setTimeout(() => setTitulo(false), 9000)
     // por si nunca termina de hablar (sin voz): la pregunta aparece igual
-    const tPregunta = setTimeout(() => setFase((f) => (f === 'narra' ? 'pregunta' : f)), 40000)
+    const tPregunta = setTimeout(() => {
+      if (!narracion.current?.leida) setFase((f) => (f === 'narra' ? 'pregunta' : f))
+    }, 40000)
     return () => {
       clearTimeout(tTitulo)
       clearTimeout(tPregunta)
+      narracion.current?.timers.forEach(clearTimeout)
       callar()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,16 +158,19 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
       const c = await climaEn(lugar, { signal: AbortSignal.timeout(2500) }).catch(() => null)
       if (ctrl.signal.aborted) return
       const desc = c ? describir(c.codigo).texto.toLowerCase() : null
-      hablar(
-        [
-          `${quien ? `${quien}, l` : 'L'}legamos a ${lugar.nombre}.`,
-          c
-            ? `Ahora mismo hay ${Math.round(c.temp)} grados${desc ? ` y está ${desc}` : ''}${c.dia ? '' : ', porque allá ya es de noche'}.`
-            : null,
-          lugar.dato,
-          `Te pregunto: ${lugar.pregunta}`,
-        ].filter(Boolean),
-      )
+      const frases = [
+        `${quien ? `${quien}, l` : 'L'}legamos a ${lugar.nombre}.`,
+        c
+          ? `Ahora mismo hay ${Math.round(c.temp)} grados${desc ? ` y está ${desc}` : ''}${c.dia ? '' : ', porque allá ya es de noche'}.`
+          : null,
+        lugar.dato,
+        `Te pregunto: ${lugar.pregunta}`,
+      ].filter(Boolean)
+      const n = { inicio: Date.now(), frases, timers: [], leida: false }
+      narracion.current = n
+      hablar(frases)
+      // si a los 4 s ZUMI ni siquiera empezó a hablar, lo cuenta por escrito
+      n.timers.push(setTimeout(() => !yaHablo.current && narracion.current === n && porEscrito(n), 4000))
     }, 1800)
     return () => {
       ctrl.abort()
@@ -238,7 +267,7 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
         {fase === 'narra' && (
           <div className="flex items-end gap-3">
             <Parlante hablando={hablando} onClick={() => (hablando ? callar() : null)} />
-            {subtitulo && hablando && (
+            {subtitulo && (hablando || escrito) && (
               <p className="cine-subtitulo mb-1 line-clamp-3 flex-1 text-[15.5px] leading-snug">{subtitulo}</p>
             )}
           </div>
