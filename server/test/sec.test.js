@@ -84,3 +84,18 @@ test('SEC: la ruta valida la comuna y responde 503 si la SEC no contesta', async
     srv.close()
   }
 })
+
+test('si la SEC falla, no se reintenta en cada pregunta (responde al tiro por 5 minutos)', async () => {
+  _reiniciarSec()
+  let intentos = 0
+  const caida = async () => {
+    intentos++
+    throw new Error('connect timeout')
+  }
+  await assert.rejects(cortesLuz({ fetchFn: caida, ahora: 0 }))
+  await assert.rejects(cortesLuz({ fetchFn: caida, ahora: 60e3 }), /no disponible/)
+  assert.equal(intentos, 1)
+  await assert.rejects(cortesLuz({ fetchFn: caida, ahora: 6 * 60e3 }))
+  assert.equal(intentos, 2)
+  _reiniciarSec()
+})

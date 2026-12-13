@@ -48,6 +48,8 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
   // Las fotos se muestran desde la app publicada en otro dominio: se permite cargarlas entre sitios.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }))
   app.use(cors({ origin: origenesPermitidos() }))
+  // los cortes de luz que trae el teléfono desde la SEC pesan más (todas las comunas con corte)
+  app.use('/api/luz/interpretar', express.json({ limit: '300kb' }))
   app.use(express.json({ limit: '20kb' }))
   if (process.env.NODE_ENV !== 'test') {
     // Límites por IP: uno general holgado y otros más firmes donde hay costo o claves en juego
@@ -55,6 +57,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
     app.use(['/api/cuenta/google', '/api/cuenta/apple'], limitePorIp({ ventanaMs: 10 * 60e3, max: 30, mensaje: 'Muchos intentos de inicio de sesión. Espera unos minutos.' }))
     app.use('/api/push', limitePorIp({ ventanaMs: 10 * 60e3, max: 60 }))
     app.use('/api/heladas', limitePorIp({ ventanaMs: 10 * 60e3, max: 40 }))
+    app.use('/api/luz/interpretar', limitePorIp({ ventanaMs: 10 * 60e3, max: 60 }))
     // el parte consulta dos fuentes de pronóstico por comuna: cupo firme por IP (la respuesta se cachea 10 min)
     app.use('/api/parte', limitePorIp({ ventanaMs: 10 * 60e3, max: 60 }))
     app.use(['/api/familia', '/api/reportes'], limitePorIp({ ventanaMs: 10 * 60e3, max: 1200 })) // alcanza para una casa con varios teléfonos y una oficina siguiendo un recorrido

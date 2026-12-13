@@ -14,7 +14,8 @@ export const URL_SEC = `${BASE}index.aspx`
 const CACHE_MS = 10 * 60e3
 const TIEMPO_MAX_MS = 12e3
 
-const estado = { datos: null, en: 0, error: null, pidiendo: null }
+const estado = { datos: null, en: 0, error: null, falloEn: 0, pidiendo: null }
+const ESPERA_TRAS_FALLO_MS = 5 * 60e3 // la SEC bloquea al servidor (fuera de Chile): no se reintenta en cada pregunta
 
 async function pedir(fetchFn, ruta, cuerpo = {}) {
   const ctl = new AbortController()
@@ -77,6 +78,10 @@ export function interpretarSec(serie, porComuna) {
 export async function cortesLuz({ fetchFn = fetch, ahora = Date.now() } = {}) {
   if (estado.datos && ahora - estado.en < CACHE_MS) return estado.datos
   if (estado.pidiendo) return estado.pidiendo
+  if (estado.error && ahora - estado.falloEn < ESPERA_TRAS_FALLO_MS) {
+    if (estado.datos) return { ...estado.datos, viejo: true }
+    throw new Error(`SEC no disponible (${estado.error})`)
+  }
   estado.pidiendo = (async () => {
     try {
       const serie = await pedir(fetchFn, 'ClientesAfectados/Get')
@@ -94,6 +99,7 @@ export async function cortesLuz({ fetchFn = fetch, ahora = Date.now() } = {}) {
       return estado.datos
     } catch (e) {
       estado.error = e.message
+      estado.falloEn = ahora
       if (estado.datos) return { ...estado.datos, viejo: true }
       throw e
     } finally {
@@ -122,4 +128,4 @@ export function luzDeComuna(datos, cut) {
 
 export const estadoSec = () => ({ error: estado.error, hora: estado.datos?.hora ?? null })
 /** Solo para pruebas. */
-export const _reiniciarSec = () => Object.assign(estado, { datos: null, en: 0, error: null, pidiendo: null })
+export const _reiniciarSec = () => Object.assign(estado, { datos: null, en: 0, error: null, falloEn: 0, pidiendo: null })
