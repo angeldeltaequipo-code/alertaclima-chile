@@ -20,7 +20,7 @@ test('reconoce preguntas por indicadores', () => {
 test('arma el texto con los valores oficiales', () => {
   const t = textoIndicadores(MINDICADOR)
   assert.match(t, /dólar observado \$941,27/)
-  assert.match(t, /UF \$40\.123,45/)
+  assert.match(t, /UF \$40\.123,45 \(al 13 de diciembre\)/)
   assert.match(t, /UTM \$69\.542/)
   assert.match(t, /Banco Central/)
   assert.equal(textoIndicadores(null), null)

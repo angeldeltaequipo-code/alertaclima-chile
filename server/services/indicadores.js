@@ -16,17 +16,15 @@ const pesos = (n, dec = 2) =>
 /** Texto corto con los valores de hoy, listo para ir en los datos de la pregunta. */
 export function textoIndicadores(d) {
   if (!d) return null
+  const dia = (f) =>
+    f ? ` (al ${new Date(f).toLocaleDateString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'long' })})` : ''
   const partes = []
-  if (d.dolar?.valor) partes.push(`dólar observado ${pesos(d.dolar.valor)}`)
-  if (d.euro?.valor) partes.push(`euro ${pesos(d.euro.valor)}`)
-  if (d.uf?.valor) partes.push(`UF ${pesos(d.uf.valor)}`)
-  if (d.utm?.valor) partes.push(`UTM ${pesos(d.utm.valor, 0)}`)
+  if (d.dolar?.valor) partes.push(`dólar observado ${pesos(d.dolar.valor)}${dia(d.dolar.fecha)}`)
+  if (d.euro?.valor) partes.push(`euro ${pesos(d.euro.valor)}${dia(d.euro.fecha)}`)
+  if (d.uf?.valor) partes.push(`UF ${pesos(d.uf.valor)}${dia(d.uf.fecha)}`)
+  if (d.utm?.valor) partes.push(`UTM ${pesos(d.utm.valor, 0)}${dia(d.utm.fecha)}`)
   if (!partes.length) return null
-  const fecha = d.dolar?.fecha ?? d.uf?.fecha ?? d.fecha
-  const dia = fecha
-    ? new Date(fecha).toLocaleDateString('es-CL', { timeZone: 'America/Santiago', day: 'numeric', month: 'long' })
-    : null
-  return `Valores oficiales del Banco Central${dia ? ` (al ${dia})` : ''}: ${partes.join('; ')}.`
+  return `Valores oficiales del Banco Central: ${partes.join('; ')}.`
 }
 
 /** Valores del día (con una hora de memoria). Devuelve null si la fuente no responde. */
