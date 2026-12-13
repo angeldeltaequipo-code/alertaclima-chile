@@ -133,6 +133,18 @@ export default function EscenarioZumi({
   }, [datos, cargando, onEscuchar])
   const escena = escenaDeZumi(datos)
   const animo = animoDeZumi(datos, escena)
+  // Con calor, ZUMI (si su look lo tiene) recuerda tomar agua: una vez por sesión, después del saludo
+  useEffect(() => {
+    if (animo !== 'calor') return undefined
+    try {
+      if (sessionStorage.getItem('ac:momento-calor')) return undefined
+      sessionStorage.setItem('ac:momento-calor', '1')
+    } catch {
+      /* sin almacenamiento */
+    }
+    const t = setTimeout(() => window.dispatchEvent(new CustomEvent('ac:zumi-momento', { detail: 'calor' })), 25000)
+    return () => clearTimeout(t)
+  }, [animo])
   const principal = datos.alertas?.alertas && alertaPrincipal(datos.alertas.alertas)
   // Solo Amarilla o mayor cambia el ánimo de ZUMI; la Temprana Preventiva (meses de «calor») no lo hace insistir.
   const urgente = principal && NIVELES[principal.nivel]?.gravedad >= 2 ? principal : null

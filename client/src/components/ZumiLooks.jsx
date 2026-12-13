@@ -109,6 +109,25 @@ export const LOOKS = [
     especiales: { escucha: { clip: 'bufanda-escucha' } },
   },
   { id: 'impermeable', nombre: 'Impermeable', videos: { dia: ['impermeable-lluvia'], noche: ['impermeable-lluvia'] } },
+  {
+    id: 'deportivo',
+    nombre: 'Deportivo',
+    // te recuerda tomar agua: al tocarlo o de vez en cuando, y siempre que hace calor
+    dichos: [
+      {
+        clip: 'deportivo-agua',
+        frase: 'Recuerda que debes tomar agua todos los días. Mantente hidratado y cuídate mucho.',
+        desde: 1210,
+      },
+    ],
+    especiales: {
+      calor: {
+        clip: 'deportivo-agua',
+        frase: '¡Uf, qué calor! Recuerda tomar agua todo el día. Mantente hidratado y cuídate mucho.',
+        desde: 1210,
+      },
+    },
+  },
 ]
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
 const K = 'ac:zumi-look'
