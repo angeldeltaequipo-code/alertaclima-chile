@@ -847,7 +847,7 @@ export default function EscenarioZumi({
                 type="button"
                 onClick={onEscuchar}
                 aria-label="Escuchar el reporte de ZUMI"
-                className={`boton-linea px-5 text-[16px] ${puedeLlamar ? '' : 'flex-1'}`}
+                className={`boton-linea px-4 text-[16px] whitespace-nowrap ${puedeLlamar ? '' : 'flex-1'}`}
               >
                 <svg
                   width="20"
@@ -862,7 +862,7 @@ export default function EscenarioZumi({
                 >
                   <path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
                 </svg>
-                {puedeLlamar ? 'Escuchar el día' : 'Escuchar a ZUMI'}
+                {puedeLlamar ? 'Mi día' : 'Escuchar a ZUMI'}
               </button>
             </div>
           </>

@@ -1527,6 +1527,14 @@ button, a, [role='button'], input, select, textarea, label { touch-action: manip
 .demo-app { display: block; font: 600 10.5px/1.2 'JetBrains Mono', monospace; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(0 0 0 / 0.5); margin-bottom: 3px; }
 .demo-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 9999px; background: color-mix(in srgb, var(--c) 25%, #000); color: var(--c); box-shadow: inset 0 0 0 1.5px var(--c); font-weight: 700; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .barra-historia { animation: none; } }
+.estado-ahora { background: var(--superficie); border: 1px solid var(--linea); }
+.fila-estado { transition: background 0.15s var(--curva); }
+.fila-estado:active { background: var(--superficie-2); }
+.fila-estado .fila-icono { color: var(--t); background: color-mix(in srgb, var(--t) 14%, transparent); }
+.fila-estado[data-calma] .fila-icono { color: var(--texto-2); background: var(--superficie-2); }
+.accion-ahora { background: var(--superficie); border: 1px solid var(--linea); transition: transform 0.15s var(--curva); }
+.accion-ahora:active { transform: scale(0.97); }
+.accion-sos { color: #ff5a5f; border-color: color-mix(in srgb, #ff5a5f 45%, transparent); background: color-mix(in srgb, #ff5a5f 8%, var(--superficie)); }
 .senal-ahora { border-color: color-mix(in srgb, var(--t) 35%, transparent); background: color-mix(in srgb, var(--t) 8%, var(--superficie)); transition: transform 0.15s var(--curva); }
 .senal-ahora:active { transform: scale(0.97); }
 .senal-compacta { background: color-mix(in srgb, var(--t) 6%, var(--superficie)); }
