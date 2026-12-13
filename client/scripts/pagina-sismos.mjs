@@ -77,7 +77,7 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function hace(ms){var m=Math.round((Date.now()-ms)/60000);if(m<1)return 'recién';if(m<60)return 'hace '+m+' min';var h=Math.round(m/60);if(h<24)return 'hace '+h+(h===1?' hora':' horas');var d=Math.round(h/24);return 'hace '+d+(d===1?' día':' días')}
 function clase(m){return 'mag'+(m>=6?' m6':m>=4?' m4':'')}
 function hora(ms){return new Date(ms).toLocaleString('es-CL',{timeZone:'America/Santiago',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})}
-fetch(API+'/api/riesgos').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+function cargar(intento){fetch(API+'/api/riesgos').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
 var s=(d.sismos||[]).filter(function(x){return typeof x.magnitud==='number'&&x.hora}).sort(function(a,b){return b.hora-a.hora});
 var dia=s.filter(function(x){return Date.now()-x.hora<864e5});
 $('resumen').textContent=dia.length?('En las últimas 24 horas el CSN registró '+dia.length+(dia.length===1?' sismo':' sismos')+' en Chile y zonas cercanas.'):'No hay sismos registrados en las últimas 24 horas.';
@@ -88,7 +88,7 @@ var ul=$('lista');ul.textContent='';s.slice(0,25).forEach(function(x){var li=el(
 if(!s.length)ul.appendChild(el('li','texto2','No pude leer sismos ahora.'));
 var p=(d.percibidos||[]).slice(0,3);if(p.length){var b=$('percibidos');b.hidden=false;var lp=$('lista-percibidos');p.forEach(function(x){lp.appendChild(el('li',null,(x.titulo||'Sismo percibido')+(x.horaSismo?' ('+x.horaSismo+')':'')))})}
 $('actualizado').textContent='Actualizado '+new Date().toLocaleTimeString('es-CL',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hour12:false})+' (hora de Chile).';
-}).catch(function(){$('resumen').textContent='No pude cargar los sismos ahora. Revisa sismologia.cl o intenta en un momento.';$('mayor').textContent='';$('lista').textContent=''})})()`
+}).catch(function(){if(intento<2){setTimeout(function(){cargar(intento+1)},4000);return}$('resumen').textContent='No pude cargar los sismos ahora. Revisa sismologia.cl o intenta en un momento.';$('mayor').textContent='';$('lista').textContent=''})}cargar(0)})()`
 
 const html = `<!doctype html>
 <html lang="es-CL">
