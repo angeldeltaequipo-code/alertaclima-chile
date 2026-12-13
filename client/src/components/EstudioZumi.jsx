@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import IconoClima from './IconoClima'
 import PortalZumi from './PortalZumi'
 import ZumiCine from './ZumiCine'
+import ZumiLooks, { lookGuardado } from './ZumiLooks'
 import {
   NOMBRE,
   TRAJES,
@@ -275,6 +276,14 @@ export default function EstudioZumi({
   const preguntoSiSigue = useRef(false)
   // Como en Muse: eliges cuánto se ve ZUMI (cara a cara o solo voz), lo puedes interrumpir hablando
   // y reacciona mientras le hablas.
+  // Si en la portada elegiste vestir a ZUMI (un look), en la llamada te habla ese mismo ZUMI.
+  const [conLook] = useState(() => {
+    try {
+      return localStorage.getItem('ac:presencia-ahora') === 'looks'
+    } catch {
+      return false
+    }
+  })
   const [presencia, setPresencia] = useState(() => {
     try {
       return localStorage.getItem('ac:zumi:presencia') === 'voz' ? 'voz' : 'cara'
@@ -587,7 +596,9 @@ export default function EstudioZumi({
       <div className="relative h-full w-full max-w-[min(100vw,calc(100dvh*0.62))] overflow-hidden">
         {/* ZUMI en su estudio: video con calidad de película animada, que cambia según lo que pasa */}
         {/* ZUMI presentador: el escenario cambia según el clima, la hora, las alertas y lo que cuenta */}
-        {presencia === 'cara' ? (
+        {presencia === 'cara' && conLook ? (
+          <ZumiLooks hablando={e.sonando} lookId={lookGuardado()} />
+        ) : presencia === 'cara' ? (
           <ZumiCine
             peliculas
             escena={escenario}
