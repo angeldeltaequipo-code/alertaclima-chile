@@ -81,7 +81,7 @@ export class Cine3D {
     tiles.registerPlugin(
       new ReorientationPlugin({ lat: lugar.lat * D2R, lon: lugar.lng * D2R, height: orbita.alt ?? 0 }),
     )
-    tiles.errorTarget = this.movil ? 10 : 5
+    tiles.errorTarget = this.movil ? 8 : 3
     tiles.lruCache.minSize = 400
     tiles.lruCache.maxSize = this.movil ? 700 : 1400
     tiles.setCamera(this.camara)
@@ -106,6 +106,8 @@ export class Cine3D {
     this.sueloMedido = false
     this.cuadros = 0
     this.llegada = 0 // 0 → 1 durante el vuelo de llegada
+    this.extra = 0
+    this.libre = 0
     this.angulo = Math.random() * Math.PI * 2
     // Si en 7 s no cargó lo suficiente, igual se muestra (mejor ver algo que una pantalla de espera eterna)
     clearTimeout(this.tListo)
@@ -139,12 +141,20 @@ export class Cine3D {
     if (document.hidden || !this.tiles) return
     const dt = Math.min(0.05, this.reloj.getDelta())
     if (this.cuadros++ % 15 === 0) this.medirSuelo()
+    // Nunca chocar con un cerro: mide el suelo bajo la cámara y, si está cerca, sube
+    if (this.cuadros % 10 === 5) {
+      const p = this.camara.position
+      this.rayo.set(new THREE.Vector3(p.x, p.y + 4000, p.z), new THREE.Vector3(0, -1, 0))
+      const t = this.rayo.intersectObject(this.tiles.group, true)[0]
+      if (t) this.libre = Math.max(0, t.point.y + this.orbita.h * 0.45 - (this.suelo + this.orbita.h))
+    }
+    this.extra += ((this.libre ?? 0) - this.extra) * Math.min(1, dt * 1.5)
     if (!this.pausa) this.angulo += dt * 0.07 * this.giro // una vuelta en ~90 s
     this.llegada = Math.min(1, this.llegada + dt / 6)
     const e = 1 - Math.pow(1 - this.llegada, 3) // llega frenando suave
     const { r, h } = this.orbita
     const radio = r * (1 + 2.2 * (1 - e))
-    const alto = this.suelo + h * (1 + 3 * (1 - e)) + Math.sin(this.angulo * 2) * h * 0.06
+    const alto = this.suelo + this.extra + h * (1 + 3 * (1 - e)) + Math.sin(this.angulo * 2) * h * 0.04
     this.camara.position.set(Math.sin(this.angulo) * radio, alto, Math.cos(this.angulo) * radio)
     this.camara.lookAt(0, this.suelo + h * 0.12, 0)
     this.camara.updateMatrixWorld()
