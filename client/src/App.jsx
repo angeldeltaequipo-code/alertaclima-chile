@@ -220,7 +220,7 @@ export default function App() {
   const tokenCine = useRef(null)
   const abrirViaje = (lugar) => {
     const l = lugar ?? LUGARES.find((x) => !leerPasaporte()[x.id]) ?? LUGARES[0]
-    tokenCine.current ??= import('./services/clima')
+    tokenCine.current ??= import('./services/reportes')
       .then(({ API_URL }) => fetch(`${API_URL}/api/calle/mundo`, { signal: AbortSignal.timeout(12000) }))
       .then((r) => r.json())
       .then((c) => (c.fotorreal && c.cesium ? c.cesium : null))
