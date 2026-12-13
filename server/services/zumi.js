@@ -127,6 +127,17 @@ export async function preguntarIA({ pregunta, contexto, historial, nombre, memor
   while (mensajes.length && mensajes[0].role !== 'user') mensajes.shift()
   if (!process.env.ANTHROPIC_API_KEY && process.env.GEMINI_API_KEY)
     return limpiar(await preguntarGemini(mensajes, fetchFn))
+  try {
+    return await preguntarClaude(mensajes, fetchFn)
+  } catch (e) {
+    // Claude sin saldo, caído o lento: responde Gemini (la misma clave de la voz) para que ZUMI nunca quede mudo.
+    if (!process.env.GEMINI_API_KEY) throw e
+    console.warn('ZUMI IA: Claude no respondió; contesta Gemini')
+    return limpiar(await preguntarGemini(mensajes, fetchFn))
+  }
+}
+
+async function preguntarClaude(mensajes, fetchFn) {
   const modelos = [...new Set([MODELO(), MODELO_RESPALDO])]
   for (const [i, model] of modelos.entries()) {
     const ultimo = i === modelos.length - 1
@@ -140,7 +151,7 @@ export async function preguntarIA({ pregunta, contexto, historial, nombre, memor
           'content-type': 'application/json',
         },
         body: JSON.stringify({ model, max_tokens: 320, temperature: 0.7, system: PERSONALIDAD, messages: mensajes }),
-        signal: AbortSignal.timeout(ultimo ? 20000 : 14000),
+        signal: AbortSignal.timeout(ultimo ? 9000 : 8000),
       })
     } catch (e) {
       if (ultimo) throw new ErrorValidacion('ZUMI no pudo pensar la respuesta ahora.', 502)
