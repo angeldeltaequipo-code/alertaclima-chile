@@ -36,12 +36,12 @@ const FUNCIONES = [
     voz: 'Aquí te cuento cuándo despegan cohetes, cuándo pasa la Estación Espacial por arriba de tu casa y cómo está la Luna.',
     acento: 'espacio',
   },
-  // Al final y sin protagonismo: una vista extra para quien quiera mirar ciudades en 3D
+  // El juego de viajes: sobrevuela lugares reales de Chile en 3D y gana sellos
   {
     id: 'paseo',
-    titulo: 'Ciudades en 3D',
-    sub: 'Mira ciudades de Chile en 3D, desde el aire.',
-    voz: 'Aquí puedes mirar ciudades de verdad de Chile en 3D, como Santiago o Valparaíso, recorriéndolas desde el aire.',
+    titulo: 'Viaja por Chile',
+    sub: 'Vuela en 3D por 20 lugares reales y junta sellos.',
+    voz: 'Vamos a volar por Chile en 3D: yo te cuento cada lugar y tú ganas sellos en tu pasaporte.',
     acento: 'paseo',
   },
 ]

@@ -39,6 +39,7 @@ const PanelRios = lazySeguro(() => import('./components/PanelRios'))
 const PanelEvacuacion = lazySeguro(() => import('./components/PanelEvacuacion'))
 const ControlesMapa = lazySeguro(() => import('./components/ControlesMapa'))
 const ViajeZumi = lazySeguro(() => import('./components/ViajeZumi'))
+const ViajeCine = lazySeguro(() => import('./components/ViajeCine'))
 const GPSFamiliar = lazySeguro(() => import('./components/GPSFamiliar'))
 import { fijarAmbiente } from './services/musica'
 import { usePlan } from './hooks/usePlan'
@@ -214,13 +215,34 @@ export default function App() {
   const [relieve3d, setRelieve3d] = useState(() => leer('mapa:3d', false))
   // Viaja con ZUMI: lugar histórico al que vuela el mapa (null = sin viaje)
   const [viaje, setViaje] = useState(null)
+  // «Viaja por Chile» en modo documental 3D (maqueta real de Google); si no se puede, el viaje en el mapa
+  const [cine, setCine] = useState(null)
+  const tokenCine = useRef(null)
+  const abrirViaje = (lugar) => {
+    const l = lugar ?? LUGARES.find((x) => !leerPasaporte()[x.id]) ?? LUGARES[0]
+    tokenCine.current ??= import('./services/clima')
+      .then(({ API_URL }) => fetch(`${API_URL}/api/calle/mundo`, { signal: AbortSignal.timeout(12000) }))
+      .then((r) => r.json())
+      .then((c) => (c.fotorreal && c.cesium ? c.cesium : null))
+      .catch(() => null)
+    tokenCine.current.then((t) => {
+      if (t) {
+        setCine({ lugar: l, token: t })
+        import('./services/metricas').then((m) => m.evento('viaje-cine')).catch(() => {})
+      } else {
+        tokenCine.current = null
+        setVista('radar')
+        setViaje(l)
+      }
+    })
+  }
+  const abrirViajeRef = useRef(abrirViaje)
+  abrirViajeRef.current = abrirViaje
   const [paseo, setPaseo] = useState(null)
   const [calle, setCalle] = useState(null)
   useEffect(() => {
-    const f = (e) => {
-      setPaseo(e.detail ?? true)
-      import('./services/metricas').then((m) => m.evento('paseo')).catch(() => {})
-    }
+    // La ciudad 3D de bloques se reemplazó por el viaje documental por Chile
+    const f = () => abrirViajeRef.current(null)
     window.addEventListener('ac:paseo', f)
     const pel = (e) => e.detail && setZumi(e.detail)
     window.addEventListener('ac:pelicula', pel)
@@ -561,10 +583,7 @@ export default function App() {
   }
   // «Viaja con ZUMI» desde cualquier pantalla: abre el mapa y despega
   useEffect(() => {
-    const f = (e) => {
-      setVista('radar')
-      setViaje(lugarPorId(e.detail) ?? LUGARES.find((l) => !leerPasaporte()[l.id]) ?? LUGARES[0])
-    }
+    const f = (e) => abrirViajeRef.current(lugarPorId(e.detail))
     window.addEventListener('ac:viajar', f)
     return () => window.removeEventListener('ac:viajar', f)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -920,7 +939,7 @@ export default function App() {
                   nubes={capaNubes}
                   relieve3d={relieve3d}
                   lugares={lugaresMapa}
-                  onLugar={(l) => setViaje(lugarPorId(l.id))}
+                  onLugar={(l) => abrirViaje(lugarPorId(l.id))}
                   viaje={viaje}
                   familia={
                     posSeguido && seguido
@@ -951,6 +970,21 @@ export default function App() {
           {paseo && (
             <Suspense fallback={null}>
               <PaseoZumi lugar={paseo === true ? undefined : paseo} comuna={comuna} onCerrar={() => setPaseo(null)} />
+            </Suspense>
+          )}
+          {cine && (
+            <Suspense fallback={null}>
+              <ViajeCine
+                lugar={cine.lugar}
+                token={cine.token}
+                onCambiar={(l) => setCine((c) => ({ ...c, lugar: l }))}
+                onCerrar={() => setCine(null)}
+                onFalla={() => {
+                  setVista('radar')
+                  setViaje(cine.lugar)
+                  setCine(null)
+                }}
+              />
             </Suspense>
           )}
           {viaje && (
@@ -1006,11 +1040,7 @@ export default function App() {
                   guardar('mapa:3d', v)
                   setRelieve3d(v)
                 }}
-                onViajar={
-                  viaje || rutaMapa
-                    ? null
-                    : (id) => setViaje(lugarPorId(id) ?? LUGARES.find((l) => !sellos[l.id]) ?? LUGARES[0])
-                }
+                onViajar={viaje || rutaMapa ? null : (id) => abrirViaje(lugarPorId(id))}
                 onRuta={viaje || rutaAbierta ? null : () => (setViaje(null), setRutaAbierta(true))}
                 base={baseMapa}
                 onBase={setBaseMapa}
