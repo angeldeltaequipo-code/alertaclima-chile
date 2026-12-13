@@ -34,7 +34,12 @@ await prueba('Servidor vivo', true, async () => {
 await prueba('Base de datos', true, async () => {
   const r = await pedir('/api/salud')
   const db = r.cuerpo?.baseDeDatos
-  return { ok: Boolean(db?.ok), detalle: (db?.ok ? 'conectada' : `sin conexión${db?.error ? `: ${String(db.error).slice(0, 120)}` : ''}`) + ` · servidor de base: ${r.cuerpo?.hostBase ?? '?'}` }
+  // Sin la clave de administración no vienen los detalles: basta el estado público ('ok' solo si la base responde).
+  if (!db) {
+    const ok = r.cuerpo?.estado === 'ok'
+    return { ok, detalle: `${ok ? 'conectada' : 'sin conexión'} (estado público «${r.cuerpo?.estado ?? '?'}»; sin clave de administración no hay más detalle)` }
+  }
+  return { ok: Boolean(db.ok), detalle: (db.ok ? 'conectada' : `sin conexión${db.error ? `: ${String(db.error).slice(0, 120)}` : ''}`) + ` · servidor de base: ${r.cuerpo?.hostBase ?? '?'}` }
 })
 await prueba('Alertas SENAPRED (Linares)', true, async () => {
   const r = await pedir(`/api/alertas?comuna=${LINARES}`)
