@@ -2,6 +2,7 @@
 // cambiarle la ropa; el que elijas queda guardado y ZUMI te saluda con él.
 import { useEffect, useRef, useState } from 'react'
 import { useMundoTactil } from '../hooks/useMundoTactil'
+import { prepararVoz } from '../services/narrador'
 
 // videos: momentos en que ZUMI se mueve (cada tanto, solo); toque: lo que hace cuando lo tocas.
 // De día y de noche pueden ser distintos (la ventana de la sala cambia).
@@ -27,23 +28,87 @@ export const LOOKS = [
     id: 'casual',
     nombre: 'Casual',
     videos: { dia: ['casual-respira'], noche: ['casual-respira'] },
-    toque: 'casual-rie',
+    toque: ['casual-rie', 'casual-rie2'],
   },
   { id: 'lector', nombre: 'Lector' },
   {
     id: 'elegante',
     nombre: 'Elegante',
     videos: { dia: ['elegante-respira'], noche: ['elegante-respira', 'elegante-respira', 'elegante-bosteza'] },
+    // solo con un sismo de verdad cerca (lo avisa la app), nunca al azar
+    especiales: { sismo: { clip: 'elegante-sismo', frase: '¿Qué está pasando? ¡Es una alerta de sismo!', desde: 430 } },
   },
-  { id: 'urbano', nombre: 'Urbano', videos: { dia: ['urbano-asiente'], noche: ['urbano-asiente'] } },
+  {
+    id: 'urbano',
+    nombre: 'Urbano',
+    videos: { dia: ['urbano-asiente'], noche: ['urbano-asiente'] },
+    // cuando el pronóstico trae lluvia pronto
+    especiales: { lluvia: { clip: 'urbano-lluvia', frase: '¡Que pare la lluvia que viene!', desde: 1610 } },
+  },
   {
     id: 'campamento',
     nombre: 'Campamento',
-    videos: { noche: ['campamento-escucha'], dia: ['campamento-escucha'] },
+    videos: {
+      noche: ['campamento-escucha', 'campamento-escucha2'],
+      dia: ['campamento-escucha', 'campamento-escucha2'],
+    },
     toque: 'campamento-rie',
+    dichos: [
+      {
+        clip: 'campamento-apaga-fuego',
+        frase: 'Si haces fuego en la montaña, debes asegurarte de apagarlo por completo, y es preferible no hacerlo.',
+        desde: 770,
+      },
+      {
+        clip: 'campamento-fuego-piedras',
+        frase:
+          'Hola, te daré un consejo. Para hacer fuego con dos piedras, golpéalas fuerte una contra otra sobre hojas secas, y sopla. ¡Solo donde esté permitido!',
+        desde: 580,
+      },
+    ],
+    especiales: { adios: { clip: 'campamento-adios' } },
   },
-  { id: 'explorador', nombre: 'Explorador' },
-  { id: 'montana', nombre: 'Montaña' },
+  {
+    id: 'explorador',
+    nombre: 'Explorador',
+    dichos: [
+      {
+        clip: 'explorador-dato',
+        frase:
+          '¿Sabías un dato curioso sobre Chile? En el norte está el desierto de Atacama, uno de los lugares más secos del planeta. ¡En algunas zonas casi nunca ha llovido!',
+        desde: 310,
+      },
+    ],
+  },
+  {
+    id: 'montana',
+    nombre: 'Montaña',
+    dichos: [
+      {
+        clip: 'montana-universo',
+        frase:
+          '¿Te gusta el universo? Mira el cielo aquí: las tormentas solares, las estrellas, los telescopios y mucho más.',
+        desde: 180,
+      },
+    ],
+  },
+  // Looks nuevos: su foto es el primer cuadro de su clip, así el video empalma sin salto
+  {
+    id: 'natural',
+    nombre: 'Natural',
+    toque: 'natural-celebra',
+    saludo: {
+      dia: { clip: 'natural-habla', frase: '¡Hola! Soy ZUMI, tu amigo panda rojo. ¿Qué hacemos hoy?', desde: 400 },
+      noche: { clip: 'natural-habla', frase: '¡Hola! Soy ZUMI, tu amigo panda rojo. ¿Qué hacemos hoy?', desde: 400 },
+    },
+  },
+  {
+    id: 'bufanda',
+    nombre: 'Bufanda',
+    dichos: [{ clip: 'bufanda-escucha', frase: 'Ajá… mmm… sí, entiendo. ¡Ok!', desde: 1490 }],
+    especiales: { escucha: { clip: 'bufanda-escucha' } },
+  },
+  { id: 'impermeable', nombre: 'Impermeable', videos: { dia: ['impermeable-lluvia'], noche: ['impermeable-lluvia'] } },
 ]
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
 const K = 'ac:zumi-look'
@@ -97,6 +162,60 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
     clipConVoz.current = false
     setClip(`${nombre}:${Date.now()}`)
   }
+  // Clip donde ZUMI habla: primero se deja lista su voz (si no llega, no se muestra el clip: nunca una boca
+  // moviéndose sin voz); después corre el clip y la frase entra justo cuando abre la boca (`desde`).
+  const tDecir = useRef(null)
+  const ocupadoClip = useRef(false)
+  const decirConClip = async (d) => {
+    if (!d?.clip || ocupadoClip.current || hablandoRef.current) return false
+    if (!d.frase) {
+      clipConVoz.current = true
+      setClip(`${d.clip}:${Date.now()}`)
+      return true
+    }
+    if (!onDecir) return false
+    ocupadoClip.current = true
+    const lista = await prepararVoz(d.frase)
+    ocupadoClip.current = false
+    if (!lista || hablandoRef.current || document.hidden) return false
+    clipConVoz.current = true
+    setClip(`${d.clip}:${Date.now()}`)
+    clearTimeout(tDecir.current)
+    tDecir.current = setTimeout(() => onDecir(d.frase), d.desde ?? 0)
+    return true
+  }
+  useEffect(() => () => clearTimeout(tDecir.current), [])
+  // Dichos: cada uno una vez por sesión, para que no repita lo mismo
+  const dichoNuevo = (x) =>
+    (x.dichos ?? []).find((d) => {
+      try {
+        return sessionStorage.getItem(`ac:dicho:${d.clip}`) !== '1'
+      } catch {
+        return true
+      }
+    })
+  const marcarDicho = (d) => {
+    try {
+      sessionStorage.setItem(`ac:dicho:${d.clip}`, '1')
+    } catch {
+      /* sin almacenamiento */
+    }
+  }
+  const toqueDe = (x) => (Array.isArray(x.toque) ? x.toque[Math.floor(Math.random() * x.toque.length)] : x.toque)
+  // Momentos que avisa la app: sismo cerca, lluvia que viene, te escucha, se despide (solo si el look lo tiene)
+  useEffect(() => {
+    const f = (ev) => {
+      const d = lk.especiales?.[ev.type === 'ac:lluvia-pronto' ? 'lluvia' : ev.detail]
+      if (d) decirConClip(d)
+    }
+    window.addEventListener('ac:zumi-momento', f)
+    window.addEventListener('ac:lluvia-pronto', f)
+    return () => {
+      window.removeEventListener('ac:zumi-momento', f)
+      window.removeEventListener('ac:lluvia-pronto', f)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, onDecir])
 
   // Saludo con voz: al llegar a un look que tiene uno para esta hora (una vez por sesión y por look),
   // corre el clip y, cuando ZUMI abre la boca, dice la frase con su voz real. Al abrir la app ZUMI ya
@@ -116,7 +235,6 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
     if (!s || ya || calma || !onDecir) return
     let t1
-    let t2
     let intentos = 0
     const probar = () => {
       // si ZUMI está hablando (su saludo del día) o la app está de fondo, espera y vuelve a intentar
@@ -129,14 +247,11 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
       } catch {
         /* sin almacenamiento */
       }
-      clipConVoz.current = true
-      setClip(`${s.clip}:${Date.now()}`)
-      t2 = setTimeout(() => onDecir(s.frase), s.desde ?? 0)
+      decirConClip(s)
     }
     t1 = setTimeout(probar, espera)
     return () => {
       clearTimeout(t1)
-      clearTimeout(t2)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i])
@@ -147,9 +262,11 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
     setClip(null)
     const lista = clipsDe(lk)
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
-    if (!lista.length || calma) return
-    const extra = [lk.toque, lk.saludo?.[dia ? 'dia' : 'noche']?.clip].filter(Boolean)
-    const pre = [...new Set([...lista, ...extra])].slice(0, 4).map((n) => {
+    if ((!lista.length && !lk.dichos?.length) || calma) return
+    const extra = [lk.toque, lk.saludo?.[dia ? 'dia' : 'noche']?.clip, ...(lk.dichos ?? []).map((d) => d.clip)]
+      .flat()
+      .filter(Boolean)
+    const pre = [...new Set([...lista, ...extra])].slice(0, 5).map((n) => {
       const v = document.createElement('video')
       v.muted = true
       v.preload = 'auto'
@@ -157,9 +274,16 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
       v.load()
       return v
     })
+    let ultimoDicho = Date.now()
     let t = setTimeout(function otro() {
-      if (!document.hidden && !hablandoRef.current && !clipConVoz.current)
-        reproducir(lista[Math.floor(Math.random() * lista.length)])
+      if (!document.hidden && !hablandoRef.current && !clipConVoz.current && !ocupadoClip.current) {
+        // de vez en cuando (máx. uno cada 45 s) cuenta algo con su voz; si no, se mueve en silencio
+        const d = onDecir && Date.now() - ultimoDicho > 45e3 && Math.random() < 0.25 ? dichoNuevo(lk) : null
+        if (d) {
+          ultimoDicho = Date.now()
+          decirConClip(d).then((ok) => ok && marcarDicho(d))
+        } else if (lista.length) reproducir(lista[Math.floor(Math.random() * lista.length)])
+      }
       t = setTimeout(otro, 3000 + Math.random() * 3000)
     }, 1200)
     return () => {
@@ -195,7 +319,10 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
     onTocar: () => {
       setDicho(onTocar?.() ?? null)
       const lista = clipsDe(lk)
-      reproducir(lk.toque ?? lista[Math.floor(Math.random() * lista.length)])
+      // al tocarlo: a veces te cuenta algo (si el look tiene dichos), si no, su reacción
+      const d = onDecir && Math.random() < 0.5 ? dichoNuevo(lk) : null
+      if (d) decirConClip(d).then((ok) => ok && marcarDicho(d))
+      else reproducir(toqueDe(lk) ?? lista[Math.floor(Math.random() * lista.length)])
     },
   })
   return (

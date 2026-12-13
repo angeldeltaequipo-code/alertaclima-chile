@@ -10,7 +10,14 @@ import { riesgoAluvion } from './aluvion'
 import { faseLunar } from './cielo'
 import { direccionViento } from './clima'
 import * as labios from './labios'
-import { audioDesbloqueado, elementoAudio, guardarPendiente, pedirFrase, vozDescansa, vozPropiaDisponible } from './vozZumi'
+import {
+  audioDesbloqueado,
+  elementoAudio,
+  guardarPendiente,
+  pedirFrase,
+  vozDescansa,
+  vozPropiaDisponible,
+} from './vozZumi'
 import { API_URL } from './reportes'
 
 export const NOMBRE = 'ZUMI'
@@ -20,7 +27,13 @@ export const vozDisponible = () => Boolean(sintesis())
 
 // Preferencias de la persona
 export const nombrePreferido = () => leer('zumi:nombre', '')
-export const guardarNombre = (n) => guardar('zumi:nombre', String(n ?? '').trim().slice(0, 30))
+export const guardarNombre = (n) =>
+  guardar(
+    'zumi:nombre',
+    String(n ?? '')
+      .trim()
+      .slice(0, 30),
+  )
 export const leerAlertasEnVoz = () => leer('zumi:alertas', true)
 export const guardarLeerAlertas = (v) => guardar('zumi:alertas', Boolean(v))
 export const modoNarrador = () => leer('zumi:modo', false) // lee el reporte solo al abrir la app
@@ -35,7 +48,15 @@ export function elegirVoz() {
   const puntaje = (v) => {
     const lang = v.lang.toLowerCase().replace('_', '-')
     let p = 0
-    if (lang === 'es-419' || lang === 'es-mx' || lang === 'es-us' || lang === 'es-cl' || lang === 'es-co' || lang === 'es-ar') p += 10
+    if (
+      lang === 'es-419' ||
+      lang === 'es-mx' ||
+      lang === 'es-us' ||
+      lang === 'es-cl' ||
+      lang === 'es-co' ||
+      lang === 'es-ar'
+    )
+      p += 10
     if (lang === 'es-es') p -= 5
     if (/google|natural|neural|premium|enhanced|mejorad/i.test(v.name)) p += 4
     if (/paulina|sabina|juan|diego|francisca|camila|soledad|valeria/i.test(v.name)) p += 2
@@ -53,45 +74,70 @@ export function cuandoHayVoces() {
   if (v.length) return Promise.resolve(v)
   return new Promise((ok) => {
     const t = setTimeout(() => ok(s.getVoices()), 1500)
-    s.addEventListener?.('voiceschanged', () => {
-      clearTimeout(t)
-      ok(s.getVoices())
-    }, { once: true })
+    s.addEventListener?.(
+      'voiceschanged',
+      () => {
+        clearTimeout(t)
+        ok(s.getVoices())
+      },
+      { once: true },
+    )
   })
 }
 
 // Pronunciación: los números y símbolos se escriben como se dicen.
+/** Deja lista la voz de una frase (queda guardada en el teléfono): para calzarla con un clip de ZUMI. */
+export async function prepararVoz(texto, ms = 12000) {
+  try {
+    if (!API_URL || !(await vozPropiaDisponible())) return false
+    const r = await pedirFrase(paraVoz(texto), { signal: AbortSignal.timeout(ms) })
+    URL.revokeObjectURL(r.url)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function paraVoz(texto) {
-  return texto
-    .replace(/(\d+),(\d+)\s*mm/g, '$1 coma $2 milímetros')
-    .replace(/(\d+)\s*mm/g, '$1 milímetros')
-    .replace(/(\d+)\s*km\/h/g, '$1 kilómetros por hora')
-    .replace(/(-?\d+)°/g, '$1 grados')
-    .replace(/(\d+)\s*%/g, '$1 por ciento')
-    .replace(/(\d{1,2}):00/g, '$1 horas')
-    .replace(/(\d{1,2}):(\d{2})/g, '$1 y $2')
-    .replace(/(\d+(?:,\d+)?)\s*km\b/g, '$1 kilómetros')
-    .replace(/(\d+(?:,\d+)?)\s*m\b(?!\w)/g, '$1 metros')
-    .replace(/\*(\d{3,5})/g, 'asterisco $1')
-    .replace(/ZUMI\+/g, 'ZUMI plus')
-    .replace(/\bUV\b/g, 'u ve')
-    .replace(/SENAPRED/g, 'Senapred')
-    .replace(/SERNAGEOMIN/g, 'Sernageomin')
-    .replace(/\bCONAF\b/g, 'Conaf')
-    .replace(/\bSHOA\b/g, 'Shoa')
-    .replace(/\bSAMU\b/g, 'Samu')
-    .replace(/\bCSN\b/g, 'Centro Sismológico')
-    .replace(/[«»"]/g, '')
-    // los emojis no se leen en voz alta («cara sonriente…»)
-    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim()
+  return (
+    texto
+      .replace(/(\d+),(\d+)\s*mm/g, '$1 coma $2 milímetros')
+      .replace(/(\d+)\s*mm/g, '$1 milímetros')
+      .replace(/(\d+)\s*km\/h/g, '$1 kilómetros por hora')
+      .replace(/(-?\d+)°/g, '$1 grados')
+      .replace(/(\d+)\s*%/g, '$1 por ciento')
+      .replace(/(\d{1,2}):00/g, '$1 horas')
+      .replace(/(\d{1,2}):(\d{2})/g, '$1 y $2')
+      .replace(/(\d+(?:,\d+)?)\s*km\b/g, '$1 kilómetros')
+      .replace(/(\d+(?:,\d+)?)\s*m\b(?!\w)/g, '$1 metros')
+      .replace(/\*(\d{3,5})/g, 'asterisco $1')
+      .replace(/ZUMI\+/g, 'ZUMI plus')
+      .replace(/\bUV\b/g, 'u ve')
+      .replace(/SENAPRED/g, 'Senapred')
+      .replace(/SERNAGEOMIN/g, 'Sernageomin')
+      .replace(/\bCONAF\b/g, 'Conaf')
+      .replace(/\bSHOA\b/g, 'Shoa')
+      .replace(/\bSAMU\b/g, 'Samu')
+      .replace(/\bCSN\b/g, 'Centro Sismológico')
+      .replace(/[«»"]/g, '')
+      // los emojis no se leen en voz alta («cara sonriente…»)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+  )
 }
 
 const oyentes = new Set()
 let estado = { hablando: false, sonando: false, frase: -1, frases: [] }
 const avisar = () => {
-  if (typeof window !== 'undefined') (window.__zumiNarrador ??= []).push({ t: Date.now(), hablando: estado.hablando, sonando: estado.sonando, frase: estado.frase, n: estado.frases?.length ?? 0 }) // pruebas automáticas
+  if (typeof window !== 'undefined')
+    (window.__zumiNarrador ??= []).push({
+      t: Date.now(),
+      hablando: estado.hablando,
+      sonando: estado.sonando,
+      frase: estado.frase,
+      n: estado.frases?.length ?? 0,
+    }) // pruebas automáticas
   oyentes.forEach((f) => f(estado))
 }
 // «sonando»: la voz realmente está sonando (no mientras se prepara la frase). ZUMI solo mueve la boca entonces.
@@ -157,7 +203,15 @@ function reproducirFrase(f, dicho) {
     a.onended = fin
     a.onerror = fin
     const sonar = () =>
-      a.play().then(() => empezarBoca(dicho, { duracionMs: f.ms ?? a.duration * 1000, reloj: () => a.currentTime * 1000, energia: f.env }))
+      a
+        .play()
+        .then(() =>
+          empezarBoca(dicho, {
+            duracionMs: f.ms ?? a.duration * 1000,
+            reloj: () => a.currentTime * 1000,
+            energia: f.env,
+          }),
+        )
     a.src = f.url
     sonar().catch((e) => {
       // iPhone todavía no deja sonar (falta un toque): la frase espera ese toque en vez de perderse.
@@ -232,7 +286,11 @@ async function decir(frases, silencio) {
   if (s) await cuandoHayVoces()
   const voz = s ? elegirVoz() : null
   const pedidos = []
-  const pedir = (i) => (pedidos[i] ??= i < frases.length && !frases[i]?.pelicula ? pedirFrase(paraVoz(textoDe(frases[i]))).catch(() => null) : Promise.resolve(null))
+  const pedir = (i) =>
+    (pedidos[i] ??=
+      i < frases.length && !frases[i]?.pelicula
+        ? pedirFrase(paraVoz(textoDe(frases[i]))).catch(() => null)
+        : Promise.resolve(null))
   for (let i = 0; i < frases.length; i++) {
     if (turno !== yo) return false // se interrumpió
     estado = { ...estado, frase: i }
@@ -351,49 +409,113 @@ export function escenasReporte({ nombre, comuna, ahora, horas, dias, alertas, re
   const f = []
   const di = (texto, tarjeta = null, clip = 'pronostico') => f.push({ texto, tarjeta, clip })
   const quien = nombre ? `, ${nombre}` : ''
-  di(`¡${saludoHora()}${quien}! Soy ${NOMBRE}, y te cuento cómo está ${comuna?.nombre ?? 'tu comuna'}.`, { tipo: 'saludo', comuna: comuna?.nombre }, 'cerca')
+  di(
+    `¡${saludoHora()}${quien}! Soy ${NOMBRE}, y te cuento cómo está ${comuna?.nombre ?? 'tu comuna'}.`,
+    { tipo: 'saludo', comuna: comuna?.nombre },
+    'cerca',
+  )
 
   const p = alertas?.alertas ? alertaPrincipal(alertas.alertas) : null
   if (p) {
-    di(`Atención: hay ${NIVELES[p.nivel].etiqueta} por ${p.amenaza.toLowerCase()}.`, { tipo: 'alerta', nivel: p.nivel, titulo: NIVELES[p.nivel].etiqueta, texto: p.amenaza }, 'alerta')
-    if (p.instrucciones) di(`${p.fuente_nombre ?? 'La autoridad'} indica: ${p.instrucciones}`, { tipo: 'alerta', nivel: p.nivel, titulo: 'Qué hacer', texto: p.fuente_nombre ?? 'Autoridad' }, 'alerta')
+    di(
+      `Atención: hay ${NIVELES[p.nivel].etiqueta} por ${p.amenaza.toLowerCase()}.`,
+      { tipo: 'alerta', nivel: p.nivel, titulo: NIVELES[p.nivel].etiqueta, texto: p.amenaza },
+      'alerta',
+    )
+    if (p.instrucciones)
+      di(
+        `${p.fuente_nombre ?? 'La autoridad'} indica: ${p.instrucciones}`,
+        { tipo: 'alerta', nivel: p.nivel, titulo: 'Qué hacer', texto: p.fuente_nombre ?? 'Autoridad' },
+        'alerta',
+      )
   } else if (alertas?.tipo === 'ok') {
     di('No hay alertas oficiales en tu comuna.', { tipo: 'ok', texto: 'Sin alertas oficiales' }, 'estudio')
   }
 
   const s = sismos?.[0]
   if (s && s.magnitud >= 5 && Date.now() - s.hora < 6 * 3600e3) {
-    di(`Hubo un sismo de magnitud ${s.magnitud.toLocaleString('es-CL', { maximumFractionDigits: 1 })} ${s.lugar ? (/^a \d/.test(s.lugar) ? s.lugar : `cerca de ${s.lugar}`) : ''}.`, { tipo: 'sismo', magnitud: s.magnitud, texto: s.lugar }, 'alerta')
+    di(
+      `Hubo un sismo de magnitud ${s.magnitud.toLocaleString('es-CL', { maximumFractionDigits: 1 })} ${s.lugar ? (/^a \d/.test(s.lugar) ? s.lugar : `cerca de ${s.lugar}`) : ''}.`,
+      { tipo: 'sismo', magnitud: s.magnitud, texto: s.lugar },
+      'alerta',
+    )
   }
 
   if (ahora) {
-    di(`Ahora hay ${Math.round(ahora.temperatura)}° ${comoEsta(ahora.texto)}.`, { tipo: 'temp', valor: Math.round(ahora.temperatura), texto: ahora.texto, icono: ahora.icono }, 'estudio')
-    if (Math.abs(ahora.sensacion - ahora.temperatura) >= 3) di(`Pero se siente como ${Math.round(ahora.sensacion)}°.`, { tipo: 'temp', valor: Math.round(ahora.sensacion), texto: 'Sensación térmica', icono: ahora.icono }, 'estudio')
+    di(
+      `Ahora hay ${Math.round(ahora.temperatura)}° ${comoEsta(ahora.texto)}.`,
+      { tipo: 'temp', valor: Math.round(ahora.temperatura), texto: ahora.texto, icono: ahora.icono },
+      'estudio',
+    )
+    if (Math.abs(ahora.sensacion - ahora.temperatura) >= 3)
+      di(
+        `Pero se siente como ${Math.round(ahora.sensacion)}°.`,
+        { tipo: 'temp', valor: Math.round(ahora.sensacion), texto: 'Sensación térmica', icono: ahora.icono },
+        'estudio',
+      )
     if (ahora.viento >= 30)
-      di(`Hay viento fuerte, de ${Math.round(ahora.viento)} km/h${ahora.direccion != null ? ` desde el ${direccionViento(ahora.direccion)}` : ''}.`, { tipo: 'viento', valor: Math.round(ahora.viento), grados: ahora.direccion }, 'pronostico')
+      di(
+        `Hay viento fuerte, de ${Math.round(ahora.viento)} km/h${ahora.direccion != null ? ` desde el ${direccionViento(ahora.direccion)}` : ''}.`,
+        { tipo: 'viento', valor: Math.round(ahora.viento), grados: ahora.direccion },
+        'pronostico',
+      )
   }
 
   const prox = horas?.slice(0, 12) ?? []
   const primera = prox.find((h) => h.lluvia >= 0.2)
   if (!prox.length);
-  else if (!primera) di('No se espera lluvia en las próximas doce horas.', { tipo: 'lluvia', mm: 0, barras: prox.map((h) => h.lluvia) }, 'pronostico')
+  else if (!primera)
+    di(
+      'No se espera lluvia en las próximas doce horas.',
+      { tipo: 'lluvia', mm: 0, barras: prox.map((h) => h.lluvia) },
+      'pronostico',
+    )
   else {
     const total = prox.reduce((a, h) => a + h.lluvia, 0)
     const hh = primera.hora.getHours()
-    di(`${primera === prox[0] ? 'Está lloviendo' : `Va a llover desde las ${hh}:00`}, y se esperan unos ${Math.round(total)} mm.`, { tipo: 'lluvia', mm: total, barras: prox.map((h) => h.lluvia) }, 'pronostico')
+    di(
+      `${primera === prox[0] ? 'Está lloviendo' : `Va a llover desde las ${hh}:00`}, y se esperan unos ${Math.round(total)} mm.`,
+      { tipo: 'lluvia', mm: total, barras: prox.map((h) => h.lluvia) },
+      'pronostico',
+    )
   }
 
   const r = riesgoAluvion(horas)
-  if (r?.nivel === 'alto') di('El riesgo de aluviones y desbordes es alto. Aléjate de quebradas y cauces, y no cruces ríos.', { tipo: 'aluvion', nivel: 'alto' }, 'alerta')
-  else if (r?.nivel === 'atencion') di('Pon atención: hay riesgo de aluviones o desbordes. Revisa por dónde pasan las quebradas cerca de ti.', { tipo: 'aluvion', nivel: 'atencion' }, 'alerta')
+  if (r?.nivel === 'alto')
+    di(
+      'El riesgo de aluviones y desbordes es alto. Aléjate de quebradas y cauces, y no cruces ríos.',
+      { tipo: 'aluvion', nivel: 'alto' },
+      'alerta',
+    )
+  else if (r?.nivel === 'atencion')
+    di(
+      'Pon atención: hay riesgo de aluviones o desbordes. Revisa por dónde pasan las quebradas cerca de ti.',
+      { tipo: 'aluvion', nivel: 'atencion' },
+      'alerta',
+    )
 
   const hoy = dias?.[0]
-  if (hoy) di(`Hoy la máxima será de ${Math.round(hoy.max)}° y la mínima de ${Math.round(hoy.min)}°.`, { tipo: 'minmax', max: Math.round(hoy.max), min: Math.round(hoy.min) }, 'pronostico')
+  if (hoy)
+    di(
+      `Hoy la máxima será de ${Math.round(hoy.max)}° y la mínima de ${Math.round(hoy.min)}°.`,
+      { tipo: 'minmax', max: Math.round(hoy.max), min: Math.round(hoy.min) },
+      'pronostico',
+    )
 
-  if (reportes?.length) di(`Tus vecinos hicieron ${reportes.length} ${reportes.length === 1 ? 'reporte' : 'reportes'} en la comuna. Puedes verlos en el mapa.`, { tipo: 'vecinos', n: reportes.length }, 'estudio')
+  if (reportes?.length)
+    di(
+      `Tus vecinos hicieron ${reportes.length} ${reportes.length === 1 ? 'reporte' : 'reportes'} en la comuna. Puedes verlos en el mapa.`,
+      { tipo: 'vecinos', n: reportes.length },
+      'estudio',
+    )
 
   const luna = faseLunar()
-  if (ahora && !ahora.esDeDia) di(`Y si miras al cielo, hoy hay ${luna.nombre.toLowerCase()}.`, { tipo: 'luna', texto: luna.nombre, fraccion: luna.iluminacion }, 'cerca')
+  if (ahora && !ahora.esDeDia)
+    di(
+      `Y si miras al cielo, hoy hay ${luna.nombre.toLowerCase()}.`,
+      { tipo: 'luna', texto: luna.nombre, fraccion: luna.iluminacion },
+      'cerca',
+    )
 
   const h = new Date().getHours()
   di(
@@ -423,7 +545,12 @@ export function elegirTraje({ ahora, alertas, hoy, vista } = {}) {
   if (['lluvia', 'lluvia-fuerte', 'llovizna', 'tormenta'].includes(ahora.icono)) return 'paraguas'
   if (ahora.temperatura <= 8) return 'gorro'
   if (!ahora.esDeDia && ['despejado', 'parcial'].includes(ahora.icono)) return 'astronauta'
-  if (ahora.esDeDia && (ahora.temperatura >= 24 || (ahora.uv ?? hoy?.uv ?? 0) >= 7) && ['despejado', 'parcial'].includes(ahora.icono)) return 'lentes'
+  if (
+    ahora.esDeDia &&
+    (ahora.temperatura >= 24 || (ahora.uv ?? hoy?.uv ?? 0) >= 7) &&
+    ['despejado', 'parcial'].includes(ahora.icono)
+  )
+    return 'lentes'
   return 'presentador'
 }
 

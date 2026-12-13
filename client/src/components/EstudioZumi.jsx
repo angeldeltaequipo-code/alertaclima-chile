@@ -267,6 +267,10 @@ export default function EstudioZumi({
   const [ultima, setUltima] = useState(null) // { pregunta, texto, fuente }
   const [pensando, setPensando] = useState(false)
   const [escuchando, setEscuchando] = useState(false)
+  // con el look puesto, ZUMI hace su gesto de escuchar (si su look lo tiene)
+  useEffect(() => {
+    if (escuchando) window.dispatchEvent(new CustomEvent('ac:zumi-momento', { detail: 'escucha' }))
+  }, [escuchando])
   const [ajustes, setAjustes] = useState(false)
   // Modo llamada: como una llamada de voz con un asistente. ZUMI habla, te escucha solo y vuelve a responder.
   const [llamada, setLlamada] = useState(false)
@@ -489,6 +493,7 @@ export default function EstudioZumi({
   const colgar = (despedida = '¡Fue genial hablar contigo! Aquí estaré cuando me necesites. ¡Chao, chao!') => {
     setLlamada(false)
     reconocedor.current?.stop()
+    window.dispatchEvent(new CustomEvent('ac:zumi-momento', { detail: 'adios' }))
     setUltima({ pregunta: null, texto: despedida, fuente: 'zumi' })
     hablar(enTrozos(despedida), { silencio })
   }

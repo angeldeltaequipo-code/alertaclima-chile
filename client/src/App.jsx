@@ -120,8 +120,17 @@ export default function App() {
   // Despierta al servidor apenas abre la app (el plan gratis de Render se duerme): cuando la persona
   // le hable a ZUMI, el cerebro y la voz ya están listos y responde al tiro.
   useEffect(() => {
-    import('./services/reportes').then(({ API_URL }) => API_URL && fetch(`${API_URL}/api/salud`, { cache: 'no-store' }).catch(() => {}))
-    const t = setInterval(() => document.visibilityState === 'visible' && import('./services/reportes').then(({ API_URL }) => API_URL && fetch(`${API_URL}/api/salud`, { cache: 'no-store' }).catch(() => {})), 10 * 60e3)
+    import('./services/reportes').then(
+      ({ API_URL }) => API_URL && fetch(`${API_URL}/api/salud`, { cache: 'no-store' }).catch(() => {}),
+    )
+    const t = setInterval(
+      () =>
+        document.visibilityState === 'visible' &&
+        import('./services/reportes').then(
+          ({ API_URL }) => API_URL && fetch(`${API_URL}/api/salud`, { cache: 'no-store' }).catch(() => {}),
+        ),
+      10 * 60e3,
+    )
     return () => clearInterval(t)
   }, [])
   // Panel de métricas (sin datos personales): un latido al día por instalación
@@ -135,13 +144,18 @@ export default function App() {
   }, [])
   // Widget de la pantalla de inicio (app nativa): se actualiza con lo último que se cargó.
   useEffect(() => {
-    import('./services/widget').then((w) => w.actualizarWidget({ comuna, clima: clima.datos, alertas: alertas.estado })).catch(() => {})
+    import('./services/widget')
+      .then((w) => w.actualizarWidget({ comuna, clima: clima.datos, alertas: alertas.estado }))
+      .catch(() => {})
   }, [comuna, clima.datos, alertas.estado])
   const obs = useObservacion({ cut, punto: clima.datos?.punto, enLinea, ahorro: ahorro.activo })
   const camaras = useCamaras({ punto: clima.datos?.punto, enLinea })
   // Todas las cámaras públicas del país (para el mapa y el contador).
   const camarasChile = useCamarasChile({ activo: true, enLinea })
-  const camarasMapa = useMemo(() => unirCamaras(camaras.camaras, [...camarasChile.camaras, ...CAMARAS_OBSERVATORIOS]), [camaras.camaras, camarasChile.camaras])
+  const camarasMapa = useMemo(
+    () => unirCamaras(camaras.camaras, [...camarasChile.camaras, ...CAMARAS_OBSERVATORIOS]),
+    [camaras.camaras, camarasChile.camaras],
+  )
   const cuenta = useCuenta({ enLinea })
   // Plan Familia (SaaS): límites, precios y la pantalla de planes.
   const plan = usePlan({ enLinea, token: cuenta.token })
@@ -163,7 +177,8 @@ export default function App() {
   const [reabrirPlanes, setReabrirPlanes] = useState(null)
   useEffect(() => {
     const abrir = (e) => setPlanes(e.detail ?? 'general')
-    const anotar = (e) => import('./services/rastro').then((r) => r.rastro('plan', `abierto:${e.detail ?? 'general'}`)).catch(() => {})
+    const anotar = (e) =>
+      import('./services/rastro').then((r) => r.rastro('plan', `abierto:${e.detail ?? 'general'}`)).catch(() => {})
     window.addEventListener('ac:abrir-planes', anotar)
     window.addEventListener('ac:abrir-planes', abrir)
     return () => {
@@ -185,7 +200,10 @@ export default function App() {
   const [focoSel, setFocoSel] = useState(null)
   const comunidad = useComunidad({ enLinea })
   const comunidadItems = useMemo(() => ubicar(comunidad.datos?.items, comuna), [comunidad.datos, comuna])
-  const volcanesNivel = useMemo(() => volcanesConNivel(riesgos.datos?.volcanes, comunidadItems), [riesgos.datos, comunidadItems])
+  const volcanesNivel = useMemo(
+    () => volcanesConNivel(riesgos.datos?.volcanes, comunidadItems),
+    [riesgos.datos, comunidadItems],
+  )
   const [capaVolcanes, setCapaVolcanes] = useState(false)
   const [volcanSel, setVolcanSel] = useState(null)
   const [sismoSel, setSismoSel] = useState(null)
@@ -276,7 +294,10 @@ export default function App() {
     window.addEventListener('ac:pasaporte', f)
     return () => window.removeEventListener('ac:pasaporte', f)
   }, [])
-  const lugaresMapa = useMemo(() => LUGARES.map((l) => ({ ...l, avatar: NARRADOR.avatar, sellado: Boolean(sellos[l.id]) })), [sellos])
+  const lugaresMapa = useMemo(
+    () => LUGARES.map((l) => ({ ...l, avatar: NARRADOR.avatar, sellado: Boolean(sellos[l.id]) })),
+    [sellos],
+  )
   // Vías de evacuación: { estado: 'cargando' | 'listo' | 'error', datos, error }
   const [evac, setEvac] = useState(null)
   const notifBase = useNotificaciones({ enLinea })
@@ -300,7 +321,9 @@ export default function App() {
     const f = (e) => {
       if (!comuna) return
       setSos(e.detail === 'atrapado' ? 'atrapado' : true)
-      import('./services/rastro').then((r) => r.rastro('sos', e.detail === 'atrapado' ? 'atrapado' : 'abierto')).catch(() => {})
+      import('./services/rastro')
+        .then((r) => r.rastro('sos', e.detail === 'atrapado' ? 'atrapado' : 'abierto'))
+        .catch(() => {})
     }
     window.addEventListener('ac:sos', f)
     return () => window.removeEventListener('ac:sos', f)
@@ -377,9 +400,19 @@ export default function App() {
           const s = l.reduce((a, b) => (new Date(b.hora) > new Date(a?.hora ?? 0) ? b : a), null)
           if (s) {
             const min = Math.max(1, Math.round((Date.now() - new Date(s.hora).getTime()) / 60000))
-            const cuando = min < 60 ? `hace ${min} ${min === 1 ? 'minuto' : 'minutos'}` : min < 1440 ? `hace ${Math.round(min / 60)} ${Math.round(min / 60) === 1 ? 'hora' : 'horas'}` : `hace ${Math.round(min / 1440)} ${Math.round(min / 1440) === 1 ? 'día' : 'días'}`
+            const cuando =
+              min < 60
+                ? `hace ${min} ${min === 1 ? 'minuto' : 'minutos'}`
+                : min < 1440
+                  ? `hace ${Math.round(min / 60)} ${Math.round(min / 60) === 1 ? 'hora' : 'horas'}`
+                  : `hace ${Math.round(min / 1440)} ${Math.round(min / 1440) === 1 ? 'día' : 'días'}`
             const mag = String(Math.round(s.magnitud * 10) / 10).replace('.', ',')
-            hablar([`El último temblor en Chile fue de ${mag}${s.lugar ? `, ${s.lugar}` : ''}, ${cuando}. Aquí los ves todos en el mapa.`], { prioridad: 'respuesta' }).catch(() => {})
+            hablar(
+              [
+                `El último temblor en Chile fue de ${mag}${s.lugar ? `, ${s.lugar}` : ''}, ${cuando}. Aquí los ves todos en el mapa.`,
+              ],
+              { prioridad: 'respuesta' },
+            ).catch(() => {})
             return true
           }
         }
@@ -408,7 +441,13 @@ export default function App() {
   const [narradoUnaVez, setNarradoUnaVez] = useState(false)
   useEffect(() => {
     // En la página de registro no se abre el reporte encima (taparía la bienvenida).
-    if (!narradoUnaVez && modoNarrador() && clima.datos && comuna && !new URLSearchParams(location.search).has('registro')) {
+    if (
+      !narradoUnaVez &&
+      modoNarrador() &&
+      clima.datos &&
+      comuna &&
+      !new URLSearchParams(location.search).has('registro')
+    ) {
       setNarradoUnaVez(true)
       setZumi(true)
     }
@@ -452,7 +491,9 @@ export default function App() {
   const [aviso, setAviso] = useState(null)
 
   // …/app/?perfil (desde el botón «Entrar con Google» del sitio) abre directo tu cuenta en Ajustes
-  const [vista, setVistaState] = useState(() => (new URLSearchParams(location.search).has('perfil') ? 'ajustes' : 'ahora')) // al abrir, siempre ZUMI primero
+  const [vista, setVistaState] = useState(() =>
+    new URLSearchParams(location.search).has('perfil') ? 'ajustes' : 'ahora',
+  ) // al abrir, siempre ZUMI primero
   useEffect(() => {
     import('./services/rastro').then((r) => r.rastro('pantalla', vista)).catch(() => {})
   }, [vista])
@@ -471,13 +512,16 @@ export default function App() {
 
   // Punto de búsqueda de ríos: la localidad de la comuna elegida, o la ubicación de la persona
   // (por defecto, la ubicación solo si está dentro o cerca de la comuna que está mirando).
-  const puntoComuna = comuna ? clima.datos?.punto ?? { lat: comuna.centro[0], lng: comuna.centro[1] } : null
+  const puntoComuna = comuna ? (clima.datos?.punto ?? { lat: comuna.centro[0], lng: comuna.centro[1] }) : null
   // Con la app abierta: si hubo un sismo fuerte cerca hace poco, ZUMI pregunta «¿Estás bien?» (una vez por sismo)
   useEffect(() => {
     if (!puntoComuna) return
     const radio = (m) => (m >= 7.5 ? 1000 : m >= 7 ? 700 : m >= 6.5 ? 450 : m >= 6 ? 300 : m >= 5.5 ? 200 : 120)
     const q = (riesgos.datos?.sismos ?? []).find(
-      (x) => x.magnitud >= 5 && Date.now() - new Date(x.hora).getTime() < 30 * 60e3 && distanciaSismo(puntoComuna, x) <= radio(x.magnitud),
+      (x) =>
+        x.magnitud >= 5 &&
+        Date.now() - new Date(x.hora).getTime() < 30 * 60e3 &&
+        distanciaSismo(puntoComuna, x) <= radio(x.magnitud),
     )
     if (!q) return
     // la clave es la hora (en bloques de 2 min), no el id: CSN y USGS publican el mismo sismo con ids distintos
@@ -485,11 +529,15 @@ export default function App() {
     if (leer(clave, false)) return
     guardar(clave, true)
     setTrasSismo(true)
+    window.dispatchEvent(new CustomEvent('ac:zumi-momento', { detail: 'sismo' }))
   }, [riesgos.datos, puntoComuna?.lat]) // eslint-disable-line react-hooks/exhaustive-deps
   const ubicacionEnComuna =
-    ubicacion && comuna?.bbox &&
-    ubicacion.lat >= comuna.bbox[0][0] - 0.05 && ubicacion.lat <= comuna.bbox[1][0] + 0.05 &&
-    ubicacion.lng >= comuna.bbox[0][1] - 0.05 && ubicacion.lng <= comuna.bbox[1][1] + 0.05
+    ubicacion &&
+    comuna?.bbox &&
+    ubicacion.lat >= comuna.bbox[0][0] - 0.05 &&
+    ubicacion.lat <= comuna.bbox[1][0] + 0.05 &&
+    ubicacion.lng >= comuna.bbox[0][1] - 0.05 &&
+    ubicacion.lng <= comuna.bbox[1][1] + 0.05
   const buscarRios = (origen = ubicacionEnComuna ? 'ubicacion' : 'comuna') => {
     const punto = origen === 'ubicacion' && ubicacion ? ubicacion : puntoComuna
     if (!punto) return
@@ -497,7 +545,11 @@ export default function App() {
     setCamaraSel(null)
     setSeleccionado(null)
     setVista('radar')
-    setPedirRios((p) => ({ n: (p?.n ?? 0) + 1, punto, origen: origen === 'ubicacion' && ubicacion ? 'ubicacion' : 'comuna' }))
+    setPedirRios((p) => ({
+      n: (p?.n ?? 0) + 1,
+      punto,
+      origen: origen === 'ubicacion' && ubicacion ? 'ubicacion' : 'comuna',
+    }))
   }
 
   const setVista = (v) => {
@@ -521,7 +573,7 @@ export default function App() {
   }, [vista])
 
   // La ficha abierta se actualiza si llegan votos nuevos, y se cierra si el reporte se retira.
-  const fichaActual = seleccionado ? rep.reportes.find((r) => r.id === seleccionado.id) ?? null : null
+  const fichaActual = seleccionado ? (rep.reportes.find((r) => r.id === seleccionado.id) ?? null) : null
 
   const verReporte = (r) => {
     setSeleccionado(r)
@@ -540,7 +592,9 @@ export default function App() {
 
   const abrirFormulario = () => cuenta.conCuenta('reportar', abrirFormularioYa)
   const abrirFormularioYa = () => {
-    const punto = ubicacion ?? (comuna ? clima.datos?.punto ?? { lat: comuna.centro[0], lng: comuna.centro[1] } : { lat: -33.45, lng: -70.66 })
+    const punto =
+      ubicacion ??
+      (comuna ? (clima.datos?.punto ?? { lat: comuna.centro[0], lng: comuna.centro[1] }) : { lat: -33.45, lng: -70.66 })
     setFormulario({ punto: { lat: punto.lat, lng: punto.lng }, esGps: Boolean(ubicacion) })
   }
 
@@ -554,7 +608,11 @@ export default function App() {
           : 'Sin señal: tu reporte se enviará apenas vuelva la conexión.',
       )
     else {
-      setAviso(res.errorFoto ? `Reporte enviado, pero la foto no se pudo subir: ${res.errorFoto}` : 'Reporte enviado. Gracias por avisar a tus vecinos.')
+      setAviso(
+        res.errorFoto
+          ? `Reporte enviado, pero la foto no se pudo subir: ${res.errorFoto}`
+          : 'Reporte enviado. Gracias por avisar a tus vecinos.',
+      )
       setSeleccionado(res.reporte)
       setVista('radar')
     }
@@ -579,7 +637,12 @@ export default function App() {
         setUbicacion({ lat: coords.latitude, lng: coords.longitude })
         setCentrarEn((n) => n + 1)
         // Con la lista de ríos abierta, se vuelve a buscar desde donde está la persona.
-        if (rios) setPedirRios((p) => ({ n: (p?.n ?? 0) + 1, punto: { lat: coords.latitude, lng: coords.longitude }, origen: 'ubicacion' }))
+        if (rios)
+          setPedirRios((p) => ({
+            n: (p?.n ?? 0) + 1,
+            punto: { lat: coords.latitude, lng: coords.longitude },
+            origen: 'ubicacion',
+          }))
       },
       (err) =>
         setAvisoUbicacion(
@@ -590,7 +653,8 @@ export default function App() {
   }
 
   // Hablar con ZUMI por voz necesita reconocimiento de voz del navegador (Chrome, Safari, Edge).
-  const puedeLlamarZumi = typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
+  const puedeLlamarZumi =
+    typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
   const datosZumi = {
     comuna,
     ahora: condicionesActuales(clima.datos?.ahora, obs),
@@ -642,7 +706,19 @@ export default function App() {
   // Música de fondo: sigue el clima (y calla si hay alerta oficial)
   const escenaMusica = clima.datos ? escenaDeZumi(datosZumi) : null
   const vientoFuerte = Math.max(datosZumi.ahora?.viento ?? 0, (datosZumi.ahora?.rafagas ?? 0) * 0.7) >= 40
-  const ambienteMusica = !escenaMusica ? null : escenaMusica === 'alerta' ? 'alerta' : escenaMusica === 'lluvia' ? 'lluvia' : vientoFuerte ? 'viento' : escenaMusica === 'noche' ? 'noche' : /nubl|cubierto|niebla|neblina/i.test(datosZumi.ahora?.texto ?? '') ? 'nublado' : 'despejado'
+  const ambienteMusica = !escenaMusica
+    ? null
+    : escenaMusica === 'alerta'
+      ? 'alerta'
+      : escenaMusica === 'lluvia'
+        ? 'lluvia'
+        : vientoFuerte
+          ? 'viento'
+          : escenaMusica === 'noche'
+            ? 'noche'
+            : /nubl|cubierto|niebla|neblina/i.test(datosZumi.ahora?.texto ?? '')
+              ? 'nublado'
+              : 'despejado'
   useEffect(() => {
     if (ambienteMusica) fijarAmbiente(ambienteMusica)
   }, [ambienteMusica])
@@ -681,7 +757,9 @@ export default function App() {
         {vista === 'ahora' && (
           <TirarParaActualizar
             idContenedor="vista-ahora"
-            onActualizar={() => Promise.allSettled([clima.recargar(), alertas.recargar?.(), rep.recargar?.(), riesgos.recargar?.()])}
+            onActualizar={() =>
+              Promise.allSettled([clima.recargar(), alertas.recargar?.(), rep.recargar?.(), riesgos.recargar?.()])
+            }
           />
         )}
         <div id="vista-ahora" hidden={vista !== 'ahora'} className="h-full overflow-y-auto overscroll-contain">
@@ -717,25 +795,30 @@ export default function App() {
                 }
                 invitacion={<InvitacionNotificaciones notif={notif} comuna={comuna} />}
                 emergencia={
-                  (NIVELES[(alertas.estado?.alertas && alertaPrincipal(alertas.estado.alertas))?.nivel]?.gravedad ?? 0) >= 2 ||
-                  (riesgos.datos?.sismos ?? []).some((q) => q.magnitud >= 6 && Date.now() - new Date(q.hora).getTime() < 6 * 3600e3)
+                  (NIVELES[(alertas.estado?.alertas && alertaPrincipal(alertas.estado.alertas))?.nivel]?.gravedad ??
+                    0) >= 2 ||
+                  (riesgos.datos?.sismos ?? []).some(
+                    (q) => q.magnitud >= 6 && Date.now() - new Date(q.hora).getTime() < 6 * 3600e3,
+                  )
                 }
                 zumi={({ hoy, cargando = false }) => (
-                    <EscenarioZumi
-                      datos={{ ...datosZumi, nombre: cuenta.usuario?.nombre }}
-                      hoy={hoy}
-                      cargando={cargando}
-                      puedeLlamar={puedeLlamarZumi}
-                      conCuenta={cuenta.estado === 'con-sesion'}
-                      onLlamar={() => {
-                        setZumi({ modo: 'llamada' })
-                        import('./services/metricas').then((m) => m.evento('llamada')).catch(() => {})
-                      }}
-                      onEscuchar={() => setZumi(true)}
-                      onPreguntar={(pregunta, porVoz, contexto) => setZumi({ pregunta, porVoz: Boolean(porVoz), contexto: contexto ?? null })}
-                      onPelicula={(id) => setZumi(id)}
-                    />
-                  )}
+                  <EscenarioZumi
+                    datos={{ ...datosZumi, nombre: cuenta.usuario?.nombre }}
+                    hoy={hoy}
+                    cargando={cargando}
+                    puedeLlamar={puedeLlamarZumi}
+                    conCuenta={cuenta.estado === 'con-sesion'}
+                    onLlamar={() => {
+                      setZumi({ modo: 'llamada' })
+                      import('./services/metricas').then((m) => m.evento('llamada')).catch(() => {})
+                    }}
+                    onEscuchar={() => setZumi(true)}
+                    onPreguntar={(pregunta, porVoz, contexto) =>
+                      setZumi({ pregunta, porVoz: Boolean(porVoz), contexto: contexto ?? null })
+                    }
+                    onPelicula={(id) => setZumi(id)}
+                  />
+                )}
                 familia={
                   <>
                     <GPSFamiliar
@@ -748,7 +831,9 @@ export default function App() {
                     />
                     {/* Opción aparte y escondida: no compite con lo principal (invitar a la familia) */}
                     <details className="mt-3 rounded-[22px] border border-linea px-4 py-3">
-                      <summary className="cursor-pointer text-[15.5px] font-semibold">¿Algún familiar no usa la app? Te aviso de alertas donde vive</summary>
+                      <summary className="cursor-pointer text-[15.5px] font-semibold">
+                        ¿Algún familiar no usa la app? Te aviso de alertas donde vive
+                      </summary>
                       <div className="pt-3">
                         <Suspense fallback={null}>
                           <MiFamilia limite={plan.limites.familiares} onLimite={() => setPlanes('familia')} />
@@ -757,8 +842,20 @@ export default function App() {
                     </details>
                   </>
                 }
-                reportes={rep.disponible ? <ListaReportes datos={rep} onVer={verReporte} onReportar={abrirFormulario} /> : null}
-                camaras={<Suspense fallback={null}><CamarasCercanas datos={camaras} comuna={comuna} onAbrir={setCamaraVisor} totalChile={camarasChile.total ? camarasChile.total + CAMARAS_OBSERVATORIOS.length : 0} onVerMapa={() => setVista('radar')} /></Suspense>}
+                reportes={
+                  rep.disponible ? <ListaReportes datos={rep} onVer={verReporte} onReportar={abrirFormulario} /> : null
+                }
+                camaras={
+                  <Suspense fallback={null}>
+                    <CamarasCercanas
+                      datos={camaras}
+                      comuna={comuna}
+                      onAbrir={setCamaraVisor}
+                      totalChile={camarasChile.total ? camarasChile.total + CAMARAS_OBSERVATORIOS.length : 0}
+                      onVerMapa={() => setVista('radar')}
+                    />
+                  </Suspense>
+                }
                 onVerRios={() => buscarRios()}
               />
             )}
@@ -769,60 +866,81 @@ export default function App() {
         <div hidden={vista !== 'radar'} className="absolute inset-0">
           {mapaMontado && (
             <Resguardo mensaje="El mapa tuvo un problema.">
-            <Suspense fallback={<div className="grid h-full place-items-center text-texto-2">Cargando mapa…</div>}>
-              <Mapa
-                comuna={comuna}
-                cuadros={radar.cuadros}
-                indice={radar.indice}
-                ubicacion={ubicacion}
-                centrarEn={centrarEn}
-                visible={vista === 'radar'}
-                reportes={rep.reportes}
-                seleccionado={fichaActual}
-                onSeleccionar={(r) => {
-                  setCamaraSel(null)
-                  setSeleccionado(r)
-                }}
-                camaras={camarasMapa}
-                onCamara={(c) => {
-                  setSeleccionado(null)
-                  setCamaraSel(c)
-                }}
-                base={baseMapa}
-                modoCalle={modoCalle}
-                onCalle={verCalle}
-                pedirRios={pedirRios}
-                onRios={(r) => setRios({ ...r, origen: pedirRios?.origen, comuna: comuna?.nombre, hayUbicacion: Boolean(ubicacion) })}
-                rioEnfocado={rioEnfocado}
-                sismos={capaSismos ? riesgos.datos?.sismos : null}
-                focos={capaFocos ? (focos.datos?.focos ?? []) : null}
-                onFoco={(f) => (setFocoSel(f), setSismoSel(null))}
-                evacuacion={evac?.estado === 'listo' ? evac.datos : null}
-                verCamaras={capaCamaras}
-                volcanes={capaVolcanes ? volcanesNivel : null}
-                onVolcan={(v) => {
-                  setSeleccionado(null)
-                  setCamaraSel(null)
-                  setSismoSel(null)
-                  setVolcanSel(v)
-                }}
-                onSismo={(q) => {
-                  setSeleccionado(null)
-                  setCamaraSel(null)
-                  setVolcanSel(null)
-                  setSismoSel(q)
-                }}
-                enfocar={enfocarMapa}
-                nubes={capaNubes}
-                relieve3d={relieve3d}
-                lugares={lugaresMapa}
-                onLugar={(l) => setViaje(lugarPorId(l.id))}
-                viaje={viaje}
-                familia={posSeguido && seguido ? [...familiaMapa, { id: `vivo-${seguido.grupo}`, nombre: posSeguido.nombre || seguido.de || 'En vivo', lat: posSeguido.lat, lng: posSeguido.lng, t: posSeguido.t, precision: posSeguido.precision }] : familiaMapa}
-                ruta={rutaMapa}
-                seguir={navPos}
-              />
-            </Suspense>
+              <Suspense fallback={<div className="grid h-full place-items-center text-texto-2">Cargando mapa…</div>}>
+                <Mapa
+                  comuna={comuna}
+                  cuadros={radar.cuadros}
+                  indice={radar.indice}
+                  ubicacion={ubicacion}
+                  centrarEn={centrarEn}
+                  visible={vista === 'radar'}
+                  reportes={rep.reportes}
+                  seleccionado={fichaActual}
+                  onSeleccionar={(r) => {
+                    setCamaraSel(null)
+                    setSeleccionado(r)
+                  }}
+                  camaras={camarasMapa}
+                  onCamara={(c) => {
+                    setSeleccionado(null)
+                    setCamaraSel(c)
+                  }}
+                  base={baseMapa}
+                  modoCalle={modoCalle}
+                  onCalle={verCalle}
+                  pedirRios={pedirRios}
+                  onRios={(r) =>
+                    setRios({
+                      ...r,
+                      origen: pedirRios?.origen,
+                      comuna: comuna?.nombre,
+                      hayUbicacion: Boolean(ubicacion),
+                    })
+                  }
+                  rioEnfocado={rioEnfocado}
+                  sismos={capaSismos ? riesgos.datos?.sismos : null}
+                  focos={capaFocos ? (focos.datos?.focos ?? []) : null}
+                  onFoco={(f) => (setFocoSel(f), setSismoSel(null))}
+                  evacuacion={evac?.estado === 'listo' ? evac.datos : null}
+                  verCamaras={capaCamaras}
+                  volcanes={capaVolcanes ? volcanesNivel : null}
+                  onVolcan={(v) => {
+                    setSeleccionado(null)
+                    setCamaraSel(null)
+                    setSismoSel(null)
+                    setVolcanSel(v)
+                  }}
+                  onSismo={(q) => {
+                    setSeleccionado(null)
+                    setCamaraSel(null)
+                    setVolcanSel(null)
+                    setSismoSel(q)
+                  }}
+                  enfocar={enfocarMapa}
+                  nubes={capaNubes}
+                  relieve3d={relieve3d}
+                  lugares={lugaresMapa}
+                  onLugar={(l) => setViaje(lugarPorId(l.id))}
+                  viaje={viaje}
+                  familia={
+                    posSeguido && seguido
+                      ? [
+                          ...familiaMapa,
+                          {
+                            id: `vivo-${seguido.grupo}`,
+                            nombre: posSeguido.nombre || seguido.de || 'En vivo',
+                            lat: posSeguido.lat,
+                            lng: posSeguido.lng,
+                            t: posSeguido.t,
+                            precision: posSeguido.precision,
+                          },
+                        ]
+                      : familiaMapa
+                  }
+                  ruta={rutaMapa}
+                  seguir={navPos}
+                />
+              </Suspense>
             </Resguardo>
           )}
           {calle && (
@@ -845,7 +963,15 @@ export default function App() {
               <RutaZumi
                 destinoInicial={typeof rutaAbierta === 'object' ? rutaAbierta : null}
                 consultaInicial={consultaRuta}
-                origen={ubicacion ? { lat: ubicacion.lat, lng: ubicacion.lng, nombre: 'Tu ubicación' } : { lat: clima.datos?.punto?.lat ?? comuna?.centro?.[0], lng: clima.datos?.punto?.lng ?? comuna?.centro?.[1], nombre: comuna?.nombre }}
+                origen={
+                  ubicacion
+                    ? { lat: ubicacion.lat, lng: ubicacion.lng, nombre: 'Tu ubicación' }
+                    : {
+                        lat: clima.datos?.punto?.lat ?? comuna?.centro?.[0],
+                        lng: clima.datos?.punto?.lng ?? comuna?.centro?.[1],
+                        nombre: comuna?.nombre,
+                      }
+                }
                 onRuta={setRutaMapa}
                 onSeguir={setNavPos}
                 onCerrar={() => {
@@ -868,77 +994,90 @@ export default function App() {
               onCerrar={() => (setSeguido(null), setPosSeguido(null))}
             />
           )}
-          {hojaUbicacion && <EnviarUbicacion nombre={cuenta.usuario?.nombre ?? ''} onCerrar={() => setHojaUbicacion(false)} />}
-          {!navPos && !viaje && <Suspense fallback={null}>
-            <ControlesMapa
-            onEnviarUbicacion={() => setHojaUbicacion(true)}
-            relieve3d={relieve3d}
-            onRelieve3d={(v) => {
-              guardar('mapa:3d', v)
-              setRelieve3d(v)
-            }}
-            onViajar={viaje || rutaMapa ? null : (id) => setViaje(lugarPorId(id) ?? LUGARES.find((l) => !sellos[l.id]) ?? LUGARES[0])}
-            onRuta={viaje || rutaAbierta ? null : () => (setViaje(null), setRutaAbierta(true))}
-            base={baseMapa}
-            onBase={setBaseMapa}
-            modoCalle={modoCalle}
-            onModoCalle={setModoCalle}
-            onRios={rios ? () => setRios(null) : () => buscarRios()}
-            riosActivo={Boolean(rios)}
-            focosActivo={capaFocos}
-            nFocos={focos.datos?.focos?.length}
-            onFocos={() => {
-              setCapaFocos(!capaFocos)
-              setFocoSel(null)
-            }}
-            sismosActivo={capaSismos}
-            onSismos={() => {
-              setCapaSismos(!capaSismos)
-              setSismoSel(null)
-            }}
-            camarasActivo={capaCamaras}
-            onCamaras={() => {
-              guardar('mapa:camaras', !capaCamaras)
-              setCapaCamaras(!capaCamaras)
-              setCamaraSel(null)
-            }}
-            volcanesActivo={capaVolcanes}
-            onVolcanes={() => {
-              setCapaVolcanes(!capaVolcanes)
-              setVolcanSel(null)
-            }}
-            nubesActivo={capaNubes}
-            onNubes={() => {
-              guardar('mapa:nubes', !capaNubes)
-              setCapaNubes(!capaNubes)
-            }}
-            evacActivo={Boolean(evac)}
-            onEvac={() => {
-              if (evac) return setEvac(null)
-              const p = ubicacion ?? clima.datos?.punto ?? (comuna ? { lat: comuna.centro[0], lng: comuna.centro[1] } : null)
-              if (!p) return
-              setRios(null)
-              setEvac({ estado: 'cargando' })
-              obtenerEvacuacion(p)
-                .then((datos) => setEvac((e) => (e ? { estado: 'listo', datos, punto: p } : e)))
-                .catch((err) => setEvac((e) => (e ? { estado: 'error', error: err.message } : e)))
-            }}
-          />
-          </Suspense>}
-          {!viaje && <button
-            type="button"
-            onClick={ubicarme}
-            aria-label="Centrar el mapa en mi ubicación"
-            className="absolute top-3 right-3 z-[500] grid size-12 place-items-center rounded-full bg-white text-black shadow-[0_10px_30px_rgba(0,0,0,.35)] active:scale-95"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-              <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <circle cx="12" cy="12" r="6.5" />
-                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-              </g>
-              <circle cx="12" cy="12" r="2.4" fill="currentColor" />
-            </svg>
-          </button>}
+          {hojaUbicacion && (
+            <EnviarUbicacion nombre={cuenta.usuario?.nombre ?? ''} onCerrar={() => setHojaUbicacion(false)} />
+          )}
+          {!navPos && !viaje && (
+            <Suspense fallback={null}>
+              <ControlesMapa
+                onEnviarUbicacion={() => setHojaUbicacion(true)}
+                relieve3d={relieve3d}
+                onRelieve3d={(v) => {
+                  guardar('mapa:3d', v)
+                  setRelieve3d(v)
+                }}
+                onViajar={
+                  viaje || rutaMapa
+                    ? null
+                    : (id) => setViaje(lugarPorId(id) ?? LUGARES.find((l) => !sellos[l.id]) ?? LUGARES[0])
+                }
+                onRuta={viaje || rutaAbierta ? null : () => (setViaje(null), setRutaAbierta(true))}
+                base={baseMapa}
+                onBase={setBaseMapa}
+                modoCalle={modoCalle}
+                onModoCalle={setModoCalle}
+                onRios={rios ? () => setRios(null) : () => buscarRios()}
+                riosActivo={Boolean(rios)}
+                focosActivo={capaFocos}
+                nFocos={focos.datos?.focos?.length}
+                onFocos={() => {
+                  setCapaFocos(!capaFocos)
+                  setFocoSel(null)
+                }}
+                sismosActivo={capaSismos}
+                onSismos={() => {
+                  setCapaSismos(!capaSismos)
+                  setSismoSel(null)
+                }}
+                camarasActivo={capaCamaras}
+                onCamaras={() => {
+                  guardar('mapa:camaras', !capaCamaras)
+                  setCapaCamaras(!capaCamaras)
+                  setCamaraSel(null)
+                }}
+                volcanesActivo={capaVolcanes}
+                onVolcanes={() => {
+                  setCapaVolcanes(!capaVolcanes)
+                  setVolcanSel(null)
+                }}
+                nubesActivo={capaNubes}
+                onNubes={() => {
+                  guardar('mapa:nubes', !capaNubes)
+                  setCapaNubes(!capaNubes)
+                }}
+                evacActivo={Boolean(evac)}
+                onEvac={() => {
+                  if (evac) return setEvac(null)
+                  const p =
+                    ubicacion ??
+                    clima.datos?.punto ??
+                    (comuna ? { lat: comuna.centro[0], lng: comuna.centro[1] } : null)
+                  if (!p) return
+                  setRios(null)
+                  setEvac({ estado: 'cargando' })
+                  obtenerEvacuacion(p)
+                    .then((datos) => setEvac((e) => (e ? { estado: 'listo', datos, punto: p } : e)))
+                    .catch((err) => setEvac((e) => (e ? { estado: 'error', error: err.message } : e)))
+                }}
+              />
+            </Suspense>
+          )}
+          {!viaje && (
+            <button
+              type="button"
+              onClick={ubicarme}
+              aria-label="Centrar el mapa en mi ubicación"
+              className="absolute top-3 right-3 z-[500] grid size-12 place-items-center rounded-full bg-white text-black shadow-[0_10px_30px_rgba(0,0,0,.35)] active:scale-95"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <circle cx="12" cy="12" r="6.5" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                </g>
+                <circle cx="12" cy="12" r="2.4" fill="currentColor" />
+              </svg>
+            </button>
+          )}
           {rep.disponible && !viaje && (
             <button
               type="button"
@@ -949,7 +1088,9 @@ export default function App() {
               <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M10 3v14M3 10h14" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
               </svg>
-              <span className="text-[9.5px] leading-none font-black" aria-hidden="true">Avisar</span>
+              <span className="text-[9.5px] leading-none font-black" aria-hidden="true">
+                Avisar
+              </span>
             </button>
           )}
           <div className="panel-mapa-inferior pointer-events-none absolute inset-x-0 bottom-0 z-[500] p-3">
@@ -960,34 +1101,62 @@ export default function App() {
                 </p>
               )}
               <Suspense fallback={null}>
-              {evac ? (
-                <PanelEvacuacion evac={evac} punto={evac.punto ?? ubicacion} comuna={comuna?.nombre} onCerrar={() => setEvac(null)} />
-              ) : rios ? (
-                <PanelRios
-                  rios={rios}
-                  enfocado={rioEnfocado}
-                  onEnfocar={setRioEnfocado}
-                  onOrigen={buscarRios}
-                  onCerrar={() => {
-                    setRios(null)
-                    setRioEnfocado(null)
-                  }}
-                />
-              ) : focoSel ? (
-                <Suspense fallback={null}>
-                  <FichaFoco foco={focoSel} punto={ubicacion ?? clima.datos?.punto} onCerrar={() => setFocoSel(null)} />
-                </Suspense>
-              ) : sismoSel ? (
-                <FichaSismo sismo={sismoSel} punto={ubicacion ?? clima.datos?.punto} enMapa comuna={comuna} onCerrar={() => setSismoSel(null)} />
-              ) : volcanSel ? (
-                <FichaVolcan volcan={volcanSel} punto={ubicacion ?? clima.datos?.punto} onCerrar={() => setVolcanSel(null)} />
-              ) : camaraSel ? (
-                <FichaCamara camara={camaraSel} onCerrar={() => setCamaraSel(null)} onAbrir={setCamaraVisor} />
-              ) : fichaActual ? (
-                <DetalleReporte key={fichaActual.id} reporte={fichaActual} onVotar={(id, voto) => (cuenta.activa && !cuenta.token ? (cuenta.pedir('votar'), Promise.resolve(null)) : rep.votar(id, voto))} onCerrar={() => setSeleccionado(null)} />
-              ) : viaje ? null : (
-                <ControlRadar radar={radar} ahorro={ahorro.activo} enLinea={enLinea} />
-              )}
+                {evac ? (
+                  <PanelEvacuacion
+                    evac={evac}
+                    punto={evac.punto ?? ubicacion}
+                    comuna={comuna?.nombre}
+                    onCerrar={() => setEvac(null)}
+                  />
+                ) : rios ? (
+                  <PanelRios
+                    rios={rios}
+                    enfocado={rioEnfocado}
+                    onEnfocar={setRioEnfocado}
+                    onOrigen={buscarRios}
+                    onCerrar={() => {
+                      setRios(null)
+                      setRioEnfocado(null)
+                    }}
+                  />
+                ) : focoSel ? (
+                  <Suspense fallback={null}>
+                    <FichaFoco
+                      foco={focoSel}
+                      punto={ubicacion ?? clima.datos?.punto}
+                      onCerrar={() => setFocoSel(null)}
+                    />
+                  </Suspense>
+                ) : sismoSel ? (
+                  <FichaSismo
+                    sismo={sismoSel}
+                    punto={ubicacion ?? clima.datos?.punto}
+                    enMapa
+                    comuna={comuna}
+                    onCerrar={() => setSismoSel(null)}
+                  />
+                ) : volcanSel ? (
+                  <FichaVolcan
+                    volcan={volcanSel}
+                    punto={ubicacion ?? clima.datos?.punto}
+                    onCerrar={() => setVolcanSel(null)}
+                  />
+                ) : camaraSel ? (
+                  <FichaCamara camara={camaraSel} onCerrar={() => setCamaraSel(null)} onAbrir={setCamaraVisor} />
+                ) : fichaActual ? (
+                  <DetalleReporte
+                    key={fichaActual.id}
+                    reporte={fichaActual}
+                    onVotar={(id, voto) =>
+                      cuenta.activa && !cuenta.token
+                        ? (cuenta.pedir('votar'), Promise.resolve(null))
+                        : rep.votar(id, voto)
+                    }
+                    onCerrar={() => setSeleccionado(null)}
+                  />
+                ) : viaje ? null : (
+                  <ControlRadar radar={radar} ahorro={ahorro.activo} enLinea={enLinea} />
+                )}
               </Suspense>
             </div>
           </div>
@@ -997,36 +1166,46 @@ export default function App() {
         <div hidden={vista !== 'riesgos'} className="h-full overflow-y-auto overscroll-contain">
           <div className="escala-letra mx-auto max-w-xl">
             {visitadas.has('riesgos') && (
-            <Suspense fallback={<Cargando />}>
-            <VistaRiesgos
-              alertas={alertas.estado}
-              onVerAlertas={() => setVerAlertas(true)}
-              informes={<InformesClima clima={clima} obs={obs} sismos={riesgos.datos?.sismos} reportesLista={rep.reportes} enLinea={enLinea} comuna={comuna} onVerRios={() => buscarRios()} />}
-              riesgos={riesgos}
-              comuna={comuna}
-              punto={clima.datos?.punto ?? (comuna ? { lat: comuna.centro[0], lng: comuna.centro[1] } : null)}
-              onVerMapa={() => {
-                setCapaSismos(true)
-                setVista('radar')
-              }}
-              onVerSismo={(q) => {
-                setCapaSismos(true)
-                setSeleccionado(null)
-                setCamaraSel(null)
-                setVolcanSel(null)
-                setSismoSel(q)
-                setEnfocarMapa({ lat: q.lat, lng: q.lng, t: Date.now() })
-                setVista('radar')
-              }}
-              onVerVolcanes={() => {
-                setCapaVolcanes(true)
-                setVista('radar')
-              }}
-              comunidad={comunidad}
-              comunidadItems={comunidadItems}
-              volcanesNivel={volcanesNivel}
-            />
-            </Suspense>
+              <Suspense fallback={<Cargando />}>
+                <VistaRiesgos
+                  alertas={alertas.estado}
+                  onVerAlertas={() => setVerAlertas(true)}
+                  informes={
+                    <InformesClima
+                      clima={clima}
+                      obs={obs}
+                      sismos={riesgos.datos?.sismos}
+                      reportesLista={rep.reportes}
+                      enLinea={enLinea}
+                      comuna={comuna}
+                      onVerRios={() => buscarRios()}
+                    />
+                  }
+                  riesgos={riesgos}
+                  comuna={comuna}
+                  punto={clima.datos?.punto ?? (comuna ? { lat: comuna.centro[0], lng: comuna.centro[1] } : null)}
+                  onVerMapa={() => {
+                    setCapaSismos(true)
+                    setVista('radar')
+                  }}
+                  onVerSismo={(q) => {
+                    setCapaSismos(true)
+                    setSeleccionado(null)
+                    setCamaraSel(null)
+                    setVolcanSel(null)
+                    setSismoSel(q)
+                    setEnfocarMapa({ lat: q.lat, lng: q.lng, t: Date.now() })
+                    setVista('radar')
+                  }}
+                  onVerVolcanes={() => {
+                    setCapaVolcanes(true)
+                    setVista('radar')
+                  }}
+                  comunidad={comunidad}
+                  comunidadItems={comunidadItems}
+                  volcanesNivel={volcanesNivel}
+                />
+              </Suspense>
             )}
           </div>
         </div>
@@ -1047,7 +1226,18 @@ export default function App() {
           {visitadas.has('ajustes') && (
             <Suspense fallback={<Cargando />}>
               <div className="escala-letra">
-                <Ajustes tema={tema} setTema={setTema} letra={letra} setLetra={setLetra} ahorro={ahorro} notif={notif} comuna={comuna} cuenta={cuenta} plan={plan} onPlanes={() => setPlanes('general')} />
+                <Ajustes
+                  tema={tema}
+                  setTema={setTema}
+                  letra={letra}
+                  setLetra={setLetra}
+                  ahorro={ahorro}
+                  notif={notif}
+                  comuna={comuna}
+                  cuenta={cuenta}
+                  plan={plan}
+                  onPlanes={() => setPlanes('general')}
+                />
               </div>
             </Suspense>
           )}
@@ -1071,7 +1261,11 @@ export default function App() {
         }}
       />
 
-      {cuenta.puerta && cuenta.clientId && <Suspense fallback={null}><PuertaCuenta cuenta={cuenta} /></Suspense>}
+      {cuenta.puerta && cuenta.clientId && (
+        <Suspense fallback={null}>
+          <PuertaCuenta cuenta={cuenta} />
+        </Suspense>
+      )}
 
       {planes && (
         <Suspense fallback={null}>
@@ -1095,16 +1289,36 @@ export default function App() {
         <Suspense fallback={null}>
           <TrasSismo
             comuna={comuna}
-            sismo={(riesgos.datos?.sismos ?? []).filter((q) => q.magnitud >= 5).reduce((a, b) => (new Date(b.hora) > new Date(a?.hora ?? 0) ? b : a), null)}
+            sismo={(riesgos.datos?.sismos ?? [])
+              .filter((q) => q.magnitud >= 5)
+              .reduce((a, b) => (new Date(b.hora) > new Date(a?.hora ?? 0) ? b : a), null)}
             onCerrar={() => setTrasSismo(false)}
             onSOS={() => (setTrasSismo(false), comuna && setSos(true))}
           />
         </Suspense>
       )}
-      {sos && <Suspense fallback={null}><PantallaSOS nombre={cuenta.usuario?.nombre} atrapado={sos === 'atrapado'} onCerrar={() => setSos(false)} /></Suspense>}
-      {comuna && vista !== 'chat' && vista !== 'ahora' && !zumi && !avisoPendiente && !(vista === 'radar' && (viaje || evac || rios || fichaActual || camaraSel || sismoSel || volcanSel || focoSel)) && <BotonZumi traje={traje} onAbrir={() => setZumi(true)} />}
+      {sos && (
+        <Suspense fallback={null}>
+          <PantallaSOS nombre={cuenta.usuario?.nombre} atrapado={sos === 'atrapado'} onCerrar={() => setSos(false)} />
+        </Suspense>
+      )}
+      {comuna &&
+        vista !== 'chat' &&
+        vista !== 'ahora' &&
+        !zumi &&
+        !avisoPendiente &&
+        !(
+          vista === 'radar' &&
+          (viaje || evac || rios || fichaActual || camaraSel || sismoSel || volcanSel || focoSel)
+        ) && <BotonZumi traje={traje} onAbrir={() => setZumi(true)} />}
       {zumi && comuna && (
-        <Suspense fallback={<div className="fixed inset-0 z-[1150] grid place-items-center bg-[#050a18] text-white/80">Llamando a ZUMI…</div>}>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[1150] grid place-items-center bg-[#050a18] text-white/80">
+              Llamando a ZUMI…
+            </div>
+          }
+        >
           <EstudioZumi
             nombreCuenta={cuenta.usuario?.nombre?.split(' ')[0]}
             conCuenta={cuenta.estado === 'con-sesion'}
@@ -1117,7 +1331,11 @@ export default function App() {
         </Suspense>
       )}
 
-      {camaraVisor && <Suspense fallback={null}><VisorCamara camara={camaraVisor} onCerrar={() => setCamaraVisor(null)} /></Suspense>}
+      {camaraVisor && (
+        <Suspense fallback={null}>
+          <VisorCamara camara={camaraVisor} onCerrar={() => setCamaraVisor(null)} />
+        </Suspense>
+      )}
 
       {aviso && (
         <div role="status" className="pointer-events-none fixed inset-x-0 top-3 z-[1100] flex justify-center px-4">
@@ -1144,7 +1362,9 @@ export default function App() {
       )}
 
       {verAlertas && comuna && (
-        <Suspense fallback={null}><DetalleAlertas comuna={comuna} estado={alertas.estado} onCerrar={() => setVerAlertas(false)} /></Suspense>
+        <Suspense fallback={null}>
+          <DetalleAlertas comuna={comuna} estado={alertas.estado} onCerrar={() => setVerAlertas(false)} />
+        </Suspense>
       )}
 
       {(!cut || verRegistro || primerosPasos) && !selector && (
@@ -1169,7 +1389,11 @@ export default function App() {
           />
         </Suspense>
       )}
-      {selector && <Suspense fallback={null}><SelectorComuna actual={comuna} onElegir={elegirComuna} onCerrar={() => setSelector(false)} /></Suspense>}
+      {selector && (
+        <Suspense fallback={null}>
+          <SelectorComuna actual={comuna} onElegir={elegirComuna} onCerrar={() => setSelector(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }
