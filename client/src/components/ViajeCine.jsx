@@ -161,7 +161,7 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
       const frases = [
         `${quien ? `${quien}, l` : 'L'}legamos a ${lugar.nombre}.`,
         c
-          ? `Ahora mismo hay ${Math.round(c.temp)} grados${desc ? ` y está ${desc}` : ''}${c.dia ? '' : ', porque allá ya es de noche'}.`
+          ? `Ahora mismo hay ${Math.round(c.temp)} grados${desc ? (c.codigo >= 45 ? ` y hay ${desc}` : ` y está ${desc}`) : ''}${c.dia ? '' : ', porque allá ya es de noche'}.`
           : null,
         lugar.dato,
         `Te pregunto: ${lugar.pregunta}`,
