@@ -10,7 +10,8 @@ export function luzRouter({ fuente = cortesLuz } = {}) {
     try {
       const datos = await fuente()
       res.set('Cache-Control', 'public, max-age=300').json(luzDeComuna(datos, cut))
-    } catch {
+    } catch (e) {
+      console.warn('Cortes de luz: la SEC falló:', e.message)
       res.status(503).set('Cache-Control', 'no-store').json({ error: 'La SEC no respondió. Intenta en unos minutos.' })
     }
   })
