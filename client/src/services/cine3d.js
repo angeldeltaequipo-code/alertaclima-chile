@@ -56,6 +56,7 @@ export class Cine3D {
     this.medir()
     addEventListener('resize', this.medir)
     this.renderer.setAnimationLoop(this.cuadro)
+    window.__cine3d = this // para revisar desde la consola
   }
 
   medir() {
