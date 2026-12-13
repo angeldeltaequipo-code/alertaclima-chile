@@ -24,7 +24,7 @@ export const proveedorVoz = () =>
 export const vozActiva = () => proveedorVoz() !== null
 
 // ---------- Voz con IA de Google (Gemini): humana, expresiva, con el estilo de ZUMI ----------
-// GEMINI_API_KEY (aistudio.google.com), ZUMI_VOZ (voz prediseñada; por defecto Puck, la elegida para ZUMI) y GEMINI_TTS_MODELO.
+// GEMINI_API_KEY (aistudio.google.com), ZUMI_VOZ (voz prediseñada; por defecto Autonoe en modo caricatura, la elegida para ZUMI) y GEMINI_TTS_MODELO.
 export const ESTILO_ZUMI =
   process.env.ZUMI_ESTILO_VOZ ??
   'Personaje de dibujos animados: un panda rojo chico (un niño de unos diez años), súper extrovertido, juguetón y con mucha energía, tierno y travieso. Voz de caricatura juvenil, nada de voz de mujer adulta. Es CHILENO y habla con acento chileno marcado, de Santiago: la entonación cantadita y que sube al final de las frases, rápido, la «s» final suave o aspirada («vamo’ al tiro», «lo’ niño’»), la «ch» suave y los «po» bien chilenos. Nada de acento mexicano, español ni neutro de doblaje. Habla sonriendo, con entusiasmo y chispa, como el héroe alegre de una película animada chilena.'
@@ -35,7 +35,7 @@ const MODELOS_GEMINI = () => [MODELO_VOZ()]
 
 /** Texto + estilo → WAV (16 bits, mono). Usa la API de «interactions» de Gemini. */
 // Voces de Gemini que se pueden probar (para elegir la de ZUMI); la que usa la app es VOZ_ZUMI().
-export const VOZ_ZUMI = () => process.env.ZUMI_VOZ || 'Puck'
+export const VOZ_ZUMI = () => process.env.ZUMI_VOZ || 'Autonoe'
 export const VOCES_PRUEBA = [
   'Fenrir',
   'Puck',
@@ -264,13 +264,18 @@ export const MATICES = {
   travieso: ' Travieso y pícaro, con risitas cortas, rápido y juguetón, como un niño que acaba de hacer una broma.',
   euforico:
     ' Emocionadísimo, como si fuera el mejor día de su vida: saluda gritando de alegría, voz brillante y muy rápida.',
+  // El de ZUMI: caricatura + el amigo extrovertido y bromista del grupo (sin groserías, apto para familias)
+  canchero:
+    ' Exagera como un personaje de dibujos animados, voz algo aguda y muy expresiva. Es súper extrovertido y canchero: el amigo bromista y seguro de sí mismo, con chispa y picardía, se ríe de sus propias tallas, exclama y cambia de tono con mucha actitud, rápido y con energía.',
   tierno: ' Tierno y dulce como un peluche, voz aguda de niño chico, cariñosa y risueña.',
 }
 
 export async function sintetizar(texto, { matiz, voz, guardar = true } = {}) {
   voz = VOCES_PRUEBA.includes(voz) ? voz : undefined
   const t = paraVoz(texto)
-  const extra = MATICES[matiz] ?? ''
+  // ZUMI siempre habla en modo canchero (caricatura extrovertida) (elegido en zumichile.com/voces); la escena de película lo suma.
+  if (!matiz) matiz = 'canchero'
+  const extra = matiz === 'escena' ? MATICES.canchero + MATICES.escena : (MATICES[matiz] ?? '')
   if (!t) throw Object.assign(new Error('Texto vacío'), { status: 400 })
   const k = clave(t + (extra ? `|${matiz}` : '') + (voz ? `|v:${voz}` : ''))
   if (cache.has(k)) {
@@ -334,7 +339,7 @@ export function precalentar() {
 
 // ---- MP3: lo que pide la app (más liviano para el celular) ----
 const cacheMp3 = new Map()
-const claveMp3 = (texto, { matiz, voz } = {}) =>
+const claveMp3 = (texto, { matiz = 'canchero', voz } = {}) =>
   clave(`${paraVoz(texto)}${MATICES[matiz] ? `|${matiz}` : ''}${voz ? `|v:${voz}` : ''}`) + '|mp3'
 
 /** ¿Ya está lista en MP3? (sin contarla como uso: para precalentar) */
