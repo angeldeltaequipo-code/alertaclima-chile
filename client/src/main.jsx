@@ -13,7 +13,22 @@ vigilarErrores()
 
 // Service worker: guarda la interfaz para abrir sin conexión y se actualiza solo.
 // En la app de tienda (Capacitor) la interfaz ya viene dentro de la app: no hace falta.
-if (!esNativa()) registerSW({ immediate: true })
+// La versión nueva NO recarga la app mientras la usas: queda lista y entra al volver a abrirla.
+if (!esNativa()) {
+  let hayNueva = false
+  let oculta = 0
+  const actualizar = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      hayNueva = true
+    },
+  })
+  // Si la app quedó 2 horas o más en segundo plano, se pone al día justo al volver (como abrirla de nuevo).
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) oculta = Date.now()
+    else if (hayNueva && oculta && Date.now() - oculta > 2 * 3600e3) actualizar(true)
+  })
+}
 // Si quedó una versión vieja en caché y falta un trozo de la app, se recarga una vez (ver cargaSegura.js).
 window.addEventListener('vite:preloadError', (ev) => {
   try {
@@ -39,10 +54,15 @@ const abrirAviso = (d) => {
     history.replaceState(null, '', location.pathname + location.search + '#dia')
     return window.dispatchEvent(new CustomEvent('ac:escuchar-dia'))
   }
-  window.dispatchEvent(new CustomEvent(d?.tipo === 'sismo' || /ver=sismos/.test(d?.url ?? '') ? 'ac:ver-sismos' : 'ac:abrir-alertas'))
+  window.dispatchEvent(
+    new CustomEvent(d?.tipo === 'sismo' || /ver=sismos/.test(d?.url ?? '') ? 'ac:ver-sismos' : 'ac:abrir-alertas'),
+  )
 }
 iniciarNativo({ onAbrirAviso: abrirAviso })
-navigator.serviceWorker?.addEventListener?.('message', (e) => e.data?.tipo === 'notificacion-abierta' && abrirAviso(e.data))
+navigator.serviceWorker?.addEventListener?.(
+  'message',
+  (e) => e.data?.tipo === 'notificacion-abierta' && abrirAviso(e.data),
+)
 
 // El panel de administración vive en la misma app, en la dirección …/#admin.
 const PanelAdmin = lazySeguro(() => import('./components/admin/PanelAdmin.jsx'))

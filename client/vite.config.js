@@ -14,7 +14,9 @@ function cspWeb() {
     transformIndexHtml: {
       order: 'post',
       handler(html) {
-        const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
+        const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
+          (m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`,
+        )
         const csp = [
           "default-src 'self'",
           `script-src 'self' https://accounts.google.com https://www.gstatic.com https://apis.google.com https://connect.facebook.net ${hashes.join(' ')}`,
@@ -31,7 +33,12 @@ function cspWeb() {
           "base-uri 'self'",
           "form-action 'self' https://accounts.google.com https://appleid.apple.com",
         ].join('; ')
-        return html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\s*/, '').replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`)
+        return html
+          .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\s*/, '')
+          .replace(
+            '<meta charset="UTF-8" />',
+            `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`,
+          )
       },
     },
   }
@@ -41,14 +48,18 @@ function cspWeb() {
 export default defineConfig({
   base: './',
   // versión que acompaña los reportes de errores: el número de compilación de Android o el commit
-  define: { __VERSION__: JSON.stringify(process.env.VERSION_CODE || (process.env.GITHUB_SHA ?? '').slice(0, 7) || 'local') },
+  define: {
+    __VERSION__: JSON.stringify(process.env.VERSION_CODE || (process.env.GITHUB_SHA ?? '').slice(0, 7) || 'local'),
+  },
   // MapLibre 6: módulo ES; el trabajador (maplibre-gl-worker.mjs) se empaqueta aparte y se indica con setWorkerUrl.
   plugins: [
     cspWeb(),
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // «prompt»: la versión nueva queda esperando y entra la próxima vez que se abre la app.
+      // Con «autoUpdate» la app se recargaba sola en medio del uso (se veía la pantalla negra de «ZUMI»).
+      registerType: 'prompt',
       includeAssets: ['icono.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'ZUMI',

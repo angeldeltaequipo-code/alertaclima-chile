@@ -19,14 +19,15 @@ export const MAX_TEXTO = 400
 
 const piperListo = () => existsSync(path.join(DIR_VOZ, MODELO))
 export const geminiActivo = () => Boolean(process.env.GEMINI_API_KEY)
-export const proveedorVoz = () => (process.env.VOZ_ACTIVA === 'false' ? null : geminiActivo() ? 'gemini' : piperListo() ? 'piper' : null)
+export const proveedorVoz = () =>
+  process.env.VOZ_ACTIVA === 'false' ? null : geminiActivo() ? 'gemini' : piperListo() ? 'piper' : null
 export const vozActiva = () => proveedorVoz() !== null
 
 // ---------- Voz con IA de Google (Gemini): humana, expresiva, con el estilo de ZUMI ----------
 // GEMINI_API_KEY (aistudio.google.com), ZUMI_VOZ (voz prediseñada; por defecto Puck, la elegida para ZUMI) y GEMINI_TTS_MODELO.
 export const ESTILO_ZUMI =
   process.env.ZUMI_ESTILO_VOZ ??
-  'Personaje de dibujos animados: un panda rojo chico (un niño de unos diez años), súper extrovertido, juguetón y con mucha energía, tierno y travieso. Voz de caricatura juvenil, nada de voz de mujer adulta. Habla en español latino, rápido y sonriendo, con entusiasmo y chispa, como el héroe alegre de una película animada.'
+  'Personaje de dibujos animados: un panda rojo chico (un niño de unos diez años), súper extrovertido, juguetón y con mucha energía, tierno y travieso. Voz de caricatura juvenil, nada de voz de mujer adulta. Es CHILENO y habla con acento chileno marcado, de Santiago: la entonación cantadita y que sube al final de las frases, rápido, la «s» final suave o aspirada («vamo’ al tiro», «lo’ niño’»), la «ch» suave y los «po» bien chilenos. Nada de acento mexicano, español ni neutro de doblaje. Habla sonriendo, con entusiasmo y chispa, como el héroe alegre de una película animada chilena.'
 // UN solo modelo: cada modelo hace sonar distinta a la misma voz, y mezclarlos hacía que ZUMI cambiara de
 // voz entre frases. Si este modelo falla, la frase falla (la app reintenta) en vez de sonar como otro.
 export const MODELO_VOZ = () => process.env.GEMINI_TTS_MODELO || 'gemini-3.8-flash-lite-tts'
@@ -35,7 +36,17 @@ const MODELOS_GEMINI = () => [MODELO_VOZ()]
 /** Texto + estilo → WAV (16 bits, mono). Usa la API de «interactions» de Gemini. */
 // Voces de Gemini que se pueden probar (para elegir la de ZUMI); la que usa la app es VOZ_ZUMI().
 export const VOZ_ZUMI = () => process.env.ZUMI_VOZ || 'Puck'
-export const VOCES_PRUEBA = ['Fenrir', 'Puck', 'Leda', 'Sadachbia', 'Laomedeia', 'Zephyr', 'Aoede', 'Achird', 'Zubenelgenubi']
+export const VOCES_PRUEBA = [
+  'Fenrir',
+  'Puck',
+  'Leda',
+  'Sadachbia',
+  'Laomedeia',
+  'Zephyr',
+  'Aoede',
+  'Achird',
+  'Zubenelgenubi',
+]
 
 /** Qué modelo generó la última frase (diagnóstico: distintos modelos suenan distinto). */
 export let ultimoModelo = null
@@ -46,7 +57,10 @@ export async function vozGemini(texto, { fetchFn = fetch, estilo = ESTILO_ZUMI, 
     // Algunos modelos no aceptan el estilo como metadato: se les da como instrucción hablada (no la leen).
     const sinMeta = SIN_METADATOS.has(model)
     const contenido = sinMeta
-      ? { type: 'text', text: `Di con la voz de un panda rojo joven, alegre, cariñoso y con mucha energía, en español latino: ${texto}` }
+      ? {
+          type: 'text',
+          text: `Di con la voz de un panda rojo joven, alegre, cariñoso y con mucha energía, en español latino: ${texto}`,
+        }
       : { type: 'text', text: texto, annotations: [{ type: 'speech_metadata', style: estilo }] }
     const r = await fetchFn('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
@@ -70,7 +84,11 @@ export async function vozGemini(texto, { fetchFn = fetch, estilo = ESTILO_ZUMI, 
       throw ultimoError
     }
     const d = await r.json()
-    const audio = (d.steps ?? []).filter((x) => x.type === 'model_output').flatMap((x) => x.content ?? []).filter((c) => c.type === 'audio').at(-1)
+    const audio = (d.steps ?? [])
+      .filter((x) => x.type === 'model_output')
+      .flatMap((x) => x.content ?? [])
+      .filter((c) => c.type === 'audio')
+      .at(-1)
     if (!audio?.data) throw new Error('Gemini no devolvió audio')
     const b = Buffer.from(audio.data, 'base64')
     ultimoModelo = model
@@ -137,7 +155,10 @@ const CACHE_MP3_MAX = () => Number(process.env.VOZ_CACHE_MAX ?? 8000)
 async function deBase(k) {
   if (!base) return null
   try {
-    const { rows } = await base.query('UPDATE voz_cache SET usos = usos + 1, usado_en = now() WHERE clave = $1 RETURNING wav', [k])
+    const { rows } = await base.query(
+      'UPDATE voz_cache SET usos = usos + 1, usado_en = now() WHERE clave = $1 RETURNING wav',
+      [k],
+    )
     return rows[0]?.wav ?? null
   } catch {
     return null // sin tabla o sin base: se sigue sin caché permanente
@@ -150,7 +171,10 @@ function aBase(k, wav) {
     .then(() =>
       // poda de vez en cuando: quedan las frases WAV usadas más recientemente (las nuevas van en MP3)
       Math.random() < 0.05
-        ? base.query("DELETE FROM voz_cache WHERE clave IN (SELECT clave FROM voz_cache WHERE formato = 'wav' ORDER BY usado_en DESC OFFSET $1)", [CACHE_WAV_MAX()])
+        ? base.query(
+            "DELETE FROM voz_cache WHERE clave IN (SELECT clave FROM voz_cache WHERE formato = 'wav' ORDER BY usado_en DESC OFFSET $1)",
+            [CACHE_WAV_MAX()],
+          )
         : null,
     )
     .catch((e) => console.error('No se pudo guardar la voz en la base:', e.message))
@@ -173,7 +197,13 @@ function anotarCupo(error) {
   const ms = r ? ((+r[1] || 0) * 3600 + (+r[2] || 0) * 60 + (+r[3] || 0)) * 1000 : 0
   sinCupoHasta = Date.now() + Math.min(Math.max(ms, 60_000), 12 * 3600_000)
 }
-const clave = (t) => createHash('sha1').update(`${proveedorVoz()}|${VOZ_ZUMI()}|${MODELO_VOZ()}|${JSON.stringify(ajustesVoz())}|${t}`).digest('hex')
+// El estilo (acento) va en la clave: si cambia, las frases se vuelven a grabar con el acento nuevo.
+const clave = (t) =>
+  createHash('sha1')
+    .update(
+      `${proveedorVoz()}|${VOZ_ZUMI()}|${MODELO_VOZ()}|${JSON.stringify(ajustesVoz())}|${proveedorVoz() === 'gemini' ? ESTILO_ZUMI : ''}|${t}`,
+    )
+    .digest('hex')
 
 let hilo = null
 let listo = null
@@ -184,7 +214,9 @@ let cola = Promise.resolve()
 function iniciar() {
   if (hilo) return listo
   const { tono, velocidad, salida } = ajustesVoz()
-  hilo = new Worker(path.join(AQUI, 'trabajador.js'), { workerData: { dir: DIR_VOZ, modelo: MODELO, tono, velocidad, salida } })
+  hilo = new Worker(path.join(AQUI, 'trabajador.js'), {
+    workerData: { dir: DIR_VOZ, modelo: MODELO, tono, velocidad, salida },
+  })
   listo = new Promise((ok, mal) => {
     hilo.once('error', mal)
     hilo.on('message', (m) => {
@@ -206,7 +238,10 @@ function iniciar() {
 
 /** Genera la frase (WAV). Una a la vez, en orden de llegada. */
 // Matices de actuación de la MISMA voz (no otra voz): la película pide ritmo de escena con pausas.
-export const MATICES = { escena: ' Está actuando una escena corta: habla con pausas expresivas entre frases y un ritmo algo más pausado, sin perder la energía.' }
+export const MATICES = {
+  escena:
+    ' Está actuando una escena corta: habla con pausas expresivas entre frases y un ritmo algo más pausado, sin perder la energía.',
+}
 
 export async function sintetizar(texto, { matiz, voz, guardar = true } = {}) {
   voz = VOCES_PRUEBA.includes(voz) ? voz : undefined
@@ -239,7 +274,12 @@ export async function sintetizar(texto, { matiz, voz, guardar = true } = {}) {
       } catch (e) {
         error = e
         anotarCupo(e)
-        ultimoFallo = { en: new Date().toISOString(), error: String(e.message ?? e).replace(/AIza[\w-]+/g, '[clave]').slice(0, 300) }
+        ultimoFallo = {
+          en: new Date().toISOString(),
+          error: String(e.message ?? e)
+            .replace(/AIza[\w-]+/g, '[clave]')
+            .slice(0, 300),
+        }
         console.error('Voz Gemini falló:', e.message)
         if (!vozSinCupo()) await new Promise((ok) => setTimeout(ok, 900))
       }
@@ -268,10 +308,10 @@ export function precalentar() {
   sintetizar('Hola, soy Zumi.').catch((e) => console.error('Voz de ZUMI no disponible:', e.message))
 }
 
-
 // ---- MP3: lo que pide la app (más liviano para el celular) ----
 const cacheMp3 = new Map()
-const claveMp3 = (texto, { matiz, voz } = {}) => clave(`${paraVoz(texto)}${MATICES[matiz] ? `|${matiz}` : ''}${voz ? `|v:${voz}` : ''}`) + '|mp3'
+const claveMp3 = (texto, { matiz, voz } = {}) =>
+  clave(`${paraVoz(texto)}${MATICES[matiz] ? `|${matiz}` : ''}${voz ? `|v:${voz}` : ''}`) + '|mp3'
 
 /** ¿Ya está lista en MP3? (sin contarla como uso: para precalentar) */
 export async function tieneMp3(texto) {
@@ -291,7 +331,10 @@ export async function sintetizarMp3(texto, opciones = {}) {
   if (cacheMp3.has(k)) return cacheMp3.get(k)
   if (base) {
     try {
-      const { rows } = await base.query('UPDATE voz_cache SET usos = usos + 1, usado_en = now() WHERE clave = $1 RETURNING wav, env', [k])
+      const { rows } = await base.query(
+        'UPDATE voz_cache SET usos = usos + 1, usado_en = now() WHERE clave = $1 RETURNING wav, env',
+        [k],
+      )
       if (rows[0]) {
         const r = { mp3: Buffer.from(rows[0].wav), env: rows[0].env ? Buffer.from(rows[0].env) : null }
         recordarMp3(k, r)
@@ -307,10 +350,16 @@ export async function sintetizarMp3(texto, opciones = {}) {
   recordarMp3(k, r)
   if (base)
     base
-      .query("INSERT INTO voz_cache (clave, wav, env, formato) VALUES ($1, $2, $3, 'mp3') ON CONFLICT (clave) DO NOTHING", [k, r.mp3, r.env])
+      .query(
+        "INSERT INTO voz_cache (clave, wav, env, formato) VALUES ($1, $2, $3, 'mp3') ON CONFLICT (clave) DO NOTHING",
+        [k, r.mp3, r.env],
+      )
       .then(() =>
         Math.random() < 0.02
-          ? base.query("DELETE FROM voz_cache WHERE clave IN (SELECT clave FROM voz_cache WHERE formato = 'mp3' ORDER BY usado_en DESC OFFSET $1)", [CACHE_MP3_MAX()])
+          ? base.query(
+              "DELETE FROM voz_cache WHERE clave IN (SELECT clave FROM voz_cache WHERE formato = 'mp3' ORDER BY usado_en DESC OFFSET $1)",
+              [CACHE_MP3_MAX()],
+            )
           : null,
       )
       .catch((e) => console.error('No se pudo guardar la voz MP3:', e.message))

@@ -7,7 +7,12 @@ import { ExpirationPlugin } from 'workbox-expiration'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import { RangeRequestsPlugin } from 'workbox-range-requests'
 
-self.skipWaiting()
+// Una versión nueva NO toma el control de golpe (eso recargaba la app en medio del uso y se veía la
+// pantalla negra de «ZUMI»): espera a que se cierre la app, o a que la app le pida entrar (SKIP_WAITING)
+// cuando lleva mucho rato en segundo plano.
+self.addEventListener('message', (e) => {
+  if (e.data?.type === 'SKIP_WAITING') self.skipWaiting()
+})
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 
 // ---- Sin conexión ----

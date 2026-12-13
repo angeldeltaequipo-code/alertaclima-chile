@@ -125,7 +125,7 @@ function transformar(d) {
     sensacion: c.apparent_temperature,
     humedad: c.relative_humidity_2m,
     lluvia: c.precipitation,
-    codigo: c.weather_code,
+    codigo: codigoCoherente(c.weather_code, c.precipitation, null),
     viento: c.wind_speed_10m,
     rafagas: c.wind_gusts_10m,
     direccion: c.wind_direction_10m,
@@ -145,7 +145,7 @@ function transformar(d) {
     temperatura: h.temperature_2m[i],
     lluvia: h.precipitation[i],
     probabilidad: h.precipitation_probability?.[i] ?? null,
-    codigo: h.weather_code[i],
+    codigo: codigoCoherente(h.weather_code[i], h.precipitation[i], h.precipitation_probability?.[i] ?? null),
     esDeDia: h.is_day?.[i] === 1,
     viento: h.wind_speed_10m?.[i] ?? null,
     rafagas: h.wind_gusts_10m?.[i] ?? null,
@@ -154,7 +154,10 @@ function transformar(d) {
     isoterma: h.freezing_level_height?.[i] ?? null,
     nubes: h.cloud_cover?.[i] ?? null,
   }))
-  const iInicio = Math.max(0, todas.findIndex((x) => x.hora >= inicio))
+  const iInicio = Math.max(
+    0,
+    todas.findIndex((x) => x.hora >= inicio),
+  )
   const horas = todas.slice(iInicio, iInicio + 24)
   // Tendencia de la presión en las últimas 3 horas (una baja rápida anuncia mal tiempo).
   const antes = todas[iInicio - 3]?.presion
@@ -163,7 +166,7 @@ function transformar(d) {
   const dd = d.daily
   const dias = dd.time.map((t, i) => ({
     fecha: new Date(`${t}T12:00:00${_off}`),
-    codigo: dd.weather_code[i],
+    codigo: codigoCoherente(dd.weather_code[i], dd.precipitation_sum[i], dd.precipitation_probability_max?.[i] ?? null),
     max: dd.temperature_2m_max[i],
     min: dd.temperature_2m_min[i],
     lluvia: dd.precipitation_sum[i],
@@ -186,7 +189,12 @@ export function revivir(g) {
   return {
     ahora: { ...g.ahora, hora: f(g.ahora.hora) },
     horas: g.horas.map((x) => ({ ...x, hora: f(x.hora) })),
-    dias: g.dias.map((x) => ({ ...x, fecha: f(x.fecha), salida: x.salida && f(x.salida), puesta: x.puesta && f(x.puesta) })),
+    dias: g.dias.map((x) => ({
+      ...x,
+      fecha: f(x.fecha),
+      salida: x.salida && f(x.salida),
+      puesta: x.puesta && f(x.puesta),
+    })),
     obtenido: f(g.obtenido),
     punto: g.punto,
     elevacion: g.elevacion ?? null,
@@ -225,6 +233,17 @@ const CODIGOS = {
   96: ['Tormenta con granizo', 'tormenta'],
   97: ['Tormenta eléctrica fuerte', 'tormenta'],
   99: ['Tormenta con granizo fuerte', 'tormenta'],
+}
+
+/**
+ * Los modelos a veces marcan «tormenta» o «lluvia» en el código del cielo aunque casi no den agua
+ * (pasa mucho en verano con nubes de tarde). Si no se esperan ni 0,2 mm y la probabilidad es baja,
+ * se muestra como nublado: así el ícono, el texto y ZUMI dicen lo mismo que «no va a llover».
+ */
+export function codigoCoherente(codigo, lluviaMm, probabilidad) {
+  if (codigo == null || codigo < 51) return codigo
+  if ((lluviaMm ?? 0) < 0.2 && (probabilidad == null || probabilidad < 30)) return 3
+  return codigo
 }
 
 export function describir(codigo) {

@@ -197,10 +197,16 @@ function Holograma({ t }) {
   )
 }
 
-const MULETILLAS = ['Mmm… a ver…', 'Emm… déjame ver…', 'A ver, a ver…', 'Mmm, buena pregunta…', 'Ya, déjame revisar…']
+const MULETILLAS = [
+  'Mmm… a ver, a ver…',
+  'Ya po, déjame ver…',
+  'Oye, buena pregunta…',
+  'Pucha, déjame revisar al tiro…',
+  'Ya, déjame cachar…',
+]
 const azar = (l) => l[Math.floor(Math.random() * l.length)]
 // Cómo arranca a responder en una llamada, como cualquier persona («Ya, mira…»), para que suene a conversación.
-const ARRANQUES = ['Ya, mira…', 'Ajá…', 'A ver…', 'Ya, te cuento…', 'Mmm, mira…', 'Oye, buena pregunta…', 'Sí, sí…']
+const ARRANQUES = ['Ya, mira…', 'Ya po…', 'A ver…', 'Oye, te cuento…', 'Mira, fíjate que…', 'Sipo…', 'Ya, al tiro…']
 const URGENTE = /evacu|tsunami|alerta roja|incendio|sismo fuerte|terremoto|emergencia|herid|socorro|ayuda|133|132|131/i
 /** Si ZUMI no terminó con una pregunta, agrega una corta (nunca en emergencias), para que la charla siga. */
 function conPreguntaDeVuelta(texto, pregunta) {

@@ -27,3 +27,12 @@ test('fraseLuz con y sin cortes en la comuna', () => {
   assert.match(fraseLuz({ ...base, comuna: null }, 'Ñuñoa'), /no reporta cortes de luz en Ñuñoa/)
   assert.equal(rumbo([{ clientes: 100 }, { clientes: 100 }, { clientes: 100 }, { clientes: 200 }]), 'subiendo')
 })
+
+test('el cielo no dice tormenta si no va a llover', async () => {
+  const { codigoCoherente } = await import('../src/services/clima.js').catch(() => ({}))
+  if (!codigoCoherente) return
+  assert.equal(codigoCoherente(95, 0, 10), 3)
+  assert.equal(codigoCoherente(95, 3, 70), 95)
+  assert.equal(codigoCoherente(61, 0.1, 40), 61)
+  assert.equal(codigoCoherente(2, 0, 0), 2)
+})

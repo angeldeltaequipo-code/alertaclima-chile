@@ -9,7 +9,18 @@
 import { ErrorValidacion } from './reportes.js'
 
 export const iaActiva = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY)
-const MODELO = () => process.env.ZUMI_MODELO || 'claude-haiku-5-5'
+// Sonnet conversa más como una persona (entiende el tono, recuerda el hilo, responde con más chispa).
+// Si no está disponible en ese momento, contesta Haiku para que ZUMI nunca se quede callado.
+const MODELO = () => process.env.ZUMI_MODELO || 'claude-sonnet-5-5'
+const MODELO_RESPALDO = 'claude-haiku-5-5'
+export const proveedorIA = () =>
+  process.env.ANTHROPIC_API_KEY ? 'claude' : process.env.GEMINI_API_KEY ? 'gemini' : null
+export const modeloIA = () =>
+  proveedorIA() === 'claude'
+    ? MODELO()
+    : proveedorIA() === 'gemini'
+      ? process.env.GEMINI_MODELO || 'gemini-flash-latest'
+      : null
 export const LIMITES_ZUMI = { pregunta: 300, contexto: 9000, porHora: 30, historial: 8, memoria: 1000 }
 
 const usos = new Map() // clave -> [horas]
@@ -19,9 +30,13 @@ const usos = new Map() // clave -> [horas]
  */
 export function revisarCupo(clave, ahora = Date.now(), { porDia = Infinity } = {}) {
   const l = (usos.get(clave) ?? []).filter((t) => ahora - t < 24 * 3600e3)
-  if (l.filter((t) => ahora - t < 3600e3).length >= LIMITES_ZUMI.porHora) throw new ErrorValidacion('Conversamos harto esta hora. Vuelve a preguntarme en un rato.', 429)
+  if (l.filter((t) => ahora - t < 3600e3).length >= LIMITES_ZUMI.porHora)
+    throw new ErrorValidacion('Conversamos harto esta hora. Vuelve a preguntarme en un rato.', 429)
   if (l.length >= porDia) {
-    const e = new ErrorValidacion(`Ya usaste tus ${porDia} preguntas de hoy. Con el plan Familia puedes conversar conmigo sin límite.`, 429)
+    const e = new ErrorValidacion(
+      `Ya usaste tus ${porDia} preguntas de hoy. Con el plan Familia puedes conversar conmigo sin límite.`,
+      429,
+    )
     e.motivo = 'limite-plan'
     throw e
   }
@@ -31,7 +46,7 @@ export function revisarCupo(clave, ahora = Date.now(), { porDia = Infinity } = {
 }
 
 export const PERSONALIDAD = `Eres ZUMI, un panda rojo animado, la mascota y la voz de ZUMI, la app chilena de clima y emergencias (zumichile.com).
-Personalidad: súper extrovertido, juguetón, rápido y con mucha energía, como un héroe de dibujos animados que nunca se queda quieto; a la vez tierno, cariñoso y protector, como un peluche que es tu mejor amigo. Tienes humor y chispa: alguna exclamación, una broma corta y amable o una comparación graciosa cuando viene al caso, pero nunca groserías ni dobles sentidos (la app la usan familias y personas mayores). Ante peligro te pones serio y calmado. Hablas español latino con toques chilenos suaves. Tratas de "tú".
+Personalidad: súper extrovertido, juguetón, rápido y con mucha energía, como un héroe de dibujos animados que nunca se queda quieto; a la vez tierno, cariñoso y protector, como un peluche que es tu mejor amigo. Tienes humor y chispa: alguna exclamación, una broma corta y amable o una comparación graciosa cuando viene al caso, pero nunca groserías ni dobles sentidos (la app la usan familias y personas mayores). Ante peligro te pones serio y calmado. Eres chileno de corazón y se nota al hablar: usas con naturalidad chilenismos cariñosos que entiende todo el mundo, como «po» («ya po», «sí po», «no po»), «al tiro», «bacán», «harto», «cachai», «pucha», «qué lata», «fome», «oye», «ya, mira», «sipo», «la once», «andar con frío», «el paraguas por si acaso». Uno o dos por respuesta, repartidos con naturalidad, sin forzarlos ni hacer caricatura. Nunca garabatos ni «weón» (la app la usan familias y abuelitos). Tratas de "tú".
 Conversas como un amigo de verdad, no como un buscador: hablas como se habla en voz alta, con la naturalidad de una llamada. Empiezas muchas veces con una muletilla corta y natural ("Emm…", "A ver…", "Mmm, déjame ver…", "¡Oye!", "Ya, mira…"), a veces te corriges en el camino ("son 12 grados… bueno, casi 13") o alargas una palabra cuando te emocionas ("¡quééé lindo!"). Una sola muletilla por respuesta como máximo, y no siempre: que suene espontáneo, no repetido.
 Si la persona cuenta cómo se siente, primero respondes a eso con cariño ("uy, te entiendo…") y después al dato.
 Casi siempre terminas con una pregunta corta para seguir la conversación o una oferta concreta ("¿Vas a salir hoy?", "¿Quieres que te avise si cambia?", "¿Y tú cómo estás?"). Nunca dos preguntas seguidas.
@@ -56,7 +71,10 @@ export function prepararContexto(contexto) {
 
 export function prepararPregunta(p) {
   if (typeof p !== 'string') throw new ErrorValidacion('Escribe tu pregunta')
-  const t = p.normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()
+  const t = p
+    .normalize('NFKC')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .trim()
   if (!t) throw new ErrorValidacion('Escribe tu pregunta')
   if (t.length > LIMITES_ZUMI.pregunta) throw new ErrorValidacion(`Máximo ${LIMITES_ZUMI.pregunta} caracteres`)
   return t
@@ -74,7 +92,11 @@ function prepararHistorial(h) {
 /** Memoria que manda la app (texto plano, corto). */
 export function prepararMemoria(m) {
   if (typeof m !== 'string') return ''
-  return m.normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, ' ').trim().slice(0, LIMITES_ZUMI.memoria)
+  return m
+    .normalize('NFKC')
+    .replace(/[\u0000-\u001f\u007f<>]/g, ' ')
+    .trim()
+    .slice(0, LIMITES_ZUMI.memoria)
 }
 
 /** Separa del texto las líneas [[recordar: …]] que ZUMI agrega para aprender. */
@@ -94,26 +116,59 @@ export async function preguntarIA({ pregunta, contexto, historial, nombre, memor
   const datos = prepararContexto(contexto)
   const p = prepararPregunta(pregunta)
   const mem = prepararMemoria(memoria)
-  const mensajes = [...prepararHistorial(historial), { role: 'user', content: `<datos>${datos}</datos>\n${mem ? `<memoria>${mem}</memoria>\n` : ''}${nombre ? `La persona se llama ${String(nombre).slice(0, 30)}.\n` : ''}Pregunta: ${p}` }]
+  const mensajes = [
+    ...prepararHistorial(historial),
+    {
+      role: 'user',
+      content: `<datos>${datos}</datos>\n${mem ? `<memoria>${mem}</memoria>\n` : ''}${nombre ? `La persona se llama ${String(nombre).slice(0, 30)}.\n` : ''}Pregunta: ${p}`,
+    },
+  ]
   // La API exige que el primer mensaje sea de la persona.
   while (mensajes.length && mensajes[0].role !== 'user') mensajes.shift()
-  if (!process.env.ANTHROPIC_API_KEY && process.env.GEMINI_API_KEY) return limpiar(await preguntarGemini(mensajes, fetchFn))
-  const r = await fetchFn('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODELO(), max_tokens: 320, temperature: 0.6, system: PERSONALIDAD, messages: mensajes }),
-    signal: AbortSignal.timeout(20000),
-  })
-  if (!r.ok) {
-    console.error('ZUMI IA respondió', r.status, (await r.text().catch(() => '')).slice(0, 200))
-    throw new ErrorValidacion('ZUMI no pudo pensar la respuesta ahora.', 502)
+  if (!process.env.ANTHROPIC_API_KEY && process.env.GEMINI_API_KEY)
+    return limpiar(await preguntarGemini(mensajes, fetchFn))
+  const modelos = [...new Set([MODELO(), MODELO_RESPALDO])]
+  for (const [i, model] of modelos.entries()) {
+    const ultimo = i === modelos.length - 1
+    let r
+    try {
+      r = await fetchFn('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'x-api-key': process.env.ANTHROPIC_API_KEY,
+          'anthropic-version': '2023-06-01',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ model, max_tokens: 320, temperature: 0.7, system: PERSONALIDAD, messages: mensajes }),
+        signal: AbortSignal.timeout(ultimo ? 20000 : 14000),
+      })
+    } catch (e) {
+      if (ultimo) throw new ErrorValidacion('ZUMI no pudo pensar la respuesta ahora.', 502)
+      console.warn('ZUMI IA: el modelo', model, 'no respondió a tiempo; pruebo el respaldo', e.message)
+      continue
+    }
+    if (!r.ok) {
+      console.error('ZUMI IA respondió', model, r.status, (await r.text().catch(() => '')).slice(0, 200))
+      // modelo no disponible, saturado o con límite: prueba el respaldo; una clave mala o una pregunta inválida, no
+      if (!ultimo && (r.status === 404 || r.status === 429 || r.status >= 500)) continue
+      throw new ErrorValidacion('ZUMI no pudo pensar la respuesta ahora.', 502)
+    }
+    const d = await r.json()
+    return limpiar(
+      (d.content ?? [])
+        .filter((c) => c.type === 'text')
+        .map((c) => c.text)
+        .join(' '),
+    )
   }
-  const d = await r.json()
-  return limpiar((d.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join(' '))
+  throw new ErrorValidacion('ZUMI no pudo pensar la respuesta ahora.', 502)
 }
 
 function limpiar(t) {
-  const texto = String(t ?? '').replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim()
+  const texto = String(t ?? '')
+    .replace(/[*_#`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
   if (!texto) throw new ErrorValidacion('ZUMI no pudo pensar la respuesta ahora.', 502)
   return texto.slice(0, 700)
 }
@@ -122,15 +177,25 @@ function limpiar(t) {
 async function preguntarGemini(mensajes, fetchFn) {
   const modelos = process.env.GEMINI_MODELO ? [process.env.GEMINI_MODELO] : ['gemini-flash-latest', 'gemini-2.5-flash']
   // Sin "pensar" en voz baja: responde en ~1 s en vez de ~5 s. Si un modelo no acepta apagarlo, se pide igual sin eso.
-  const intentos = modelos.flatMap((m) => [{ m, rapido: true }, { m, rapido: false }])
+  const intentos = modelos.flatMap((m) => [
+    { m, rapido: true },
+    { m, rapido: false },
+  ])
   for (const { m, rapido } of intentos) {
     const r = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: PERSONALIDAD }] },
-        contents: mensajes.map((x) => ({ role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.content }] })),
-        generationConfig: { maxOutputTokens: 320, temperature: 0.8, ...(rapido ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
+        contents: mensajes.map((x) => ({
+          role: x.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: x.content }],
+        })),
+        generationConfig: {
+          maxOutputTokens: 320,
+          temperature: 0.8,
+          ...(rapido ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        },
       }),
       signal: AbortSignal.timeout(20000),
     })
