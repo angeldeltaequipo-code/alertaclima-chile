@@ -25,7 +25,7 @@ import {
   ocupar,
   prepararFrasesAlInstante,
 } from '../services/narrador'
-import { SUGERENCIAS, preguntarZumi } from '../services/zumiCerebro'
+import { SUGERENCIAS, preguntarZumi, reportarRespuesta } from '../services/zumiCerebro'
 import { PELICULAS, consejoDelDia, frasePelicula, peliculaPara, vistaHoy, yaVista } from '../services/cine'
 import { NIVELES, alertaPrincipal } from '../services/alertas'
 import { NARRADOR } from '../services/viajes'
@@ -281,6 +281,7 @@ export default function EstudioZumi({
   const [conversa, setConversa] = useState(false)
   const [pregunta, setPregunta] = useState('')
   const [ultima, setUltima] = useState(null) // { pregunta, texto, fuente }
+  const [reporte, setReporte] = useState({ texto: null, estado: null }) // «Reportar respuesta» de la IA
   const [pensando, setPensando] = useState(false)
   const [escuchando, setEscuchando] = useState(false)
   // con el look puesto, ZUMI hace su gesto de escuchar (si su look lo tiene)
@@ -887,6 +888,24 @@ export default function EstudioZumi({
                 <span className="mt-1 block text-[11.5px] text-white/60">
                   {ultima.fuente === 'ia' ? 'Respuesta con IA usando solo ' : 'Con '}datos de SENAPRED, SHOA, CSN, USGS
                   y Open-Meteo · {new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
+                  {ultima.fuente === 'ia' &&
+                    (reporte.texto === ultima.texto && reporte.estado ? (
+                      <span className="ml-2">{reporte.estado === 'ok' ? 'Gracias, lo revisaremos.' : reporte.estado === 'enviando' ? 'Enviando…' : 'No se pudo enviar.'}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pointer-events-auto ml-2 underline"
+                        onClick={() => {
+                          const { pregunta, texto } = ultima
+                          setReporte({ texto, estado: 'enviando' })
+                          reportarRespuesta(pregunta, texto)
+                            .then(() => setReporte({ texto, estado: 'ok' }))
+                            .catch(() => setReporte({ texto, estado: 'error' }))
+                        }}
+                      >
+                        Reportar respuesta
+                      </button>
+                    ))}
                 </span>
               )}
             </div>

@@ -409,6 +409,17 @@ async function leerEnVivo(cuerpo, alPrimera) {
   return { ...fin, primera }
 }
 
+/** Marca una respuesta de ZUMI hecha con IA como ofensiva o equivocada (la revisa el equipo). */
+export async function reportarRespuesta(pregunta, respuesta, motivo = 'ofensiva') {
+  const r = await fetch(`${API_URL}/api/zumi/reportar`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(idInstalacion() ? { 'x-zumi-instalacion': idInstalacion() } : {}) },
+    body: JSON.stringify({ pregunta, respuesta, motivo }),
+    signal: AbortSignal.timeout(10000),
+  })
+  if (!r.ok) throw new Error('No se pudo enviar el reporte')
+}
+
 /**
  * Le pregunta a Claude (en el servidor) con los datos en vivo de su comuna. Devuelve la respuesta,
  * el aviso del límite del plan, o null si no hay IA, no hay internet o tardó (entonces responde ZUMI solo).
