@@ -125,6 +125,21 @@ export function separarRecuerdos(texto) {
 
 const sistema = (enLlamada) => (enLlamada ? PERSONALIDAD + EN_LLAMADA : PERSONALIDAD)
 
+// Hechos que cambian con el tiempo (autoridades, noticias, resultados, precios): lo que la IA «sabe» de
+// memoria puede estar viejo (decía que el presidente era Boric). Esas preguntas se responden buscando en
+// Google en el momento.
+const ACTUALIDAD =
+  /\b(president[ae]|ministr[oa]|alcalde(sa)?|gobernador(a)?|senador(a)?|diputad[oa]|canciller|papa|rey|reina|gobierno|elecci[oó]n(es)?|votaci[oó]n|plebiscito|qui[eé]n gan[oó]|ganador|campe[oó]n|resultado|marcador|partido de|noticias?|qu[eé] pas[oó]|[uú]ltima hora|actualmente|actual|hoy en d[ií]a|d[oó]lar|uf\b|utm|bencina|precio de|cu[aá]nto cuesta|qui[eé]n es (el|la) )/i
+export const esActualidad = (p) => ACTUALIDAD.test(String(p ?? ''))
+const hoyEnChile = () =>
+  new Date().toLocaleDateString('es-CL', {
+    timeZone: 'America/Santiago',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+
 function armarMensajes({ pregunta, contexto, historial, nombre, memoria }) {
   const datos = prepararContexto(contexto)
   const p = prepararPregunta(pregunta)
@@ -133,7 +148,7 @@ function armarMensajes({ pregunta, contexto, historial, nombre, memoria }) {
     ...prepararHistorial(historial),
     {
       role: 'user',
-      content: `<datos>${datos}</datos>\n${mem ? `<memoria>${mem}</memoria>\n` : ''}${nombre ? `La persona se llama ${String(nombre).slice(0, 30)}.\n` : ''}Pregunta: ${p}`,
+      content: `Hoy es ${hoyEnChile()}.\n<datos>${datos}</datos>\n${mem ? `<memoria>${mem}</memoria>\n` : ''}${nombre ? `La persona se llama ${String(nombre).slice(0, 30)}.\n` : ''}Pregunta: ${p}`,
     },
   ]
   // La API exige que el primer mensaje sea de la persona.
@@ -144,6 +159,14 @@ function armarMensajes({ pregunta, contexto, historial, nombre, memoria }) {
 export async function preguntarIA(entrada, { fetchFn = fetch } = {}) {
   const mensajes = armarMensajes(entrada)
   const sis = sistema(entrada.enLlamada)
+  // Actualidad: Gemini con búsqueda en Google (respuesta del día, no de memoria)
+  if (process.env.GEMINI_API_KEY && esActualidad(entrada.pregunta)) {
+    try {
+      return limpiar(await preguntarGemini(mensajes, fetchFn, sis + BUSCANDO, { buscar: true }))
+    } catch (e) {
+      console.warn('ZUMI IA: la búsqueda de actualidad falló', e.message)
+    }
+  }
   if (!process.env.ANTHROPIC_API_KEY && process.env.GEMINI_API_KEY)
     return limpiar(await preguntarGemini(mensajes, fetchFn, sis))
   try {
@@ -204,7 +227,9 @@ function limpiar(t) {
 }
 
 /** Misma conversación con Gemini (la misma clave de Google que da la voz). */
-async function preguntarGemini(mensajes, fetchFn, sis = PERSONALIDAD) {
+const BUSCANDO =
+  '\nPara esta pregunta tienes búsqueda en Google: usa lo que encuentres hoy (no lo que recuerdes), dilo simple y corto, sin enlaces ni listas.'
+async function preguntarGemini(mensajes, fetchFn, sis = PERSONALIDAD, { buscar = false } = {}) {
   const modelos = process.env.GEMINI_MODELO ? [process.env.GEMINI_MODELO] : ['gemini-flash-latest', 'gemini-2.5-flash']
   // Sin "pensar" en voz baja: responde en ~1 s en vez de ~5 s. Si un modelo no acepta apagarlo, se pide igual sin eso.
   const intentos = modelos.flatMap((m) => [
@@ -221,6 +246,7 @@ async function preguntarGemini(mensajes, fetchFn, sis = PERSONALIDAD) {
           role: x.role === 'assistant' ? 'model' : 'user',
           parts: [{ text: x.content }],
         })),
+        ...(buscar ? { tools: [{ google_search: {} }] } : {}),
         generationConfig: {
           maxOutputTokens: 320,
           temperature: 0.8,
@@ -256,7 +282,8 @@ export function primeraFrase(t) {
  */
 export async function preguntarIAEnVivo(entrada, { alPrimera = () => {}, fetchFn = fetch } = {}) {
   const mensajes = armarMensajes(entrada)
-  if (!process.env.ANTHROPIC_API_KEY) return { texto: await preguntarIA(entrada, { fetchFn }), primera: null }
+  if (!process.env.ANTHROPIC_API_KEY || (process.env.GEMINI_API_KEY && esActualidad(entrada.pregunta)))
+    return { texto: await preguntarIA(entrada, { fetchFn }), primera: null }
   let r
   try {
     r = await fetchFn('https://api.anthropic.com/v1/messages', {
@@ -266,7 +293,14 @@ export async function preguntarIAEnVivo(entrada, { alPrimera = () => {}, fetchFn
         'anthropic-version': '2023-06-01',
         'content-type': 'application/json',
       },
-      body: JSON.stringify({ model: MODELO(), max_tokens: 320, temperature: 0.7, system: sistema(true), messages: mensajes, stream: true }),
+      body: JSON.stringify({
+        model: MODELO(),
+        max_tokens: 320,
+        temperature: 0.7,
+        system: sistema(true),
+        messages: mensajes,
+        stream: true,
+      }),
       signal: AbortSignal.timeout(12000),
     })
   } catch {
