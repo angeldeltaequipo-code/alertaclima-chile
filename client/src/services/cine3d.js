@@ -100,7 +100,19 @@ export class Cine3D {
       this.modelos++
       if (this.modelos === 12) this.alListo()
     })
-    this.escena.add(tiles.group)
+    // El «arriba» de la maqueta puede quedar invertido según el lugar: se mide hacia dónde está el
+    // centro de la Tierra y se gira todo para que el cielo quede siempre arriba (+y).
+    this.mundo = new THREE.Group()
+    this.mundo.add(tiles.group)
+    this.escena.add(this.mundo)
+    tiles.addEventListener('load-root-tileset', () => {
+      this.mundo.quaternion.identity()
+      this.mundo.updateMatrixWorld(true)
+      const centro = new THREE.Vector3().applyMatrix4(tiles.group.matrixWorld)
+      if (centro.lengthSq() > 1)
+        this.mundo.quaternion.setFromUnitVectors(centro.negate().normalize(), new THREE.Vector3(0, 1, 0))
+      this.mundo.updateMatrixWorld(true)
+    })
     this.orbita = { r: orbita.r, h: orbita.h }
     this.suelo = 0
     this.sueloMedido = false
@@ -116,7 +128,7 @@ export class Cine3D {
 
   soltarTiles() {
     if (!this.tiles) return
-    this.escena.remove(this.tiles.group)
+    this.escena.remove(this.mundo)
     this.tiles.dispose()
     this.tiles = null
   }
