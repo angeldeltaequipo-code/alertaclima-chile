@@ -87,7 +87,16 @@ export class Cine3D {
     tiles.setCamera(this.camara)
     tiles.setResolutionFromRenderer(this.camara, this.renderer)
     this.modelos = 0
-    tiles.addEventListener('load-model', () => {
+    tiles.addEventListener('load-model', ({ scene }) => {
+      // Las fotos de Google se ven tal cual (sin luces que las blanqueen u oscurezcan)
+      scene.traverse((o) => {
+        if (!o.isMesh || !o.material) return
+        const viejo = o.material
+        const m = new THREE.MeshBasicMaterial({ map: viejo.map ?? null, side: THREE.FrontSide })
+        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace
+        viejo.dispose?.()
+        o.material = m
+      })
       this.modelos++
       if (this.modelos === 12) this.alListo()
     })
