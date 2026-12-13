@@ -46,6 +46,12 @@ export const VOCES_PRUEBA = [
   'Aoede',
   'Achird',
   'Zubenelgenubi',
+  'Autonoe',
+  'Callirrhoe',
+  'Umbriel',
+  'Erinome',
+  'Despina',
+  'Pulcherrima',
 ]
 
 // Para los modelos que no aceptan el estilo como metadato: la misma idea en una instrucción corta.
@@ -57,7 +63,10 @@ export const INSTRUCCION_CORTA =
 /** Qué modelo generó la última frase (diagnóstico: distintos modelos suenan distinto). */
 export let ultimoModelo = null
 const SIN_METADATOS = new Set()
-export async function vozGemini(texto, { fetchFn = fetch, estilo = ESTILO_ZUMI, voz = VOZ_ZUMI(), solo } = {}) {
+export async function vozGemini(
+  texto,
+  { fetchFn = fetch, estilo = ESTILO_ZUMI, voz = VOZ_ZUMI(), solo, extra = '' } = {},
+) {
   let ultimoError = null
   for (const model of solo ? [solo] : MODELOS_GEMINI()) {
     // Algunos modelos no aceptan el estilo como metadato: se les da como instrucción hablada (no la leen).
@@ -65,7 +74,9 @@ export async function vozGemini(texto, { fetchFn = fetch, estilo = ESTILO_ZUMI, 
     const contenido = sinMeta
       ? {
           type: 'text',
-          text: `${INSTRUCCION_CORTA} ${texto}`,
+          text: extra
+            ? `${INSTRUCCION_CORTA.replace(/:\s*$/, '.')} ${extra.trim().replace(/\.$/, '')}: ${texto}`
+            : `${INSTRUCCION_CORTA} ${texto}`,
         }
       : { type: 'text', text: texto, annotations: [{ type: 'speech_metadata', style: estilo }] }
     const r = await fetchFn('https://generativelanguage.googleapis.com/v1beta/interactions', {
@@ -84,7 +95,7 @@ export async function vozGemini(texto, { fetchFn = fetch, estilo = ESTILO_ZUMI, 
       console.warn(`Voz: el modelo ${model} falló (${ultimoError.message.slice(0, 120)})`)
       if (r.status === 400 && !sinMeta && /speech metadata is not supported/i.test(ultimoError.message)) {
         SIN_METADATOS.add(model)
-        return vozGemini(texto, { fetchFn, estilo, voz, solo: model })
+        return vozGemini(texto, { fetchFn, estilo, voz, solo: model, extra })
       }
       if (r.status === 404 || r.status === 400 || r.status === 429) continue // otro modelo (o sin cupo en este): misma voz
       throw ultimoError
@@ -247,6 +258,13 @@ function iniciar() {
 export const MATICES = {
   escena:
     ' Está actuando una escena corta: habla con pausas expresivas entre frases y un ritmo algo más pausado, sin perder la energía.',
+  // Modos de caricatura (para elegir el estilo de ZUMI en zumichile.com/voces)
+  caricatura:
+    ' Exagera como un personaje de dibujos animados: voz más aguda y chillona, muy expresiva, con subidas de tono y risitas, súper animado.',
+  travieso: ' Travieso y pícaro, con risitas cortas, rápido y juguetón, como un niño que acaba de hacer una broma.',
+  euforico:
+    ' Emocionadísimo, como si fuera el mejor día de su vida: saluda gritando de alegría, voz brillante y muy rápida.',
+  tierno: ' Tierno y dulce como un peluche, voz aguda de niño chico, cariñosa y risueña.',
 }
 
 export async function sintetizar(texto, { matiz, voz, guardar = true } = {}) {
@@ -272,7 +290,7 @@ export async function sintetizar(texto, { matiz, voz, guardar = true } = {}) {
     let error = null
     for (let intento = 0; intento < 2 && !vozSinCupo(); intento++) {
       try {
-        const b = await vozGemini(t, { estilo: ESTILO_ZUMI + extra, ...(voz ? { voz } : {}) })
+        const b = await vozGemini(t, { estilo: ESTILO_ZUMI + extra, extra, ...(voz ? { voz } : {}) })
         recordar(k, b)
         if (guardar) aBase(k, b)
         ultimoFallo = null

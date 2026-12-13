@@ -36,38 +36,42 @@ button[disabled]{background:#b9c3cc;cursor:wait}
 <body>
 <main class="envoltura">
   <div class="marca"><img src="/img/zumi-icono-64.png" alt="">ZUMI</div>
-  <h1>Elige la voz de ZUMI</h1>
-  <p class="lead">Las 9 voces dicen la misma frase, con acento chileno y como un panda rojo chico y alegre. Toca ▶ en cada una. La primera vez puede tardar unos segundos en empezar a sonar.</p>
+  <h1>ZUMI en modo caricatura</h1>
+  <p class="lead">Achird en cuatro estilos de dibujo animado, y otras voces animadas para comparar. Todas con acento chileno. Toca ▶ en cada una. La primera vez puede tardar unos segundos en empezar a sonar.</p>
   <p class="frase" id="frase"></p>
   <div class="lista" id="lista"></div>
-  <p class="pie">Cuando elijas, escríbele a Claude el nombre de la voz (por ejemplo, «me quedo con Fenrir»).</p>
+  <p class="pie">Cuando elijas, escríbele a Claude el nombre de la voz (por ejemplo, «Achird travieso»).</p>
 </main>
 <script>
 const API = 'https://alertaclima-api.onrender.com'
 const FRASE = '¡Holaaa! Soy ZUMI, tu panda rojo. Oye, hoy en Linares va a estar soleado, así que el paraguas lo dejamos en la casa, ¿ya po? ¡Cuídate harto, nos vemos al tiro!'
+// [voz, modo, título, descripción]
 const VOCES = [
-  ['Puck', 'Alegre y con energía', true],
-  ['Fenrir', 'Entusiasta, se emociona fácil'],
-  ['Leda', 'Juvenil'],
-  ['Sadachbia', 'Vivaz'],
-  ['Laomedeia', 'Animada'],
-  ['Zephyr', 'Clara y luminosa'],
-  ['Aoede', 'Relajada'],
-  ['Achird', 'Amistosa'],
-  ['Zubenelgenubi', 'Casual, como entre amigos'],
+  ['Achird', 'caricatura', 'Achird caricatura', 'Tu favorita, exagerada como dibujo animado'],
+  ['Achird', 'travieso', 'Achird travieso', 'Pícaro, con risitas'],
+  ['Achird', 'euforico', 'Achird eufórico', 'Emocionadísimo'],
+  ['Achird', 'tierno', 'Achird tierno', 'Dulce como un peluche'],
+  ['Fenrir', 'caricatura', 'Fenrir caricatura', 'Entusiasta y exagerado'],
+  ['Puck', 'caricatura', 'Puck caricatura', 'La de ahora, en modo dibujo animado'],
+  ['Laomedeia', 'caricatura', 'Laomedeia caricatura', 'Animada'],
+  ['Sadachbia', 'caricatura', 'Sadachbia caricatura', 'Vivaz'],
+  ['Autonoe', 'caricatura', 'Autonoe caricatura', 'Brillante'],
+  ['Callirrhoe', 'caricatura', 'Callirrhoe caricatura', 'Relajada y simpática'],
+  ['Umbriel', 'caricatura', 'Umbriel caricatura', 'Despreocupada'],
+  ['Erinome', 'caricatura', 'Erinome caricatura', 'Clara'],
+  ['Zephyr', 'caricatura', 'Zephyr caricatura', 'Luminosa'],
+  ['Achird', '', 'Achird normal', 'La que te gustó, sin exagerar'],
 ]
 document.getElementById('frase').textContent = '«' + FRASE + '»'
 const lista = document.getElementById('lista')
-for (const [nombre, desc, actual] of VOCES) {
+for (const [nombre, modo, titulo, desc] of VOCES) {
   const art = document.createElement('article')
-  art.className = 'voz' + (actual ? ' actual' : '')
+  art.className = 'voz'
   art.innerHTML = `<div class="datos"><h2></h2><p></p><audio controls preload="none"></audio></div>`
-  art.querySelector('h2').textContent = nombre
-  if (actual) art.querySelector('h2').insertAdjacentHTML('beforeend', '<span class="etiqueta">la de ahora</span>')
+  art.querySelector('h2').textContent = titulo
   art.querySelector('p').textContent = desc
   const a = art.querySelector('audio')
-  a.src = `${API}/api/voz?t=${encodeURIComponent(FRASE)}&voz=${nombre}&f=mp3`
-  // una a la vez
+  a.src = `${API}/api/voz?t=${encodeURIComponent(FRASE)}&voz=${nombre}${modo ? `&matiz=${modo}` : ''}&f=mp3`
   a.addEventListener('play', () => document.querySelectorAll('audio').forEach((o) => o !== a && o.pause()))
   lista.appendChild(art)
 }
