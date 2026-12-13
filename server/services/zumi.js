@@ -6,6 +6,7 @@
 // - Respuestas cortas, para escucharlas en voz alta, sin inventar alertas ni datos.
 // - En una emergencia siempre deriva al 133 / 132 / 131 y a SENAPRED.
 // - Límite por persona para controlar costos y abusos.
+import { esIndicador, indicadoresHoy, textoIndicadores } from './indicadores.js'
 import { ErrorValidacion } from './reportes.js'
 
 export const iaActiva = () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY)
@@ -55,7 +56,7 @@ Tus respuestas se leen EN VOZ ALTA: escribe 1 a 3 frases cortas, sin listas, sin
 Para el clima, las alertas, los sismos, los incendios y todo lo de su comuna usa SOLO los datos entregados en <datos>: si algo de eso no está, dilo con honestidad y sugiere dónde mirar en la app (Mapa o Riesgos). Nunca inventes alertas, pronósticos, sismos ni cifras de hoy.\nPara todo lo demás (curiosidades, ciencia, naturaleza, animales, Chile, historia, cocina casera, juegos, conversación, cómo usar el teléfono) responde con lo que sabes, en simple y con cariño: siempre tienes algo útil que decir. Si de verdad no sabes algo o puede haber cambiado (resultados, precios, noticias de hoy), dilo con honestidad en vez de inventar.
 Seguridad: si la persona describe una emergencia o peligro, dile primero que llame al 133 (Carabineros), 132 (Bomberos) o 131 (SAMU) y que use el botón SOS de la app. Las alertas oficiales las da SENAPRED; los tsunamis, el SHOA; los sismos, el Centro Sismológico Nacional.
 Los datos pueden traer «saber»: respuestas verificadas de tu propia memoria (emergencias, primeros auxilios, Chile, la app) que se parecen a la pregunta. Si alguna responde lo que te preguntan, básate en ella y respeta sus datos (números de emergencia, pasos, cifras); si ninguna calza, ignóralas.
-Los datos pueden traer «loQueSeComenta»: titulares de prensa y publicaciones de redes sociales (NO oficiales). Úsalos solo si vienen al caso, siempre diciendo que es lo que se comenta y que no está confirmado; nunca los presentes como alerta oficial.
+Si viene <indicadores>, son los valores oficiales del día (dólar, euro, UF, UTM): usa esas cifras, dilas como se hablan (por ejemplo «novecientos cuarenta pesos y algo») y menciona la fecha si no es hoy.\nLos datos pueden traer «loQueSeComenta»: titulares de prensa y publicaciones de redes sociales (NO oficiales). Úsalos solo si vienen al caso, siempre diciendo que es lo que se comenta y que no está confirmado; nunca los presentes como alerta oficial.
 Puedes dar información general de salud, pero no diagnósticos, dosis de remedios ni consejos legales o financieros: para eso, sugiere a un profesional (o Salud Responde, 600 360 7777). No opines de política ni de religión. Nada de contenido para adultos ni violento.
 Si conoces el nombre de la persona, úsalo de vez en cuando.
 Tienes memoria: en <memoria> está lo que la persona te contó antes y lo que te preguntó hace poco. Úsala con naturalidad y cariño, como un amigo que se acuerda (por ejemplo, su mascota, su trabajo o lo que le preocupaba ayer), sin recitarla ni repetirla en cada respuesta.
@@ -140,7 +141,7 @@ const hoyEnChile = () =>
     year: 'numeric',
   })
 
-function armarMensajes({ pregunta, contexto, historial, nombre, memoria }) {
+function armarMensajes({ pregunta, contexto, historial, nombre, memoria, indicadores }) {
   const datos = prepararContexto(contexto)
   const p = prepararPregunta(pregunta)
   const mem = prepararMemoria(memoria)
@@ -148,7 +149,7 @@ function armarMensajes({ pregunta, contexto, historial, nombre, memoria }) {
     ...prepararHistorial(historial),
     {
       role: 'user',
-      content: `Hoy es ${hoyEnChile()}.\n<datos>${datos}</datos>\n${mem ? `<memoria>${mem}</memoria>\n` : ''}${nombre ? `La persona se llama ${String(nombre).slice(0, 30)}.\n` : ''}Pregunta: ${p}`,
+      content: `Hoy es ${hoyEnChile()}.\n<datos>${datos}</datos>\n${indicadores ? `<indicadores>${indicadores}</indicadores>\n` : ''}${mem ? `<memoria>${mem}</memoria>\n` : ''}${nombre ? `La persona se llama ${String(nombre).slice(0, 30)}.\n` : ''}Pregunta: ${p}`,
     },
   ]
   // La API exige que el primer mensaje sea de la persona.
@@ -156,11 +157,20 @@ function armarMensajes({ pregunta, contexto, historial, nombre, memoria }) {
   return mensajes
 }
 
+/** Si preguntan por el dólar, la UF, etc., agrega el valor oficial del día a los datos. */
+async function conIndicadores(entrada, fetchFn) {
+  if (entrada.indicadores !== undefined || !esIndicador(entrada.pregunta)) return entrada
+  const texto = textoIndicadores(await indicadoresHoy({ fetchFn }))
+  return { ...entrada, indicadores: texto ?? null }
+}
+
 export async function preguntarIA(entrada, { fetchFn = fetch } = {}) {
+  entrada = await conIndicadores(entrada, fetchFn)
   const mensajes = armarMensajes(entrada)
   const sis = sistema(entrada.enLlamada)
   // Actualidad: Gemini con búsqueda en Google (respuesta del día, no de memoria)
-  if (process.env.GEMINI_API_KEY && esActualidad(entrada.pregunta)) {
+  // (si ya están los valores oficiales del día, no hace falta buscar)
+  if (process.env.GEMINI_API_KEY && esActualidad(entrada.pregunta) && !entrada.indicadores) {
     try {
       return limpiar(await preguntarGemini(mensajes, fetchFn, sis + BUSCANDO, { buscar: true }))
     } catch (e) {
@@ -232,10 +242,8 @@ const BUSCANDO =
 async function preguntarGemini(mensajes, fetchFn, sis = PERSONALIDAD, { buscar = false } = {}) {
   const modelos = process.env.GEMINI_MODELO ? [process.env.GEMINI_MODELO] : ['gemini-flash-latest', 'gemini-2.5-flash']
   // Sin "pensar" en voz baja: responde en ~1 s en vez de ~5 s. Si un modelo no acepta apagarlo, se pide igual sin eso.
-  const intentos = modelos.flatMap((m) => [
-    { m, rapido: true },
-    { m, rapido: false },
-  ])
+  // Buscando en Google conviene dejarlo pensar: sin eso a veces contesta sin buscar.
+  const intentos = modelos.flatMap((m) => (buscar ? [{ m, rapido: false }] : [{ m, rapido: true }, { m, rapido: false }]))
   for (const { m, rapido } of intentos) {
     const r = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: 'POST',
@@ -281,8 +289,12 @@ export function primeraFrase(t) {
  * usa el camino normal (respaldo Haiku o Gemini) y no hay primera frase.
  */
 export async function preguntarIAEnVivo(entrada, { alPrimera = () => {}, fetchFn = fetch } = {}) {
+  entrada = await conIndicadores(entrada, fetchFn)
   const mensajes = armarMensajes(entrada)
-  if (!process.env.ANTHROPIC_API_KEY || (process.env.GEMINI_API_KEY && esActualidad(entrada.pregunta)))
+  if (
+    !process.env.ANTHROPIC_API_KEY ||
+    (process.env.GEMINI_API_KEY && esActualidad(entrada.pregunta) && !entrada.indicadores)
+  )
     return { texto: await preguntarIA(entrada, { fetchFn }), primera: null }
   let r
   try {

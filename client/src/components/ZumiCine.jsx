@@ -252,13 +252,14 @@ export default function ZumiCine({
   // cerrada y espera ahí. Así nunca queda con la boca abierta callado ni la mueve antes de hablar.
   const bocas = useRef({})
   useEffect(() => {
-    if (bocas.current[escena] !== undefined) return
+    // solo las escenas con tomas hablando traen boca.json
+    if (bocas.current[escena] !== undefined || !tomas.length) return
     bocas.current[escena] = null
     fetch(`${RUTA_VIDEOS}${escena}/boca.json`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => (bocas.current[escena] = d))
       .catch(() => {})
-  }, [escena])
+  }, [escena, tomas.length])
   useEffect(() => {
     if (!hablando || !activo?.startsWith('habla')) return
     const v = capas.current[activo]
