@@ -15,6 +15,9 @@ export function usarMarco(esNativa) {
 }
 
 export function montarMarco() {
+  // La portada de index.html (foto de ZUMI a lo ancho) es para el teléfono. En el marco, la app de adentro
+  // muestra la suya; si quedara aquí, cubriría toda la ventana con la foto estirada hasta 2,5 s.
+  document.getElementById('splash')?.remove()
   const q = new URLSearchParams(location.search)
   q.set('marco', '1')
   q.delete('telefono')
