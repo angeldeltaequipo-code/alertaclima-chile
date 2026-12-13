@@ -312,7 +312,11 @@ async function preguntarZumiBase(pregunta, datos, historial = [], _opciones = {}
     !otraComuna(S?.comunaPedida(pregunta)) &&
     !/\b(voy|vamos|viajo|viajamos|me voy|nos vamos)\b.* (a|para|pa) [a-z]/.test(tt)
   ) {
-    const ia = await preguntarConIA(pregunta, datos, historial, S, { esperaMs: 9000 })
+    const ia = await preguntarConIA(pregunta, datos, historial, S, {
+      esperaMs: 12000,
+      enVivo: true,
+      alPrimera: _opciones.alPrimera,
+    })
     if (ia) return ia
   }
   // 0,5. Conversación de verdad: «y mañana», «sí», «no sé», «hace frío», «voy a Viña»… con datos en vivo.
@@ -369,11 +373,47 @@ async function preguntarZumiBase(pregunta, datos, historial = [], _opciones = {}
   return { texto: responderSinIA(pregunta, datos), fuente: 'zumi' }
 }
 
+/** Lee la respuesta «en vivo» del servidor: una línea JSON por evento (primero la primera frase, al final todo). */
+async function leerEnVivo(cuerpo, alPrimera) {
+  const lector = cuerpo.getReader()
+  const dec = new TextDecoder()
+  let buf = ''
+  let primera = null
+  let fin = null
+  for (;;) {
+    const { value, done } = await lector.read()
+    if (value) buf += dec.decode(value, { stream: true })
+    const lineas = buf.split('\n')
+    buf = done ? '' : lineas.pop()
+    for (const l of lineas) {
+      if (!l.trim()) continue
+      let d
+      try {
+        d = JSON.parse(l)
+      } catch {
+        continue
+      }
+      if (d.primera && !primera) {
+        primera = d.primera
+        try {
+          alPrimera?.(primera)
+        } catch {
+          /* que no corte la lectura */
+        }
+      } else if (d.respuesta || d.error) fin = d
+    }
+    if (done) break
+  }
+  // ya dijo la primera frase y se cortó el resto: se queda con eso (no cambia de respuesta a mitad)
+  if (!fin?.respuesta) return primera ? { respuesta: primera, resto: '', primera } : null
+  return { ...fin, primera }
+}
+
 /**
  * Le pregunta a Claude (en el servidor) con los datos en vivo de su comuna. Devuelve la respuesta,
  * el aviso del límite del plan, o null si no hay IA, no hay internet o tardó (entonces responde ZUMI solo).
  */
-async function preguntarConIA(pregunta, datos, historial, S, { esperaMs = 22000 } = {}) {
+async function preguntarConIA(pregunta, datos, historial, S, { esperaMs = 22000, enVivo = false, alPrimera } = {}) {
   if (!navigator.onLine || !(await hayIA())) return null
   try {
     const r = await fetch(`${API_URL}/api/zumi/preguntar`, {
@@ -389,9 +429,17 @@ async function preguntarConIA(pregunta, datos, historial, S, { esperaMs = 22000 
         contexto: conSaber(armarContexto(datos), S?.candidatos(pregunta, 3) ?? []),
         historial,
         memoria: resumenParaIA(),
+        // en la llamada: Claude habla en tono de llamada y manda la primera frase apenas la tiene
+        ...(enVivo ? { enVivo: true, enLlamada: true } : {}),
       }),
       signal: AbortSignal.timeout(esperaMs),
     })
+    if (r.ok && /ndjson/.test(r.headers.get('content-type') ?? '') && r.body) {
+      const fin = await leerEnVivo(r.body, alPrimera)
+      if (!fin?.respuesta) return null
+      const aprendio = recordar(fin.recuerdos, 'zumi')
+      return { texto: fin.respuesta, resto: fin.resto ?? null, primera: fin.primera ?? null, fuente: 'ia', aprendio }
+    }
     if (r.ok) {
       const d = await r.json()
       const aprendio = recordar(d.recuerdos, 'zumi')

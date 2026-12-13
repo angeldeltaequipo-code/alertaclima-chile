@@ -13,6 +13,7 @@ import * as labios from './labios'
 import {
   audioDesbloqueado,
   elementoAudio,
+  guardarEnMemoria,
   guardarPendiente,
   pedirFrase,
   vozDescansa,
@@ -572,3 +573,6 @@ export function guionAlerta(alerta, comuna, nombre) {
   f.push('Sigue las indicaciones de Senapred. Si estás en peligro, llama al 133.')
   return f
 }
+
+/** Deja listas en memoria, con la voz de ZUMI, frases que tiene que poder decir al instante. */
+export const prepararFrasesAlInstante = (textos) => guardarEnMemoria(textos.map((t) => paraVoz(t))).catch(() => {})
