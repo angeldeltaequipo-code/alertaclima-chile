@@ -69,21 +69,17 @@ for (const [nombre, desc, actual] of VOCES) {
   art.querySelector('p').textContent = desc
   const b = art.querySelector('button')
   const estado = art.querySelector('.estado')
-  b.addEventListener('click', async () => {
+  b.addEventListener('click', () => {
     if (botonSonando === b && !audio.paused) { audio.pause(); b.textContent = 'Escuchar'; return }
-    if (botonSonando) botonSonando.textContent = 'Escuchar'
+    if (botonSonando && botonSonando !== b) { botonSonando.textContent = 'Escuchar'; botonSonando.disabled = false }
     botonSonando = b
     b.disabled = true; b.textContent = 'Grabando…'; estado.textContent = ''
+    // play() va directo en el toque (si espera, el teléfono bloquea el sonido)
     audio.src = `${API}/api/voz?t=${encodeURIComponent(FRASE)}&voz=${nombre}&f=mp3`
-    try {
-      await new Promise((ok, mal) => { audio.oncanplay = ok; audio.onerror = mal; audio.load() })
-      await audio.play()
-      b.textContent = 'Detener'
-      audio.onended = () => { b.textContent = 'Escuchar' }
-    } catch {
-      b.textContent = 'Escuchar'
-      estado.textContent = 'No se pudo grabar ahora. Prueba de nuevo en un momento.'
-    } finally { b.disabled = false }
+    audio.onplaying = () => { if (botonSonando === b) { b.disabled = false; b.textContent = 'Detener' } }
+    audio.onended = () => { b.textContent = 'Escuchar' }
+    audio.onerror = () => { b.disabled = false; b.textContent = 'Escuchar'; estado.textContent = 'No se pudo grabar ahora. Presiona de nuevo en un momento.' }
+    audio.play().catch(() => { b.disabled = false; b.textContent = 'Escuchar'; estado.textContent = 'Toca otra vez para escuchar (ya quedó grabada).' })
   })
   lista.appendChild(art)
 }
