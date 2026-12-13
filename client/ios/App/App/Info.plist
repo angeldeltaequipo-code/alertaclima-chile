@@ -7,9 +7,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>es</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>AlertaClima usa tu ubicación para mostrarte el clima, los ríos y las zonas seguras de evacuación cerca de ti.</string>
+	<string>ZUMI usa tu ubicación para mostrarte el clima, las alertas, los ríos y las zonas seguras de evacuación cerca de ti.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Para que puedas hablarle a ZUMI y preguntarle por el clima con tu voz.</string>
+	<string>Para que puedas conversar con ZUMI por voz: preguntarle por el clima, las alertas o lo que necesites en tu día.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Para entender lo que le preguntas a ZUMI.</string>
 	<key>NSCameraUsageDescription</key>
