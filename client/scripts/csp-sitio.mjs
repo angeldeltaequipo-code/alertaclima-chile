@@ -30,7 +30,7 @@ function paginas(dir, acc = []) {
     const p = join(dir, n)
     if (n === 'app') continue // la app ya trae su CSP desde Vite
     if (statSync(p).isDirectory()) paginas(p, acc)
-    else if (n.endsWith('.html')) acc.push(p)
+    else if (n.endsWith('.html') && !/^google[0-9a-f]+\.html$/.test(n)) acc.push(p) // el archivo de verificación de Google no es una página
   }
   return acc
 }
