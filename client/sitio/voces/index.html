@@ -29,7 +29,7 @@ h1{font-variation-settings:'wdth' 66;font-weight:850;font-size:clamp(36px,9vw,52
 button{font:inherit;font-weight:750;font-size:16px;min-height:48px;min-width:112px;padding:0 18px;border-radius:999px;border:0;background:var(--panda);color:#fff;cursor:pointer}
 button:hover{background:var(--panda-hondo)}
 button[disabled]{background:#b9c3cc;cursor:wait}
-.estado{font-size:14px;color:var(--pizarra);min-height:20px;margin-top:2px}
+.voz audio{width:100%;margin-top:10px;height:44px}
 .pie{margin-top:28px;font-size:16px;color:var(--pizarra)}
 </style>
 </head>
@@ -37,7 +37,7 @@ button[disabled]{background:#b9c3cc;cursor:wait}
 <main class="envoltura">
   <div class="marca"><img src="/img/zumi-icono-64.png" alt="">ZUMI</div>
   <h1>Elige la voz de ZUMI</h1>
-  <p class="lead">Las 9 voces dicen la misma frase, con acento chileno y como un panda rojo chico y alegre. La primera vez cada una tarda unos segundos en grabarse.</p>
+  <p class="lead">Las 9 voces dicen la misma frase, con acento chileno y como un panda rojo chico y alegre. Toca ▶ en cada una. La primera vez puede tardar unos segundos en empezar a sonar.</p>
   <p class="frase" id="frase"></p>
   <div class="lista" id="lista"></div>
   <p class="pie">Cuando elijas, escríbele a Claude el nombre de la voz (por ejemplo, «me quedo con Fenrir»).</p>
@@ -57,45 +57,20 @@ const VOCES = [
   ['Zubenelgenubi', 'Casual, como entre amigos'],
 ]
 document.getElementById('frase').textContent = '«' + FRASE + '»'
-const audio = new Audio()
-let botonSonando = null
 const lista = document.getElementById('lista')
-const tarjetas = []
 for (const [nombre, desc, actual] of VOCES) {
   const art = document.createElement('article')
   art.className = 'voz' + (actual ? ' actual' : '')
-  art.innerHTML = `<div class="datos"><h2></h2><p></p><div class="estado" aria-live="polite">Preparando…</div></div><button type="button" disabled>Escuchar</button>`
+  art.innerHTML = `<div class="datos"><h2></h2><p></p><audio controls preload="none"></audio></div>`
   art.querySelector('h2').textContent = nombre
   if (actual) art.querySelector('h2').insertAdjacentHTML('beforeend', '<span class="etiqueta">la de ahora</span>')
   art.querySelector('p').textContent = desc
-  const t = { nombre, b: art.querySelector('button'), estado: art.querySelector('.estado'), url: null }
-  t.b.addEventListener('click', () => {
-    if (!t.url) return
-    if (botonSonando === t.b && !audio.paused) { audio.pause(); t.b.textContent = 'Escuchar'; return }
-    if (botonSonando) botonSonando.textContent = 'Escuchar'
-    botonSonando = t.b
-    audio.src = t.url
-    audio.onended = () => { t.b.textContent = 'Escuchar' }
-    audio.play().then(() => { t.b.textContent = 'Detener' }).catch(() => { t.estado.textContent = 'Toca otra vez para escuchar.' })
-  })
-  tarjetas.push(t)
+  const a = art.querySelector('audio')
+  a.src = `${API}/api/voz?t=${encodeURIComponent(FRASE)}&voz=${nombre}&f=mp3`
+  // una a la vez
+  a.addEventListener('play', () => document.querySelectorAll('audio').forEach((o) => o !== a && o.pause()))
   lista.appendChild(art)
 }
-// Se graban de a una, de arriba hacia abajo (la primera vez cada voz tarda unos segundos)
-async function preparar(t, intento = 1) {
-  t.estado.textContent = intento === 1 ? 'Grabando…' : 'Reintentando…'
-  try {
-    const r = await fetch(`${API}/api/voz?t=${encodeURIComponent(FRASE)}&voz=${t.nombre}&f=mp3`, { signal: AbortSignal.timeout(45000) })
-    if (!r.ok) throw new Error(r.status)
-    t.url = URL.createObjectURL(await r.blob())
-    t.b.disabled = false
-    t.estado.textContent = 'Lista'
-  } catch {
-    if (intento < 3) { await new Promise((ok) => setTimeout(ok, 4000 * intento)); return preparar(t, intento + 1) }
-    t.estado.textContent = 'No se pudo grabar. Recarga la página en un rato.'
-  }
-}
-;(async () => { for (const t of tarjetas) await preparar(t) })()
 </script>
 </body>
 </html>
