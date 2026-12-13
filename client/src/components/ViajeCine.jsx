@@ -170,7 +170,8 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
   const total = Object.keys(sellos).length
   const opciones = useMemo(() => lugar.opciones.map((o, k) => ({ o, k })), [lugar])
 
-  return (
+  // va directo al <body>: así cubre toda la pantalla desde cualquier vista de la app
+  return createPortal(
     <div
       className="viaje-cine fixed inset-0 z-[1200] bg-black text-white"
       role="region"
