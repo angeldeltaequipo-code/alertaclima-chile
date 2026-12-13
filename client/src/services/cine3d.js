@@ -160,6 +160,10 @@ export class Cine3D {
     this.camara.updateMatrixWorld()
     this.tiles.setCamera(this.camara)
     this.tiles.update()
+    if (this.cuadros % 60 === 0) {
+      const p = this.camara.position
+      this.renderer.domElement.dataset.info = `cam ${p.x | 0},${p.y | 0},${p.z | 0} suelo ${this.suelo | 0} extra ${this.extra | 0} libre ${this.libre | 0} modelos ${this.modelos} visibles ${this.tiles.visibleTiles?.size ?? '?'}`
+    }
     this.renderer.render(this.escena, this.camara)
   }
 
