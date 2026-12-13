@@ -2,6 +2,7 @@
 // Google (como un dron) y ZUMI lo narra en off desde una burbujita en la esquina, sin tapar el paisaje.
 // Al final te hace una pregunta: si aciertas, ganas el sello del lugar en tu pasaporte.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { LUGARES, ORBITAS, NARRADOR, climaEn, leerPasaporte, sellar } from '../services/viajes'
 import { describir } from '../services/clima'
 import { alCambiarNarrador, callar, hablar, nombrePreferido, ocupar } from '../services/narrador'
@@ -326,6 +327,7 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }
