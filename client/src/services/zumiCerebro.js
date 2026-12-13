@@ -301,6 +301,20 @@ async function preguntarZumiBase(pregunta, datos, historial = [], _opciones = {}
     )
   )
     return { texto: responderSinIA(pregunta, datos), fuente: 'zumi', rapida: true }
+  // En la llamada ZUMI conversa como Duet: piensa con Claude primero (con los datos en vivo de la comuna).
+  // Las emergencias siguen con sus respuestas verificadas al instante; si Claude no responde a tiempo,
+  // ZUMI sigue con su propia memoria para no quedarse callado.
+  // El clima de otra comuna o de un viaje lo trae ZUMI al momento (Claude no tiene esos datos).
+  const otraComuna = (c) => c && c.cut !== datos.comuna?.cut
+  if (
+    _opciones.conversar &&
+    !QUIERE.emergencia.test(tt) &&
+    !otraComuna(S?.comunaPedida(pregunta)) &&
+    !/\b(voy|vamos|viajo|viajamos|me voy|nos vamos)\b.* (a|para|pa) [a-z]/.test(tt)
+  ) {
+    const ia = await preguntarConIA(pregunta, datos, historial, S, { esperaMs: 9000 })
+    if (ia) return ia
+  }
   // 0,5. Conversación de verdad: «y mañana», «sí», «no sé», «hace frío», «voy a Viña»… con datos en vivo.
   const consejo = /que hago|que hacer|como me (cuido|protejo)|consejo|por que|que es (un|una|el|la)|que significa/.test(
     sinTildes(pregunta),
@@ -346,45 +360,54 @@ async function preguntarZumiBase(pregunta, datos, historial = [], _opciones = {}
   if (m.tipo === 'responder') return { texto: m.texto, fuente: 'zumi', rapida: true }
   if (esPreguntaRapida(pregunta)) return { texto: responderSinIA(pregunta, datos), fuente: 'zumi', rapida: true }
   // La IA responde a todos (con o sin cuenta), con un cupo diario; sin internet sigue la memoria.
-  if (navigator.onLine && (await hayIA())) {
-    try {
-      const r = await fetch(`${API_URL}/api/zumi/preguntar`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          ...cabeceraSesion(),
-          ...(idInstalacion() ? { 'x-zumi-instalacion': idInstalacion() } : {}),
-        },
-        // la IA recibe además las respuestas verificadas de la memoria de ZUMI más parecidas (base para no inventar)
-        body: JSON.stringify({
-          pregunta,
-          contexto: conSaber(armarContexto(datos), S?.candidatos(pregunta, 3) ?? []),
-          historial,
-          memoria: resumenParaIA(),
-        }),
-        signal: AbortSignal.timeout(22000),
-      })
-      if (r.ok) {
-        const d = await r.json()
-        const aprendio = recordar(d.recuerdos, 'zumi')
-        return { texto: d.respuesta, fuente: 'ia', aprendio }
-      }
-      if (r.status === 429) {
-        const d = await r.json()
-        // Llegó al límite diario del plan gratis: ZUMI lo dice y luego se muestra el plan Familia.
-        if (d.motivo === 'limite-plan')
-          setTimeout(() => window.dispatchEvent(new CustomEvent('ac:abrir-planes', { detail: 'zumi' })), 4500)
-        return { texto: d.error, fuente: 'zumi' }
-      }
-    } catch {
-      /* sin red o lento: responde ZUMI solo */
-    }
-  }
+  const ia = await preguntarConIA(pregunta, datos, historial, S)
+  if (ia) return ia
   // 4. Algo parecido en su memoria (o pedir que lo diga de otra forma), o sus propias reglas; nunca «no sé».
   if (m.tipo === 'quizas') return { texto: m.texto, fuente: 'zumi' }
   // Dudar en voz alta entre dos frases de su memoria suena robótico: mejor reconocer que no sabe y seguir conversando.
   if (m.tipo === 'aclarar') return { texto: noSe(datos.nombre), fuente: 'zumi' }
   return { texto: responderSinIA(pregunta, datos), fuente: 'zumi' }
+}
+
+/**
+ * Le pregunta a Claude (en el servidor) con los datos en vivo de su comuna. Devuelve la respuesta,
+ * el aviso del límite del plan, o null si no hay IA, no hay internet o tardó (entonces responde ZUMI solo).
+ */
+async function preguntarConIA(pregunta, datos, historial, S, { esperaMs = 22000 } = {}) {
+  if (!navigator.onLine || !(await hayIA())) return null
+  try {
+    const r = await fetch(`${API_URL}/api/zumi/preguntar`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...cabeceraSesion(),
+        ...(idInstalacion() ? { 'x-zumi-instalacion': idInstalacion() } : {}),
+      },
+      // la IA recibe además las respuestas verificadas de la memoria de ZUMI más parecidas (base para no inventar)
+      body: JSON.stringify({
+        pregunta,
+        contexto: conSaber(armarContexto(datos), S?.candidatos(pregunta, 3) ?? []),
+        historial,
+        memoria: resumenParaIA(),
+      }),
+      signal: AbortSignal.timeout(esperaMs),
+    })
+    if (r.ok) {
+      const d = await r.json()
+      const aprendio = recordar(d.recuerdos, 'zumi')
+      return { texto: d.respuesta, fuente: 'ia', aprendio }
+    }
+    if (r.status === 429) {
+      const d = await r.json()
+      // Llegó al límite diario del plan gratis: ZUMI lo dice y luego se muestra el plan Familia.
+      if (d.motivo === 'limite-plan')
+        setTimeout(() => window.dispatchEvent(new CustomEvent('ac:abrir-planes', { detail: 'zumi' })), 4500)
+      return { texto: d.error, fuente: 'zumi' }
+    }
+  } catch {
+    /* sin red o lento: responde ZUMI solo */
+  }
+  return null
 }
 
 // Lo que siente la persona («estoy preocupado por mi mamá…»), para responder con cariño antes que con datos

@@ -95,6 +95,7 @@ import Porton from './components/Porton'
 import Seguimiento from './components/Seguimiento'
 import EnviarUbicacion from './components/EnviarUbicacion'
 import { retomarEnvio, seguimientoEnDireccion } from './services/ubicacionViva'
+import { hayOido } from './services/oido'
 const FichaFoco = lazySeguro(() => import('./components/FichaFoco'))
 const TrasSismo = lazySeguro(() => import('./components/TrasSismo'))
 const PantallaSOS = lazySeguro(() => import('./components/SOS').then((m) => ({ default: m.PantallaSOS })))
@@ -652,9 +653,8 @@ export default function App() {
     )
   }
 
-  // Hablar con ZUMI por voz necesita reconocimiento de voz del navegador (Chrome, Safari, Edge).
-  const puedeLlamarZumi =
-    typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
+  // Hablar con ZUMI por voz: en la app usa el oído del teléfono; en la web, el del navegador (Chrome, Safari, Edge).
+  const puedeLlamarZumi = hayOido()
   const datosZumi = {
     comuna,
     ahora: condicionesActuales(clima.datos?.ahora, obs),

@@ -29,6 +29,7 @@ import { PELICULAS, consejoDelDia, frasePelicula, peliculaPara, vistaHoy, yaVist
 import { NIVELES, alertaPrincipal } from '../services/alertas'
 import { NARRADOR } from '../services/viajes'
 import { emocionDe } from '../services/zumiEmocion'
+import { esAppNativa, escucharTurnoNativo } from '../services/oido'
 
 /** Alto de ZUMI según la pantalla: grande, pero dejando sitio a los datos y a los subtítulos. */
 function useNarrador() {
@@ -327,7 +328,7 @@ export default function EstudioZumi({
     ref.current?.focus()
     // Desde la portada: llamada directa o una pregunta ya hecha; si no, el reporte.
     if (inicio?.modo === 'llamada') {
-      if (SR) llamar()
+      if (OYE) llamar()
       else {
         setConversa(true)
         hablar(enTrozos('¡Hola! ¡Aquí ZUMI! Escríbeme lo que quieras saber.'), { silencio })
@@ -336,7 +337,7 @@ export default function EstudioZumi({
       // lo que ZUMI te había preguntado en la portada: así entiende «sí», «mañana», «a Viña»…
       if (inicio.contexto) historial.current = [{ rol: 'zumi', texto: inicio.contexto }]
       // Si le respondiste con un audio, la conversación sigue por voz: ZUMI responde, pregunta y te escucha.
-      if (inicio.porVoz && SR) {
+      if (inicio.porVoz && OYE) {
         setLlamada(true)
         setInicioLlamada(Date.now())
       }
@@ -385,7 +386,8 @@ export default function EstudioZumi({
       () => hablar([MULETILLAS[Math.floor(Math.random() * MULETILLAS.length)]], { silencio }),
       650,
     )
-    const r = await preguntarZumi(q, { ...datos, nombre: quien }, historial.current, { conCuenta })
+    // En la llamada piensa con Claude primero (como Duet); fuera de ella, su memoria rápida va antes.
+    const r = await preguntarZumi(q, { ...datos, nombre: quien }, historial.current, { conCuenta, conversar: llamada })
     clearTimeout(muletilla)
     // Las respuestas rápidas también siguen la conversación con una pregunta de vuelta
     let dicho = conPreguntaDeVuelta(r.texto, q)
@@ -409,7 +411,68 @@ export default function EstudioZumi({
   const SR = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
   // En iPhone, abrir el micrófono mientras suena la voz la baja de volumen: ahí se interrumpe tocando a ZUMI.
   const IOS = typeof navigator !== 'undefined' && /iP(hone|ad|od)/.test(navigator.userAgent)
+  // En la app (Android/iPhone) el reconocimiento del navegador no funciona: se usa el del teléfono.
+  const NATIVO = esAppNativa()
+  const OYE = NATIVO || Boolean(SR)
+  // Un turno con el oído del teléfono: escucha hasta que te callas y le pasa lo que dijiste a ZUMI.
+  const escucharNativo = () => {
+    if (escuchando) {
+      reconocedor.current?.stop?.()
+      return
+    }
+    callar()
+    vigia.current = false
+    let cancelado = false
+    const turno = escucharTurnoNativo({
+      alParcial: (t) => {
+        setOido(t)
+        setPregunta(t)
+        if (Date.now() - ultimoAsentir.current > 2600) {
+          ultimoAsentir.current = Date.now()
+          setGestoOido(`curioso:${Date.now()}`)
+        }
+      },
+    })
+    const control = {
+      stop: () => turno.stop(),
+      abort: () => {
+        cancelado = true
+        turno.abort()
+      },
+    }
+    reconocedor.current = control
+    setEscuchando(true)
+    turno.termino
+      .then((t) => {
+        if (reconocedor.current === control) reconocedor.current = null
+        setEscuchando(false)
+        setOido('')
+        if (cancelado) return
+        if (t) {
+          silenciosLlamada.current = 0
+          preguntoSiSigue.current = false
+          preguntar(t)
+          return
+        }
+        // escribiendo no cuenta como silencio
+        if (!document.activeElement?.matches?.('input, textarea')) silenciosLlamada.current += 1
+      })
+      .catch((err) => {
+        if (reconocedor.current === control) reconocedor.current = null
+        setEscuchando(false)
+        setOido('')
+        colgar(
+          err?.permiso
+            ? 'Necesito permiso para usar el micrófono. Puedes escribirme cuando quieras.'
+            : 'No pude usar el micrófono de este teléfono. Puedes escribirme cuando quieras.',
+        )
+      })
+  }
   const escuchar = ({ interrumpir = false } = {}) => {
+    if (NATIVO) {
+      if (!interrumpir) escucharNativo()
+      return
+    }
     if (!SR) return
     if (escuchando) {
       reconocedor.current?.stop()
@@ -492,7 +555,8 @@ export default function EstudioZumi({
   }
   const colgar = (despedida = '¡Fue genial hablar contigo! Aquí estaré cuando me necesites. ¡Chao, chao!') => {
     setLlamada(false)
-    reconocedor.current?.stop()
+    // al colgar se descarta lo que estaba oyendo (no se manda una pregunta a medias)
+    reconocedor.current?.abort?.()
     window.dispatchEvent(new CustomEvent('ac:zumi-momento', { detail: 'adios' }))
     setUltima({ pregunta: null, texto: despedida, fuente: 'zumi' })
     hablar(enTrozos(despedida), { silencio })
@@ -501,11 +565,11 @@ export default function EstudioZumi({
   useEffect(() => {
     // Mientras ZUMI habla, el oído queda abierto para que lo puedas interrumpir hablando.
     // (Solo con audífonos: por los parlantes el micrófono oía a ZUMI y se respondía a sí mismo. Se interrumpe tocándolo.)
-    if (llamada && SR && !IOS && conAudifonos.current && e.hablando && !pensando && !escuchando) {
+    if (llamada && SR && !NATIVO && !IOS && conAudifonos.current && e.hablando && !pensando && !escuchando) {
       const t = setTimeout(() => escuchar({ interrumpir: true }), 700)
       return () => clearTimeout(t)
     }
-    if (!llamada || !SR || e.hablando || pensando || escuchando) return
+    if (!llamada || !OYE || e.hablando || pensando || escuchando) return
     // Si no oye nada, primero pregunta si sigues ahí; recién después de un buen rato se despide.
     if (silenciosLlamada.current >= 2 && !preguntoSiSigue.current) {
       preguntoSiSigue.current = true
@@ -856,7 +920,7 @@ export default function EstudioZumi({
           )}
           {conversa && !llamada && (
             <div className="mt-3">
-              {SR && !pensando && !e.hablando && (
+              {OYE && !pensando && !e.hablando && (
                 <button type="button" onClick={llamar} className="boton-primario mb-2 w-full text-[16px]">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" />
@@ -910,7 +974,7 @@ export default function EstudioZumi({
                   placeholder={escuchando ? 'Te escucho…' : `Pregúntale algo a ${NOMBRE}`}
                   className="min-h-13 min-w-0 flex-1 rounded-full border border-white/25 bg-black/45 px-4 py-3 text-[16px] text-white backdrop-blur-md placeholder:text-white/60"
                 />
-                {SR && (
+                {OYE && (
                   <button
                     type="button"
                     onClick={() => escuchar()}
@@ -955,7 +1019,7 @@ export default function EstudioZumi({
               >
                 Saltar y preguntarle algo
               </button>
-              {SR && (
+              {OYE && (
                 <button type="button" onClick={llamar} className="boton-primario min-h-12 flex-1 text-[15px]">
                   Llamar a ZUMI
                 </button>
