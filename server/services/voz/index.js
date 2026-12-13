@@ -48,6 +48,12 @@ export const VOCES_PRUEBA = [
   'Zubenelgenubi',
 ]
 
+// Para los modelos que no aceptan el estilo como metadato: la misma idea en una instrucción corta.
+// (Antes aquí decía «en español latino» fijo, y por eso el acento chileno nunca llegaba a la voz.)
+export const INSTRUCCION_CORTA =
+  process.env.ZUMI_INSTRUCCION_VOZ ??
+  'Di con acento chileno bien marcado, como un niño de Santiago de Chile (entonación cantadita que sube al final, rápido, la «s» final suave o aspirada, nada de acento mexicano ni neutro), con la voz de un panda rojo joven, alegre, cariñoso y con mucha energía:'
+
 /** Qué modelo generó la última frase (diagnóstico: distintos modelos suenan distinto). */
 export let ultimoModelo = null
 const SIN_METADATOS = new Set()
@@ -59,7 +65,7 @@ export async function vozGemini(texto, { fetchFn = fetch, estilo = ESTILO_ZUMI, 
     const contenido = sinMeta
       ? {
           type: 'text',
-          text: `Di con la voz de un panda rojo joven, alegre, cariñoso y con mucha energía, en español latino: ${texto}`,
+          text: `${INSTRUCCION_CORTA} ${texto}`,
         }
       : { type: 'text', text: texto, annotations: [{ type: 'speech_metadata', style: estilo }] }
     const r = await fetchFn('https://generativelanguage.googleapis.com/v1beta/interactions', {
@@ -201,7 +207,7 @@ function anotarCupo(error) {
 const clave = (t) =>
   createHash('sha1')
     .update(
-      `${proveedorVoz()}|${VOZ_ZUMI()}|${MODELO_VOZ()}|${JSON.stringify(ajustesVoz())}|${proveedorVoz() === 'gemini' ? ESTILO_ZUMI : ''}|${t}`,
+      `${proveedorVoz()}|${VOZ_ZUMI()}|${MODELO_VOZ()}|${JSON.stringify(ajustesVoz())}|${proveedorVoz() === 'gemini' ? `${ESTILO_ZUMI}|${INSTRUCCION_CORTA}|cl2` : ''}|${t}`,
     )
     .digest('hex')
 
