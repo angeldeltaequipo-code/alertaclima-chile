@@ -21,6 +21,7 @@ const EXTRA = {
     connect: ['https://alertaclima-api.onrender.com'],
   },
   'parte/index.html': { connect: ['https://alertaclima-api.onrender.com'] },
+  'voces/index.html': { media: ['https://alertaclima-api.onrender.com'], connect: ['https://alertaclima-api.onrender.com'] },
   'index.html': { script: ['https://connect.facebook.net'], img: ['https://www.facebook.com'], connect: ['https://alertaclima-api.onrender.com', 'https://www.facebook.com'] },
 }
 
@@ -47,7 +48,7 @@ for (const archivo of paginas(raiz)) {
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com ${(extra.style ?? []).join(' ')}`.trim(),
     "font-src 'self' data: https://fonts.gstatic.com",
     `img-src 'self' data: blob: ${(extra.img ?? []).join(' ')}`.trim(),
-    "media-src 'self' blob: data:",
+    `media-src 'self' blob: data: ${(extra.media ?? []).join(' ')}`.trim(),
     `connect-src 'self' ${(extra.connect ?? []).join(' ')}`.trim(),
     "frame-src 'none'",
     "object-src 'none'",
