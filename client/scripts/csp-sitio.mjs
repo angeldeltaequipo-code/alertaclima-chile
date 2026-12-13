@@ -40,7 +40,8 @@ for (const archivo of paginas(raiz)) {
   const rel = archivo.slice(raiz.length).replace(/^\/+/, '')
   let html = readFileSync(archivo, 'utf8')
   if (/http-equiv="Content-Security-Policy"/i.test(html)) continue // la página ya trae la suya (panel)
-  const extra = EXTRA[rel] ?? {}
+  // las páginas de comunas cargan el clima, las alertas y la luz en vivo
+  const extra = EXTRA[rel] ?? (rel.startsWith('comuna/') ? { connect: ['https://api.open-meteo.com', 'https://alertaclima-api.onrender.com'] } : {})
   const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
   const csp = [
     "default-src 'self'",
