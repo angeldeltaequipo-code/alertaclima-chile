@@ -1043,6 +1043,9 @@ export function enTrozos(texto) {
     if (ult && (ult.length < 28 || p.length < 14)) out[out.length - 1] = `${ult} ${p}`
     else out.push(p)
   }
+  // El primer trozo, corto: su voz se graba en 2–3 s y ZUMI empieza a hablar mientras se graba el resto
+  const c = out[0]?.length > 55 ? out[0].indexOf(', ', 12) : -1
+  if (c > 0 && c < 60) out.splice(0, 1, out[0].slice(0, c + 1), out[0].slice(c + 2))
   return out.length ? out : [String(texto ?? '')]
 }
 
