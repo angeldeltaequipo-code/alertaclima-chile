@@ -96,7 +96,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--panda);outline
         escuchar.textContent = 'Detener'
         function siguiente() {
           if (i >= frases.length) { audio = null; escuchar.textContent = 'Escuchar con la voz de ZUMI'; return }
-          audio = new Audio(API + '/api/voz?t=' + encodeURIComponent(frases[i++].trim()) + '&f=mp3')
+          audio = new Audio(API + '/api/voz?t=' + encodeURIComponent(frases[i++].trim()) + '&f=mp3&v=autonoe-canchero')
           audio.onended = siguiente; audio.onerror = siguiente
           audio.play().catch(siguiente)
         }

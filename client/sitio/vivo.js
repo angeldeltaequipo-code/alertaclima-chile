@@ -56,7 +56,7 @@
     function decir(n) {
       var t = ESCENAS[n].texto
       marcarBoton(true, 'Cargando…')
-      voz.src = API + '/api/voz?t=' + encodeURIComponent(t) + '&f=mp3'
+      voz.src = API + '/api/voz?t=' + encodeURIComponent(t) + '&f=mp3&v=autonoe-canchero'
       voz.play().then(function () { if (hablando) marcarBoton(true) }).catch(function () {
         marcarBoton(false, 'Voz no disponible ahora')
         setTimeout(function () { if (!hablando) marcarBoton(false) }, 2500)
