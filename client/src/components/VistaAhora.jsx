@@ -16,6 +16,7 @@ import HoyEnDiez from './HoyEnDiez'
 import MundoAhora from './MundoAhora'
 import AireZumi from './AireZumi'
 import EstoyBien from './EstoyBien'
+import InvitaTester from './InvitaTester'
 import { leerGrupo } from '../services/familiaGPS'
 const EspacioSpaceX = lazySeguro(() => import('./EspacioSpaceX'))
 import { riesgoAluvion } from '../services/aluvion'
@@ -187,6 +188,9 @@ export default function VistaAhora({ clima, comuna, enLinea, nombre = null, resu
         <HoyEnDiez punto={datos.punto} horas={horas} dias={dias} ahora={ahora} />
       </Resguardo>
       {invitacion}
+      <Resguardo>
+        <InvitaTester />
+      </Resguardo>
 
       {(ahora.lloviendoEnEstacion || lluviaAhora) && (
         <p className="rounded-2xl bg-lluvia/15 px-3 py-2 text-[15px] font-bold text-lluvia-texto" role="status">

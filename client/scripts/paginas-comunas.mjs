@@ -158,6 +158,7 @@ fetch(API+'/api/luz?cut='+C.cut).then(function(r){if(!r.ok)throw 0;return r.json
 <p>ZUMI es un panda rojo que te cuida: te avisa si hay una alerta o un sismo fuerte en ${esc(c.nombre)}, te cuenta el clima con su voz y te deja ver a tu familia en un mapa. Gratis.</p>
 <a class="boton" href="/app/">Abrir ZUMI</a>
 <p><a href="/temblor-hoy/">¿Tembló? Mira los últimos sismos en Chile</a></p>
+<p class="tarjeta"><b>¿Tienes Android?</b> Ayúdanos a llegar a Google Play: Google pide que 12 personas prueben ZUMI durante 14 días. <a href="/testers/">Quiero ser tester</a></p>
 <h2>Comunas cercanas</h2>
 <ul class="vecinas">${vecinas.map(({ o }) => `<li><a href="/comuna/${o.slug}/">${esc(o.nombre)}</a></li>`).join('')}</ul>
 <footer>Datos: Open-Meteo (clima), SENAPRED (alertas) y SEC (cortes de luz). En una emergencia llama al 131 (SAMU), 132 (Bomberos) o 133 (Carabineros).</footer>

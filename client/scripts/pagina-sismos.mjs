@@ -130,6 +130,7 @@ const html = `<!doctype html>
 <h2>Que ZUMI te avise</h2>
 <p>ZUMI es un panda rojo que te cuida: te avisa cuando hay un sismo fuerte o una alerta oficial en tu comuna, y te deja ver en un mapa que tu familia está bien. ZUMI no predice terremotos (nadie puede): te avisa lo que ya pasó, rápido y claro. Gratis.</p>
 <a class="boton" href="/app/">Abrir ZUMI</a>
+<p class="tarjeta"><b>¿Tienes Android?</b> Ayúdanos a llegar a Google Play: Google pide que 12 personas prueben ZUMI durante 14 días. <a href="/testers/">Quiero ser tester</a></p>
 <h2>Preguntas frecuentes</h2>
 ${PREGUNTAS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('\n')}
 <p style="margin-top:24px"><a href="/comunas/">Clima y alertas en tu comuna</a></p>
