@@ -31,6 +31,8 @@ export default function CortesLuz({ comuna }) {
   const nombre = comuna?.nombre ?? 'tu comuna'
   const r = d ? rumbo(d.tendencia) : null
   const otras = d ? d.top.filter((c) => c.cut !== cut).slice(0, 3) : []
+  // Si la SEC no responde, la tarjeta no aparece (mejor nada que un aviso de error)
+  if (estado.error && !d) return null
 
   return (
     <section aria-labelledby="t-luz" className="tarjeta">
