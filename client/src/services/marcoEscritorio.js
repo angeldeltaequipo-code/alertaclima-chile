@@ -41,6 +41,14 @@ export function montarMarco() {
   .zm-tel{position:relative;width:min(410px,calc((100vh - 48px) * .47));height:min(880px,calc(100vh - 48px));border-radius:54px;padding:12px;background:#05090f;
     box-shadow:0 0 0 2px #2b3a4c,0 40px 90px -20px rgba(0,0,0,.8)}
   .zm-tel iframe{width:100%;height:100%;border:0;border-radius:42px;background:#000;display:block}
+  /* Si la ventana se achica después de abrir (o en el modo responsive de Chrome), la app ocupa todo
+     en vez de dejar el texto cortado: igual que se ve en un teléfono. */
+  @media (max-width:999px),(max-height:619px){
+    .zm{display:block;padding:0;height:100%}
+    .zm-txt{display:none}
+    .zm-tel{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none}
+    .zm-tel iframe{border-radius:0}
+  }
   `
   document.head.append(st)
   const raiz = document.getElementById('root')
