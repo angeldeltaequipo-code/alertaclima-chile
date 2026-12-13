@@ -21,6 +21,7 @@ const EXTRA = {
     connect: ['https://alertaclima-api.onrender.com'],
   },
   'parte/index.html': { connect: ['https://alertaclima-api.onrender.com'] },
+  'temblor-hoy/index.html': { connect: ['https://alertaclima-api.onrender.com'] },
   'voces/index.html': { media: ['https://alertaclima-api.onrender.com'], connect: ['https://alertaclima-api.onrender.com'] },
   'index.html': { script: ['https://connect.facebook.net'], img: ['https://www.facebook.com'], connect: ['https://alertaclima-api.onrender.com', 'https://www.facebook.com'] },
 }
