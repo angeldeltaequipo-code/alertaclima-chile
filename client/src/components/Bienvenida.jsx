@@ -222,7 +222,7 @@ export default function Bienvenida({ onElegir, onBuscar, onTerminar, cuenta, com
         try {
           const c = await comunaEnPunto(coords.latitude, coords.longitude)
           if (c) elegir(c.cut, { lat: coords.latitude, lng: coords.longitude })
-          else setMensaje('Tu ubicación no está en Chile. Escribe tu comuna.')
+          else setMensaje('Estás fuera de Chile. ZUMI es para comunas chilenas: toca una de abajo para probarla (por ejemplo Santiago).')
         } catch {
           setMensaje('No pudimos ubicar tu comuna. Escríbela aquí arriba.')
         } finally {
