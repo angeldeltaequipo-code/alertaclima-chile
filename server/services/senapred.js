@@ -255,3 +255,26 @@ export const fuenteSenapred = {
     return estado.alertas.filter((a) => a.comunas.includes(cut)).map(({ comunas, ...a }) => ({ ...a, revisada_en: estado.ok.toISOString() }))
   },
 }
+
+/** Todas las alertas vigentes del país (para la página «Alertas SENAPRED hoy»), con las regiones que cubren. */
+const nombreRegion = Object.fromEntries(REGIONES.map((r) => [r.id, r.nombre]))
+const regionDeCut = Object.fromEntries(COMUNAS.map((c) => [c.cut, c.reg]))
+export async function alertasDeChile() {
+  if (!estado.alertas) {
+    if (!estado.cargando) actualizar()
+    await Promise.race([estado.cargando, new Promise((r) => setTimeout(r, 12000))])
+  }
+  if (!estado.alertas) throw new Error(estado.error ?? 'SENAPRED aún no responde')
+  return estado.alertas.map(({ comunas, descripcion, ...a }) => ({
+    ...a,
+    descripcion: descripcion ? descripcion.slice(0, 400) : null,
+    nComunas: comunas.length,
+    regiones: [...new Set(comunas.map((c) => nombreRegion[regionDeCut[c]]).filter(Boolean))],
+    revisada_en: estado.ok.toISOString(),
+  }))
+}
+
+export function _cargarAlertasDePrueba(alertas) {
+  Object.assign(estado, { alertas, ok: new Date(), error: null })
+}
+

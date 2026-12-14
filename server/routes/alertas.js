@@ -10,7 +10,7 @@ import {
   horasSinConfirmar,
   listarAlertasAdmin,
 } from '../services/alertas.js'
-import { estadoSenapred } from '../services/senapred.js'
+import { alertasDeChile, estadoSenapred } from '../services/senapred.js'
 import { fotosPorRevisar, leerFotoAdmin, revisarFoto } from '../services/fotos.js'
 import { reportePorId } from '../services/reportes.js'
 import { contarSuscritos, notificarAlerta, tipoDeAviso } from '../services/notificaciones.js'
@@ -22,6 +22,15 @@ export function alertasRouter() {
     try {
       const alertas = await alertasDeComuna(pool, req.query.comuna)
       res.set('Cache-Control', 'no-store').json({ alertas, horasSinConfirmar: horasSinConfirmar(), hora: new Date().toISOString(), senapred: estadoSenapred() })
+    } catch (e) {
+      next(e)
+    }
+  })
+  // Todo el país, para la página pública «Alertas SENAPRED hoy». Se puede guardar 5 minutos.
+  r.get('/chile', async (req, res, next) => {
+    try {
+      const alertas = await alertasDeChile()
+      res.set('Cache-Control', 'public, max-age=300').json({ alertas, hora: new Date().toISOString(), senapred: estadoSenapred() })
     } catch (e) {
       next(e)
     }
