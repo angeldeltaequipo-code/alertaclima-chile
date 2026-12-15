@@ -35,6 +35,7 @@ export class Cine3D {
   constructor(lienzo, { token, alListo = () => {} }) {
     this.token = token
     this.alListo = alListo
+    window.__cine = this // diagnóstico desde la consola
     this.movil = matchMedia('(pointer: coarse)').matches
     this.renderer = new THREE.WebGLRenderer({
       canvas: lienzo,
