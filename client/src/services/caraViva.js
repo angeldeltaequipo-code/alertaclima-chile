@@ -44,6 +44,8 @@ void main(){
   float a=-rot*wh;
   vec2 q=p-cab*wh;
   q=piv+mat2(cos(a),-sin(a),sin(a),cos(a))*(q-piv);
+  // lejos de la cara (fondo, ropa) no hay gestos que calcular: más liviano para el teléfono
+  if(length((q-nz)/d)>2.6){gl_FragColor=vec4(tex(q),1.);return;}
   // nariz que se mueve apenas (olfatea)
   q.y+=nariz*.035*d*bump(q,nz,vec2(.25*d));
   // cejas

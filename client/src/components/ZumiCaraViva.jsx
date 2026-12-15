@@ -52,9 +52,13 @@ export default function ZumiCaraViva({
       m.ponerAnimo(animoDeFrase(typeof f === 'string' ? f : f?.texto))
     })
     let raf = 0
+    let impar = false
     const cuadro = (t) => {
       raf = requestAnimationFrame(cuadro)
       if (document.hidden || estado.current.pausa) return
+      // en calma basta con 30 cuadros por segundo (ahorra batería); hablando o atento, 60
+      const calma = !estado.current.hablando && !estado.current.modo
+      if (calma && (impar = !impar)) return
       m.ponerHablando(estado.current.hablando)
       m.ponerModo(estado.current.modo)
       m.dibujar(t)
