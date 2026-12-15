@@ -195,6 +195,7 @@ export class CaraViva {
     this.eLenta = 0
     this.animo = { pena: 0, alegria: 0, pregunta: 0 }
     this.r.pena = resorte()
+    this.modo = null
     this.pico = 0
   }
 
@@ -237,6 +238,14 @@ export class CaraViva {
       this.metas.rot = (Math.random() < 0.5 ? -1 : 1) * 0.05
       this.metas.ceja = Math.max(this.metas.ceja, 0.6)
     }
+  }
+
+  /** Mientras no habla: 'escucha' (atento, asiente de a poco) o 'piensa' (mira hacia arriba, de lado). */
+  ponerModo(modo = null) {
+    if (modo === this.modo) return
+    this.modo = modo
+    this.prox.mirada = 0
+    this.prox.gesto = 0
   }
 
   /** Cambia la forma de la boca (visema de labios.js). */
@@ -317,7 +326,17 @@ export class CaraViva {
     par = Math.max(0, Math.min(1, par))
 
     // --- mirada: pequeños saltos; al hablar mira casi siempre a la cámara ---
-    if (ahora >= this.prox.mirada) {
+    const modo = this.hablando ? null : this.modo
+    if (ahora >= this.prox.mirada && modo === 'piensa') {
+      // pensando: mira arriba y a un lado
+      m.mx = (Math.random() < 0.5 ? -1 : 1) * 0.05 * d
+      m.my = -0.035 * d
+      this.prox.mirada = ahora + 1400 + Math.random() * 1200
+    } else if (ahora >= this.prox.mirada && modo === 'escucha') {
+      m.mx = (Math.random() * 2 - 1) * 0.008 * d
+      m.my = 0
+      this.prox.mirada = ahora + 1500 + Math.random() * 1500
+    } else if (ahora >= this.prox.mirada) {
       const lejos = !this.hablando && Math.random() < 0.45
       m.mx = lejos ? (Math.random() * 2 - 1) * 0.045 * d : (Math.random() * 2 - 1) * 0.012 * d
       m.my = lejos ? (Math.random() * 2 - 1) * 0.025 * d : 0
@@ -327,7 +346,15 @@ export class CaraViva {
     seguir(r.my, m.my, 30, dt)
 
     // --- cabeza: inclinación y vaivén; al hablar se mueve con la frase ---
-    if (ahora >= this.prox.gesto) {
+    if (ahora >= this.prox.gesto && modo) {
+      // escuchando: cabeza ladeada, cejas atentas y un leve asentir de vez en cuando
+      m.rot = modo === 'piensa' ? 0.04 * Math.sign(m.mx || 1) : (Math.random() < 0.5 ? -1 : 1) * 0.04
+      if (modo === 'escucha') {
+        m.ceja = Math.max(m.ceja, 0.45)
+        if (Math.random() < 0.6) r.cy.v += 14
+      }
+      this.prox.gesto = ahora + 1600 + Math.random() * 1600
+    } else if (ahora >= this.prox.gesto) {
       m.rot = (Math.random() * 2 - 1) * (this.hablando ? 0.045 : 0.025)
       this.prox.gesto = ahora + (this.hablando ? 1100 : 2600) + Math.random() * 2400
       if (this.hablando && Math.random() < 0.3) m.ceja = Math.max(m.ceja, 0.4)

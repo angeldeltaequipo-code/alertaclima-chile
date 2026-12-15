@@ -586,6 +586,7 @@ export default function EscenarioZumi({
           <ZumiLooks
             onTocar={tocarCharm}
             hablando={suena && !pelicula}
+            modo={grabando ? 'escucha' : null}
             lookId={lookId}
             onCambiar={setLookId}
             onDecir={(f) => {

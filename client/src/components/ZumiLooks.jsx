@@ -141,7 +141,7 @@ export function lookGuardado() {
   }
 }
 
-export default function ZumiLooks({ onTocar, hablando = false, lookId = null, onCambiar, onDecir }) {
+export default function ZumiLooks({ onTocar, hablando = false, modo = null, lookId = null, onCambiar, onDecir }) {
   const [i, setI] = useState(() => {
     try {
       const v = localStorage.getItem(K)
@@ -373,6 +373,7 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
           <ZumiCaraViva
             foto={dia && lk.fotoDia ? lk.fotoDia : lk.id}
             hablando={hablando}
+            modo={modo}
             pausa={Boolean(clip)}
             onListo={setViva}
           />

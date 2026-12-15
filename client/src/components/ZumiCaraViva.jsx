@@ -18,6 +18,7 @@ export default function ZumiCaraViva({
   imagen = null,
   datos = `${RUTA}cara.json`,
   hablando = false,
+  modo = null,
   pausa = false,
   onListo,
   className = 'absolute inset-0 h-full w-full object-cover',
@@ -26,8 +27,8 @@ export default function ZumiCaraViva({
   const lienzo = useRef(null)
   const motor = useRef(null)
   const [visible, setVisible] = useState(false)
-  const estado = useRef({ hablando, pausa })
-  estado.current = { hablando, pausa }
+  const estado = useRef({ hablando, pausa, modo })
+  estado.current = { hablando, pausa, modo }
 
   // crear el motor una vez
   useEffect(() => {
@@ -55,6 +56,7 @@ export default function ZumiCaraViva({
       raf = requestAnimationFrame(cuadro)
       if (document.hidden || estado.current.pausa) return
       m.ponerHablando(estado.current.hablando)
+      m.ponerModo(estado.current.modo)
       m.dibujar(t)
     }
     raf = requestAnimationFrame(cuadro)

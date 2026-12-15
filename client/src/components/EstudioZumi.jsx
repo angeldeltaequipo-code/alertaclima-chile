@@ -715,7 +715,11 @@ export default function EstudioZumi({
         {/* ZUMI en su estudio: video con calidad de película animada, que cambia según lo que pasa */}
         {/* ZUMI presentador: el escenario cambia según el clima, la hora, las alertas y lo que cuenta */}
         {presencia === 'cara' && conLook ? (
-          <ZumiLooks hablando={e.sonando} lookId={lookGuardado()} />
+          <ZumiLooks
+            hablando={e.sonando}
+            modo={pensando ? 'piensa' : escuchando && !vigia.current ? 'escucha' : null}
+            lookId={lookGuardado()}
+          />
         ) : presencia === 'cara' ? (
           <ZumiCine
             peliculas
