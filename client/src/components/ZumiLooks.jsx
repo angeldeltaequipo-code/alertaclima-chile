@@ -113,6 +113,11 @@ export const LOOKS = [
   {
     id: 'deportivo',
     nombre: 'Deportivo',
+    // se presenta al elegirlo (clip de Angel, 15-dic: dice «Hola, vamos a conocernos. Yo soy ZUMI»)
+    saludo: {
+      dia: { clip: 'deportivo-hola', frase: '¡Hola! Vamos a conocernos. Yo soy ZUMI.', desde: 600 },
+      noche: { clip: 'deportivo-hola', frase: '¡Hola! Vamos a conocernos. Yo soy ZUMI.', desde: 600 },
+    },
     // te recuerda tomar agua: al tocarlo o de vez en cuando, y siempre que hace calor
     dichos: [
       {
