@@ -1,8 +1,9 @@
 // La foto del look de ZUMI, viva: parpadea, mira, respira y, al hablar, abre la boca con su voz real
 // (WebGL en tiempo real). Si el teléfono no puede (sin WebGL), no se muestra y queda la foto de siempre.
 import { useEffect, useRef, useState } from 'react'
-import { CaraViva } from '../services/caraViva'
+import { CaraViva, animoDeFrase } from '../services/caraViva'
 import { alCambiarBoca, energiaVoz } from '../services/labios'
+import { alCambiarNarrador } from '../services/narrador'
 
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
 const pedidos = {}
@@ -41,6 +42,14 @@ export default function ZumiCaraViva({
     motor.current = m
     if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('depurar')) window.__cara = m
     const fuera = alCambiarBoca((v) => m.ponerVisema(v))
+    // la cara acompaña lo que dice: preocupado ante un peligro, contento con buenas noticias, curioso al preguntar
+    let fraseVista = null
+    const fueraNarrador = alCambiarNarrador((e) => {
+      const f = e.frases?.[e.frase]
+      if (!e.hablando || f == null || f === fraseVista) return
+      fraseVista = f
+      m.ponerAnimo(animoDeFrase(typeof f === 'string' ? f : f?.texto))
+    })
     let raf = 0
     const cuadro = (t) => {
       raf = requestAnimationFrame(cuadro)
@@ -59,6 +68,7 @@ export default function ZumiCaraViva({
     return () => {
       cancelAnimationFrame(raf)
       fuera()
+      fueraNarrador()
       c.removeEventListener('webglcontextlost', perdido)
       m.destruir()
       motor.current = null

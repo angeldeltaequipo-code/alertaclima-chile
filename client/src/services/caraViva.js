@@ -12,7 +12,7 @@ const FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D T;uniform vec2 S;
 uniform vec2 oI,oD,ojR,nz,bC,bI,bD,piv,mir;
-uniform float d,jaw,anc,pico,son,ceja,parI,parD,rot,resp,nariz;
+uniform float d,jaw,anc,pico,son,ceja,parI,parD,rot,resp,nariz,pena;
 uniform vec2 cab;
 float bump(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return exp(-dot(q,q)*2.2);}
 vec3 tex(vec2 p){return texture2D(T,clamp(p,vec2(.5),S-.5)/S).rgb;}
@@ -49,6 +49,10 @@ void main(){
   // cejas
   vec2 cI=oI+vec2(-.12*d,-.64*d),cD=oD+vec2(.12*d,-.64*d);
   q.y+=ceja*.075*d*(bump(q,cI,vec2(.42*d,.3*d))+bump(q,cD,vec2(.42*d,.3*d)));
+  // preocupación: la parte de adentro de las cejas sube y la de afuera baja (cara de «ojo, cuidado»)
+  float lado=clamp((q.x-nz.x)/(.9*d),-1.,1.);
+  float enCeja=bump(q,cI,vec2(.5*d,.32*d))+bump(q,cD,vec2(.5*d,.32*d));
+  q.y+=pena*.12*d*enCeja*(1.-1.6*abs(lado));
   // mejillas y comisuras al sonreír
   q.y+=son*.045*d*(bump(q,bI+vec2(-.1*d,-.22*d),vec2(.38*d))+bump(q,bD+vec2(.1*d,-.22*d),vec2(.38*d)));
   // ojos que miran: el iris se corre un poco dentro del ojo
@@ -125,6 +129,26 @@ export const FORMAS = {
   o: { abre: 0.82, anc: 0, pico: 1 },
 }
 
+const sinTildes = (x) =>
+  String(x ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+
+/** Cara que pone ZUMI según lo que dice: preocupado ante peligros, contento con buenas noticias,
+ * curioso cuando pregunta. */
+export function animoDeFrase(texto) {
+  // «sin alertas», «no hay alertas» son buenas noticias, no peligro
+  const t = sinTildes(texto).replace(/(sin|no hay|ninguna) alertas?/g, 'sin avisos')
+  const a = { pena: 0, alegria: 0, pregunta: 0 }
+  if (/alerta|cuidado|\bojo\b|peligro|sismo|temblor|tsunami|incendio|evacu|emergencia|aluvion|corte de luz|helada|temporal|tormenta|marejada|precaucion|no salgas|abrigate|lo siento|lamento|triste/.test(t))
+    a.pena = /alerta roja|tsunami|evacu|emergencia|incendio/.test(t) ? 1 : 0.7
+  else if (/genial|excelente|bacan|que bueno|me alegra|despejado|soleado|sin avisos|lindo dia|buen dia|felicidades|jaja|gracias|te quiero|hola|bienvenid/.test(t) || /!\s*$/.test(t))
+    a.alegria = /genial|excelente|bacan|felicidades|jaja|te quiero/.test(t) ? 1 : 0.6
+  if (/\?\s*$/.test(t)) a.pregunta = 1
+  return a
+}
+
 export class CaraViva {
   constructor(canvas, { energia = () => 0, reducido = false } = {}) {
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false })
@@ -169,6 +193,8 @@ export class CaraViva {
     this.parpadeo = null // { t, doble }
     this.metas = { mx: 0, my: 0, rot: 0, ceja: 0, son: 0.25 }
     this.eLenta = 0
+    this.animo = { pena: 0, alegria: 0, pregunta: 0 }
+    this.r.pena = resorte()
     this.pico = 0
   }
 
@@ -202,6 +228,17 @@ export class CaraViva {
     this.dibujar(performance.now())
   }
 
+  /** Ánimo de lo que dice: { pena, alegria, pregunta } entre 0 y 1 (ver animoDeFrase). */
+  ponerAnimo(a = {}) {
+    this.animo = { pena: 0, alegria: 0, pregunta: 0, ...a }
+    if (this.animo.alegria) this.metas.son = 0.4 + 0.5 * this.animo.alegria
+    else if (this.animo.pena) this.metas.son = -0.3 * this.animo.pena
+    if (this.animo.pregunta) {
+      this.metas.rot = (Math.random() < 0.5 ? -1 : 1) * 0.05
+      this.metas.ceja = Math.max(this.metas.ceja, 0.6)
+    }
+  }
+
   /** Cambia la forma de la boca (visema de labios.js). */
   ponerVisema(v) {
     this.visema = v
@@ -214,10 +251,13 @@ export class CaraViva {
       this.metas.ceja = 0.7
       this.metas.mx = 0
       this.metas.my = 0
-      this.metas.son = 0.35 + Math.random() * 0.35
+      this.metas.son = this.animo.pena ? -0.3 * this.animo.pena : 0.35 + Math.random() * 0.35
       this.prox.gesto = performance.now() + 700
     }
-    if (!h && this.hablando) this.metas.son = 0.25
+    if (!h && this.hablando) {
+      this.metas.son = 0.25
+      this.animo = { pena: 0, alegria: 0, pregunta: 0 }
+    }
     this.hablando = h
   }
 
@@ -320,6 +360,7 @@ export class CaraViva {
     gl.uniform2f(u.cab, r.cx.x, r.cy.x)
     gl.uniform1f(u.resp, quieto ? 0 : Math.sin((t * Math.PI * 2) / 4.6))
     gl.uniform1f(u.nariz, nar)
+    gl.uniform1f(u.pena, seguir(r.pena, this.animo.pena, 5, dt))
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 
@@ -340,6 +381,7 @@ export class CaraViva {
     gl.uniform2f(u.cab, 0, (x.cy ?? 0) * d)
     gl.uniform1f(u.resp, x.resp ?? 0)
     gl.uniform1f(u.nariz, x.nariz ?? 0)
+    gl.uniform1f(u.pena, x.pena ?? 0)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 
