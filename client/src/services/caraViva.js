@@ -1,0 +1,347 @@
+// Cara viva de ZUMI: anima la foto de su look en tiempo real (WebGL), sin videos ni costo extra.
+// Abre la boca de verdad (la mandíbula baja y se ve el interior), parpadea, mueve los ojos, levanta
+// las cejas, sonríe con las mejillas, y la cabeza y el cuerpo acompañan la voz y la respiración.
+// Todo sale de unos pocos puntos de la cara de cada look (cara.json) y de la voz real de ZUMI
+// (energía del audio y forma de la boca que da labios.js).
+
+const VS = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}`
+
+// Todo se calcula en píxeles de la foto. Para cada punto de la pantalla se busca de qué punto de la foto
+// viene (deformación inversa): así la cara se estira como piel y nunca quedan huecos.
+const FS = `precision highp float;
+varying vec2 v;
+uniform sampler2D T;uniform vec2 S;
+uniform vec2 oI,oD,ojR,nz,bC,bI,bD,piv,mir;
+uniform float d,jaw,anc,pico,son,ceja,parI,parD,rot,resp,nariz;
+uniform vec2 cab;
+float bump(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return exp(-dot(q,q)*2.2);}
+vec3 tex(vec2 p){return texture2D(T,clamp(p,vec2(.5),S-.5)/S).rgb;}
+// párpado: cubre el ojo de arriba hacia abajo con pelaje de la frente y una línea de pestañas
+vec3 parpado(vec2 p,vec2 c,float b,vec3 col){
+  if(b<.01)return col;
+  vec2 e=(p-c)/ojR;float r=length(e*vec2(1.,1.08));
+  float cierre=.32+.1*e.x*e.x; // donde se juntan los párpados (curva hacia abajo, ojo feliz)
+  float sup=mix(-1.2,cierre,b);
+  float inf=mix(1.25,cierre,b*b*.9);
+  float tapa=max(1.-smoothstep(sup-.06,sup+.06,e.y),smoothstep(inf-.06,inf+.06,e.y));
+  tapa*=1.-smoothstep(.92,1.18,r);
+  // pelaje del párpado: el de la frente justo encima del ojo, más oscuro hacia el borde
+  vec3 piel=.5*tex(vec2(p.x,c.y-ojR.y*1.3-(sup-e.y)*ojR.y*.3))+.5*tex(vec2(p.x+ojR.x*.15,c.y-ojR.y*1.45));
+  piel*=.9-.26*smoothstep(sup-.55,sup,e.y)*(1.-step(cierre+.01,e.y));
+  vec3 c2=mix(col,piel,tapa);
+  // pestañas: una línea oscura en el borde del párpado de arriba
+  float lin=(1.-smoothstep(.03,.13,abs(e.y-sup)))*(1.-smoothstep(.85,1.05,r))*smoothstep(.05,.2,b);
+  return mix(c2,vec3(.12,.05,.035),lin*.9);
+}
+void main(){
+  vec2 p=vec2(v.x,1.-v.y)*S;
+  // respiración: el cuerpo se expande desde abajo
+  p.y=S.y-(S.y-p.y)/(1.+resp*.006);
+  // cabeza: gira y se mueve sobre el cuello; el peso baja suave hacia los hombros y el fondo
+  vec2 cc=nz-vec2(0.,.35*d);
+  vec2 hq=(p-cc)/vec2(2.05*d,2.15*d);
+  float wh=1.-smoothstep(.75,1.35,length(hq));
+  float a=-rot*wh;
+  vec2 q=p-cab*wh;
+  q=piv+mat2(cos(a),-sin(a),sin(a),cos(a))*(q-piv);
+  // nariz que se mueve apenas (olfatea)
+  q.y+=nariz*.035*d*bump(q,nz,vec2(.25*d));
+  // cejas
+  vec2 cI=oI+vec2(-.12*d,-.64*d),cD=oD+vec2(.12*d,-.64*d);
+  q.y+=ceja*.075*d*(bump(q,cI,vec2(.42*d,.3*d))+bump(q,cD,vec2(.42*d,.3*d)));
+  // mejillas y comisuras al sonreír
+  q.y+=son*.045*d*(bump(q,bI+vec2(-.1*d,-.22*d),vec2(.38*d))+bump(q,bD+vec2(.1*d,-.22*d),vec2(.38*d)));
+  // ojos que miran: el iris se corre un poco dentro del ojo
+  q-=mir*(bump(q,oI,ojR*1.1)+bump(q,oD,ojR*1.1));
+  // boca: hocico que se estira (e, i) o se junta (o)
+  float hw0=(bD.x-bI.x)*.5;
+  float zb=bump(q,bC+vec2(0.,.08*d),vec2(1.05*hw0,.5*d));
+  q.x=bC.x+(q.x-bC.x)*(1.+(pico*.22-anc*.1)*zb);
+  float hw=hw0*(.86-.3*pico+.08*anc);
+  float u=(q.x-bC.x)/hw;
+  float esq=(bI.y+bD.y)*.5-son*.05*d;
+  float linea=bC.y+(esq-bC.y)*min(u*u,1.4);
+  float g=sqrt(max(0.,1.-u*u));g=mix(g,pow(g,.6),pico);
+  float arriba=jaw*.28*g,abajo=jaw*.72*g;
+  float ya=linea-arriba,yb=linea+abajo;
+  vec3 col;
+  bool hueco=jaw>.3&&abs(u)<1.&&q.y>ya&&q.y<yb;
+  if(!hueco&&q.y>linea){
+    float t=max(q.y-yb,0.);
+    float ancho=.8*exp(-pow(max(abs(q.x-bC.x)-hw0*.9,0.)/(.55*d),2.));
+    float D=jaw*.72*mix(g,ancho,smoothstep(0.,.5*d,t))*(1.-smoothstep(.2*d,.85*d,t));
+    col=tex(vec2(q.x,q.y-D));
+  }else if(!hueco){
+    col=tex(vec2(q.x,q.y+arriba*(1.-smoothstep(0.,.45*d,ya-q.y))));
+  }
+  if(hueco){
+    float k=(q.y-ya)/max(yb-ya,1.);
+    vec3 fondo=mix(vec3(.16,.035,.03),vec3(.3,.07,.06),k);
+    // lengua: aparece abajo cuando la boca está bien abierta
+    float lx=(q.x-bC.x)/(hw*.62);float ly=(q.y-yb+jaw*.32)/(jaw*.38+1.);
+    float lengua=(1.-smoothstep(.85,1.,length(vec2(lx,ly))))*smoothstep(4.,9.,jaw);
+    fondo=mix(fondo,vec3(.78,.36,.38)*(.75+.25*(1.-k)),lengua);
+    // sombra junto a los labios (profundidad)
+    float bordeL=min(q.y-ya,yb-q.y);
+    fondo*=.55+.45*smoothstep(0.,3.5,bordeL);
+    float aa=smoothstep(0.,1.2,bordeL)*smoothstep(1.,.97,abs(u));
+    vec3 labio=tex(vec2(q.x,linea));
+    col=mix(labio*.8,fondo,aa);
+  }
+  col=parpado(q,oI,parI,col);
+  col=parpado(q,oD,parD,col);
+  gl_FragColor=vec4(col,1.);
+}`
+
+function compilar(gl, tipo, src) {
+  const s = gl.createShader(tipo)
+  gl.shaderSource(s, src)
+  gl.compileShader(s)
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader')
+  return s
+}
+
+// Resorte amortiguado: lleva un valor hacia su objetivo con la rapidez `w` (más alto = más rápido).
+const resorte = () => ({ x: 0, v: 0 })
+function seguir(r, meta, w, dt, amort = 1) {
+  // pasos cortos: estable aunque el teléfono vaya lento y los cuadros lleguen espaciados
+  const n = Math.ceil(dt * w * 4)
+  const h = dt / n
+  for (let i = 0; i < n; i++) {
+    r.v += (w * w * (meta - r.x) - 2 * amort * w * r.v) * h
+    r.x += r.v * h
+  }
+  if (!Number.isFinite(r.x)) r.x = r.v = 0
+  return r.x
+}
+
+/** Forma de la boca por visema: cuánto abre, cuánto se estira y cuánto se junta. */
+export const FORMAS = {
+  reposo: { abre: 0, anc: 0, pico: 0 },
+  m: { abre: 0.35, anc: 0.1, pico: 0 },
+  e: { abre: 0.7, anc: 0.75, pico: 0 },
+  a: { abre: 1, anc: 0.2, pico: 0 },
+  i: { abre: 0.42, anc: 1, pico: 0 },
+  o: { abre: 0.82, anc: 0, pico: 1 },
+}
+
+export class CaraViva {
+  constructor(canvas, { energia = () => 0, reducido = false } = {}) {
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false })
+    if (!gl) throw new Error('sin webgl')
+    this.gl = gl
+    this.canvas = canvas
+    this.energia = energia
+    this.reducido = reducido
+    const pr = gl.createProgram()
+    gl.attachShader(pr, compilar(gl, gl.VERTEX_SHADER, VS))
+    gl.attachShader(pr, compilar(gl, gl.FRAGMENT_SHADER, FS))
+    gl.linkProgram(pr)
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || 'link')
+    gl.useProgram(pr)
+    this.u = {}
+    const n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS)
+    for (let i = 0; i < n; i++) {
+      const nombre = gl.getActiveUniform(pr, i).name
+      this.u[nombre] = gl.getUniformLocation(pr, nombre)
+    }
+    const b = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, b)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+    const loc = gl.getAttribLocation(pr, 'a')
+    gl.enableVertexAttribArray(loc)
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    this.tex = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, this.tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    // estado animado
+    this.r = { jaw: resorte(), anc: resorte(), pico: resorte(), ceja: resorte(), son: resorte(), mx: resorte(), my: resorte(), rot: resorte(), cx: resorte(), cy: resorte(), nariz: resorte() }
+    this.r.son.x = 0.25
+    this.visema = 'reposo'
+    this.hablando = false
+    this.listo = false
+    this.t0 = performance.now()
+    this.ultimo = this.t0
+    this.prox = { parpadeo: this.t0 + 1500, mirada: this.t0 + 900, gesto: this.t0 + 2000, nariz: this.t0 + 6000 }
+    this.parpadeo = null // { t, doble }
+    this.metas = { mx: 0, my: 0, rot: 0, ceja: 0, son: 0.25 }
+    this.eLenta = 0
+    this.pico = 0
+  }
+
+  /** Pone la foto de un look y sus puntos. Devuelve una promesa que se cumple cuando ya se ve. */
+  async ponerFoto(url, puntos) {
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = url
+    await img.decode()
+    const gl = this.gl
+    gl.bindTexture(gl.TEXTURE_2D, this.tex)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img)
+    this.canvas.width = img.naturalWidth
+    this.canvas.height = img.naturalHeight
+    gl.viewport(0, 0, img.naturalWidth, img.naturalHeight)
+    const P = puntos
+    const dx = P.ojoD[0] - P.ojoI[0]
+    const dy = P.ojoD[1] - P.ojoI[1]
+    const d = Math.hypot(dx, dy)
+    const u = this.u
+    gl.uniform2f(u.S, img.naturalWidth, img.naturalHeight)
+    gl.uniform1f(u.d, d)
+    for (const k of ['ojoI', 'ojoD', 'nariz', 'bocaC', 'bocaI', 'bocaD']) {
+      const nombre = { ojoI: 'oI', ojoD: 'oD', nariz: 'nz', bocaC: 'bC', bocaI: 'bI', bocaD: 'bD' }[k]
+      gl.uniform2f(u[nombre], P[k][0], P[k][1])
+    }
+    gl.uniform2f(u.ojR, 0.265 * d, 0.245 * d)
+    gl.uniform2f(u.piv, P.nariz[0], P.bocaC[1] + 0.95 * d)
+    this.d = d
+    this.listo = true
+    this.dibujar(performance.now())
+  }
+
+  /** Cambia la forma de la boca (visema de labios.js). */
+  ponerVisema(v) {
+    this.visema = v
+  }
+
+  ponerHablando(h) {
+    if (h && !this.hablando) {
+      // al empezar a hablar: parpadea, levanta las cejas y mira a quien escucha
+      this.prox.parpadeo = performance.now() + 120
+      this.metas.ceja = 0.7
+      this.metas.mx = 0
+      this.metas.my = 0
+      this.metas.son = 0.35 + Math.random() * 0.35
+      this.prox.gesto = performance.now() + 700
+    }
+    if (!h && this.hablando) this.metas.son = 0.25
+    this.hablando = h
+  }
+
+  /** Avanza la animación hasta `ahora` y dibuja un cuadro. */
+  dibujar(ahora) {
+    if (!this.listo) return
+    const dt = Math.min(0.05, Math.max(0.001, (ahora - this.ultimo) / 1000))
+    this.ultimo = ahora
+    const t = (ahora - this.t0) / 1000
+    const r = this.r
+    const m = this.metas
+    const d = this.d
+    const quieto = this.reducido
+
+    // --- boca: energía real de la voz × forma del visema ---
+    const e = this.hablando ? Math.min(1, this.energia() || 0) : 0
+    const f = FORMAS[this.visema] ?? FORMAS.reposo
+    let abre
+    if (!this.hablando) abre = 0
+    else if (e > 0) abre = f.abre * Math.min(1, 0.25 + 1.1 * Math.max(0, e - 0.06)) * (e < 0.08 ? 0 : 1)
+    else abre = f.abre * 0.8 // sin energía (voz del teléfono o modo escrito): solo los visemas
+    const jaw = seguir(r.jaw, abre * 0.24 * d, 38, dt, 0.9)
+    seguir(r.anc, this.hablando ? f.anc : 0, 26, dt)
+    seguir(r.pico, this.hablando ? f.pico : 0, 26, dt)
+
+    // énfasis: cuando la voz sube de golpe, cejas arriba y un leve asentir
+    this.eLenta += (e - this.eLenta) * Math.min(1, dt * 4)
+    if (this.hablando && e > 0.55 && e - this.eLenta > 0.28 && ahora > (this.pico || 0)) {
+      this.pico = ahora + 650
+      m.ceja = Math.max(m.ceja, 0.55 + Math.random() * 0.45)
+      r.cy.v += 18 // impulso hacia abajo: asiente
+    }
+    m.ceja *= Math.exp(-dt * 2.2)
+    seguir(r.ceja, m.ceja, 16, dt)
+    seguir(r.son, m.son, 6, dt)
+
+    // --- parpadeo ---
+    let par = 0
+    if (ahora >= this.prox.parpadeo && !this.parpadeo) {
+      this.parpadeo = { t: ahora, doble: Math.random() < 0.18 }
+    }
+    if (this.parpadeo) {
+      const x = (ahora - this.parpadeo.t) / 1000
+      const largo = 0.17
+      if (x < largo) par = x < 0.065 ? x / 0.065 : x < 0.085 ? 1 : 1 - (x - 0.085) / 0.085
+      else if (this.parpadeo.doble && x < largo * 2 + 0.06) {
+        const y = x - largo - 0.06
+        par = y < 0 ? 0 : y < 0.065 ? y / 0.065 : y < 0.085 ? 1 : 1 - (y - 0.085) / 0.085
+      } else {
+        this.parpadeo = null
+        this.prox.parpadeo = ahora + (this.hablando ? 1800 : 2400) + Math.random() * 3600
+      }
+    }
+    par = Math.max(0, Math.min(1, par))
+
+    // --- mirada: pequeños saltos; al hablar mira casi siempre a la cámara ---
+    if (ahora >= this.prox.mirada) {
+      const lejos = !this.hablando && Math.random() < 0.45
+      m.mx = lejos ? (Math.random() * 2 - 1) * 0.045 * d : (Math.random() * 2 - 1) * 0.012 * d
+      m.my = lejos ? (Math.random() * 2 - 1) * 0.025 * d : 0
+      this.prox.mirada = ahora + (this.hablando ? 900 : 700) + Math.random() * 2200
+    }
+    seguir(r.mx, m.mx, 30, dt)
+    seguir(r.my, m.my, 30, dt)
+
+    // --- cabeza: inclinación y vaivén; al hablar se mueve con la frase ---
+    if (ahora >= this.prox.gesto) {
+      m.rot = (Math.random() * 2 - 1) * (this.hablando ? 0.045 : 0.025)
+      this.prox.gesto = ahora + (this.hablando ? 1100 : 2600) + Math.random() * 2400
+      if (this.hablando && Math.random() < 0.3) m.ceja = Math.max(m.ceja, 0.4)
+    }
+    const vaiven = quieto ? 0 : 1
+    seguir(r.rot, m.rot * vaiven, 3.2, dt)
+    const habla = this.hablando ? 1 : 0
+    seguir(r.cx, vaiven * Math.sin(t * 0.7) * 0.025 * d, 2.5, dt)
+    seguir(r.cy, vaiven * (-r.jaw.x * 0.12 - habla * this.eLenta * 0.04 * d), 9, dt, 0.55)
+
+    // --- nariz: olfatea de vez en cuando (solo en silencio) ---
+    let nar = 0
+    if (!this.hablando && ahora >= this.prox.nariz) {
+      const x = (ahora - this.prox.nariz) / 1000
+      if (x < 0.6) nar = Math.sin(x * Math.PI * 5) * (1 - x / 0.6)
+      else this.prox.nariz = ahora + 7000 + Math.random() * 9000
+    }
+
+    const gl = this.gl
+    const u = this.u
+    gl.uniform1f(u.jaw, Math.max(0, jaw))
+    gl.uniform1f(u.anc, r.anc.x)
+    gl.uniform1f(u.pico, Math.max(0, r.pico.x))
+    gl.uniform1f(u.son, r.son.x)
+    gl.uniform1f(u.ceja, r.ceja.x)
+    gl.uniform1f(u.parI, par)
+    gl.uniform1f(u.parD, par)
+    gl.uniform2f(u.mir, r.mx.x, r.my.x)
+    gl.uniform1f(u.rot, r.rot.x)
+    gl.uniform2f(u.cab, r.cx.x, r.cy.x)
+    gl.uniform1f(u.resp, quieto ? 0 : Math.sin((t * Math.PI * 2) / 4.6))
+    gl.uniform1f(u.nariz, nar)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  }
+
+  /** Pruebas: dibuja un cuadro con valores fijos (boca, párpados, cejas…). */
+  cuadroFijo(x = {}) {
+    const gl = this.gl
+    const u = this.u
+    const d = this.d
+    gl.uniform1f(u.jaw, (x.abre ?? 0) * 0.24 * d)
+    gl.uniform1f(u.anc, x.anc ?? 0)
+    gl.uniform1f(u.pico, x.pico ?? 0)
+    gl.uniform1f(u.son, x.son ?? 0.25)
+    gl.uniform1f(u.ceja, x.ceja ?? 0)
+    gl.uniform1f(u.parI, x.par ?? 0)
+    gl.uniform1f(u.parD, x.par ?? 0)
+    gl.uniform2f(u.mir, (x.mx ?? 0) * d, (x.my ?? 0) * d)
+    gl.uniform1f(u.rot, x.rot ?? 0)
+    gl.uniform2f(u.cab, 0, (x.cy ?? 0) * d)
+    gl.uniform1f(u.resp, x.resp ?? 0)
+    gl.uniform1f(u.nariz, x.nariz ?? 0)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  }
+
+  destruir() {
+    this.listo = false
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+}

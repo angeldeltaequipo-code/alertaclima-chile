@@ -1948,6 +1948,9 @@ button:active .nav-centro { transform: scale(0.94); }
 .zumi-look-habla .zumi-look-capa { animation: zumi-respira 5.2s ease-in-out infinite, look-asiente 1.9s ease-in-out infinite; }
 /* La boca pegada se funde con la cara: bordes difuminados, sin recuadro */
 .boca-pegada { -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 98%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 98%); }
+/* Con la cara viva (WebGL) la cabeza y la respiración ya se mueven por dentro: sin el vaivén de CSS */
+.zumi-looks.cara-viva .zumi-look-capa { animation: none; }
+.zumi-looks.cara-viva .zumi-look-video { animation: look-entra 0.35s ease-out both; }
 @keyframes look-asiente { 0%, 100% { translate: 0 0; } 30% { translate: 0 0.4%; } 65% { translate: 0 -0.3%; } }
 @media (prefers-reduced-motion: reduce) { .zumi-looks .zumi-look-capa, .zumi-looks .zumi-look-video { animation: none; } }
 

@@ -1,0 +1,90 @@
+// La foto del look de ZUMI, viva: parpadea, mira, respira y, al hablar, abre la boca con su voz real
+// (WebGL en tiempo real). Si el teléfono no puede (sin WebGL), no se muestra y queda la foto de siempre.
+import { useEffect, useRef, useState } from 'react'
+import { CaraViva } from '../services/caraViva'
+import { alCambiarBoca, energiaVoz } from '../services/labios'
+
+const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
+let puntosPedidos = null
+const puntos = () =>
+  (puntosPedidos ??= fetch(`${RUTA}cara.json`)
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({})))
+
+export default function ZumiCaraViva({ foto, hablando = false, pausa = false, onListo }) {
+  const lienzo = useRef(null)
+  const motor = useRef(null)
+  const [visible, setVisible] = useState(false)
+  const estado = useRef({ hablando, pausa })
+  estado.current = { hablando, pausa }
+
+  // crear el motor una vez
+  useEffect(() => {
+    let m
+    try {
+      const reducido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      m = new CaraViva(lienzo.current, { energia: energiaVoz, reducido })
+    } catch {
+      onListo?.(false)
+      return
+    }
+    motor.current = m
+    if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('depurar')) window.__cara = m
+    const fuera = alCambiarBoca((v) => m.ponerVisema(v))
+    let raf = 0
+    const cuadro = (t) => {
+      raf = requestAnimationFrame(cuadro)
+      if (document.hidden || estado.current.pausa) return
+      m.ponerHablando(estado.current.hablando)
+      m.dibujar(t)
+    }
+    raf = requestAnimationFrame(cuadro)
+    const perdido = (e) => {
+      e.preventDefault()
+      setVisible(false)
+      onListo?.(false)
+    }
+    lienzo.current.addEventListener('webglcontextlost', perdido)
+    const c = lienzo.current
+    return () => {
+      cancelAnimationFrame(raf)
+      fuera()
+      c.removeEventListener('webglcontextlost', perdido)
+      m.destruir()
+      motor.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // cambiar de foto: la anterior sigue a la vista hasta que la nueva esté lista
+  useEffect(() => {
+    let vivo = true
+    const m = motor.current
+    if (!m || !foto) return
+    setVisible(false)
+    puntos()
+      .then((P) => {
+        if (!P[foto]) throw new Error('sin puntos')
+        return m.ponerFoto(`${RUTA}${foto}.webp`, P[foto])
+      })
+      .then(() => {
+        if (!vivo) return
+        setVisible(true)
+        onListo?.(true)
+      })
+      .catch(() => vivo && onListo?.(false))
+    return () => {
+      vivo = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foto])
+
+  return (
+    <canvas
+      ref={lienzo}
+      aria-hidden="true"
+      className={`zumi-cara-viva pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}
+      style={{ objectPosition: '50% 38%' }}
+    />
+  )
+}

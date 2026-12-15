@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMundoTactil } from '../hooks/useMundoTactil'
 import { prepararVoz } from '../services/narrador'
+import ZumiCaraViva from './ZumiCaraViva'
 
 // videos: momentos en que ZUMI se mueve (cada tanto, solo); toque: lo que hace cuando lo tocas.
 // De día y de noche pueden ser distintos (la ventana de la sala cambia).
@@ -153,6 +154,7 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
     }
   })
   const [dicho, setDicho] = useState(null)
+  const [viva, setViva] = useState(false) // la foto del look está animada en tiempo real (WebGL)
   useEffect(() => {
     if (!lookId) return
     const n = LOOKS.findIndex((x) => x.id === lookId)
@@ -347,7 +349,7 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
   return (
     <div
       ref={caja}
-      className={`zumi-looks absolute inset-0 overflow-hidden bg-[#1b1410] ${hablando ? 'zumi-look-habla' : ''}`}
+      className={`zumi-looks absolute inset-0 overflow-hidden bg-[#1b1410] ${hablando ? 'zumi-look-habla' : ''} ${viva ? 'cara-viva' : ''}`}
       style={{ touchAction: 'none', perspective: '1100px' }}
     >
       <div
@@ -368,6 +370,12 @@ export default function ZumiLooks({ onTocar, hablando = false, lookId = null, on
               draggable={false}
             />
           ))}
+          <ZumiCaraViva
+            foto={dia && lk.fotoDia ? lk.fotoDia : lk.id}
+            hablando={hablando}
+            pausa={Boolean(clip)}
+            onListo={setViva}
+          />
         </div>
         {clip && (
           <video
