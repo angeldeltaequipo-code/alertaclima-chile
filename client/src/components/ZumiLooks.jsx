@@ -145,9 +145,29 @@ export const LOOKS = [
   },
 ]
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
-// Clips grabados en horizontal: muestran a ZUMI de más cerca que su foto. Al empezar, la foto se acerca a
-// su cara (como una cámara) y el clip entra encima; al terminar, la foto vuelve a su lugar.
-const DE_CERCA = new Set(['elegante-hola', 'campamento-hola'])
+// Clips grabados en horizontal (1280×720): ZUMI sale del mismo tamaño que en su foto, pero en otro encuadre.
+// Medido con la foto: punto del video = punto de la foto × s + (dx, dy). Al empezar el clip, la foto se mueve
+// y escala hasta que ZUMI queda justo donde estará en el video (en cualquier pantalla), y el clip entra encima.
+const DE_CERCA = {
+  'elegante-hola': { s: 0.96, dx: 292, dy: -220 },
+  'campamento-hola': { s: 0.96, dx: 296, dy: -251 },
+}
+const FOTO = [720, 1291]
+const VIDEO_ANCHO = [1280, 720]
+// transformación de la capa de la foto para calzar con el video (object-cover, posición 50% 38% en ambos)
+function calceConVideo(caja, m) {
+  if (!caja || !m) return null
+  const { width: W, height: H } = caja.getBoundingClientRect()
+  if (!W || !H) return null
+  const sp = Math.max(W / FOTO[0], H / FOTO[1])
+  const sv = Math.max(W / VIDEO_ANCHO[0], H / VIDEO_ANCHO[1])
+  const opx = (W - FOTO[0] * sp) * 0.5
+  const opy = (H - FOTO[1] * sp) * 0.38
+  const ovx = (W - VIDEO_ANCHO[0] * sv) * 0.5
+  const ovy = (H - VIDEO_ANCHO[1] * sv) * 0.38
+  const k = (m.s * sv) / sp
+  return `translate(${ovx + m.dx * sv - k * opx}px, ${ovy + m.dy * sv - k * opy}px) scale(${k})`
+}
 const K = 'ac:zumi-look'
 
 export function lookGuardado() {
@@ -340,6 +360,8 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     v.currentTime = 0
     v.play().catch(() => setClip(null))
   }, [clip])
+  const deCerca = clip ? DE_CERCA[clip.split(':')[0]] : null
+  const calce = deCerca ? calceConVideo(caja.current, deCerca) : null
   const ir = (d) => {
     const n = (i + d + LOOKS.length) % LOOKS.length
     setI(n)
@@ -376,7 +398,8 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       >
         {/* Fotos y boca en una misma capa: lo que respira y asiente es la capa, así la boca nunca se despega */}
         <div
-          className={`zumi-look-capa absolute inset-0 ${clip && DE_CERCA.has(clip.split(':')[0]) ? 'zumi-look-acerca' : ''}`}
+          className="zumi-look-capa absolute inset-0"
+          style={calce ? { transform: calce, transformOrigin: '0 0' } : undefined}
         >
           {LOOKS.map((x, k) => (
             <img
