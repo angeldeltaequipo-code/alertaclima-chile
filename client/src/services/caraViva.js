@@ -100,7 +100,15 @@ void main(){
     fondo*=.72+.28*smoothstep(0.,3.,bordeL);
     vec3 labio=tex(vec2(q.x,linea))*.62;
     col=mix(labio,fondo,smoothstep(0.,1.6,bordeL));
-  }else if(jaw>.3&&abs(u)<1.){
+  }
+  if(!hueco&&jaw>.3){
+    // comisuras: un pliegue suave en cada esquina de la boca cuando se abre
+    float ab=clamp(jaw/(.2*d),0.,1.);
+    vec2 cI2=vec2(bC.x-hw,linea),cD2=vec2(bC.x+hw,linea);
+    float pl=bump(q,cI2+vec2(-.02*d,.01*d),vec2(.07*d,.05*d))+bump(q,cD2+vec2(.02*d,.01*d),vec2(.07*d,.05*d));
+    col*=1.-.22*ab*min(pl,1.);
+  }
+  if(!hueco&&jaw>.3&&abs(u)<1.){
     // sombra fina sobre el labio de arriba y bajo el de abajo (grosor de labio)
     float cerca=min(abs(q.y-ya),abs(q.y-yb));
     col*=1.-.18*(1.-smoothstep(0.,2.5,cerca))*g;
