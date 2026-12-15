@@ -59,40 +59,51 @@ void main(){
   q.y+=son*.045*d*(bump(q,bI+vec2(-.1*d,-.22*d),vec2(.38*d))+bump(q,bD+vec2(.1*d,-.22*d),vec2(.38*d)));
   // ojos que miran: el iris se corre un poco dentro del ojo
   q-=mir*(bump(q,oI,ojR*1.1)+bump(q,oD,ojR*1.1));
-  // boca: hocico que se estira (e, i) o se junta (o)
+  // boca: al hablar es más chica que la sonrisa y tiene forma de almendra (esquinas en punta)
   float hw0=(bD.x-bI.x)*.5;
-  float zb=bump(q,bC+vec2(0.,.08*d),vec2(1.05*hw0,.5*d));
-  q.x=bC.x+(q.x-bC.x)*(1.+(pico*.22-anc*.1)*zb);
-  float hw=hw0*(.86-.3*pico+.08*anc);
-  float u=(q.x-bC.x)/hw;
+  float zb=bump(q,bC+vec2(0.,.06*d),vec2(.9*hw0,.45*d));
+  q.x=bC.x+(q.x-bC.x)*(1.+(pico*.18-anc*.08)*zb);
+  float hw=hw0*(.64-.26*pico+.16*anc);
+  float dx=q.x-bC.x;
+  float u=dx/hw;
   float esq=(bI.y+bD.y)*.5-son*.05*d;
-  float linea=bC.y+(esq-bC.y)*min(u*u,1.4);
-  float g=sqrt(max(0.,1.-u*u));g=mix(g,pow(g,.6),pico);
-  float arriba=jaw*.28*g,abajo=jaw*.72*g;
+  // la línea de la boca sigue la curva de la sonrisa de la foto
+  float linea=bC.y+(esq-bC.y)*min(dx*dx/(hw0*hw0),1.4);
+  float w2=max(0.,1.-u*u);
+  float g=mix(w2,pow(w2,.55),pico);
+  // el labio de arriba se arquea (sube más al centro); el de abajo baja con la mandíbula
+  float arriba=jaw*.36*g*(.75+.25*w2),abajo=jaw*.7*g;
   float ya=linea-arriba,yb=linea+abajo;
   vec3 col;
   bool hueco=jaw>.3&&abs(u)<1.&&q.y>ya&&q.y<yb;
   if(!hueco&&q.y>linea){
+    // labio de abajo y mentón bajan juntos; la mandíbula entera se mueve, no solo el borde
     float t=max(q.y-yb,0.);
-    float ancho=.8*exp(-pow(max(abs(q.x-bC.x)-hw0*.9,0.)/(.55*d),2.));
-    float D=jaw*.72*mix(g,ancho,smoothstep(0.,.5*d,t))*(1.-smoothstep(.2*d,.85*d,t));
+    float ancho=.85*exp(-pow(max(abs(dx)-hw*.8,0.)/(.5*d),2.));
+    float D=abajo/max(g,.0001)*mix(g,ancho,smoothstep(0.,.28*d,t))*(1.-smoothstep(.25*d,.9*d,t));
+    if(g<.0001)D=jaw*.7*ancho*smoothstep(0.,.28*d,t)*(1.-smoothstep(.25*d,.9*d,t));
     col=tex(vec2(q.x,q.y-D));
   }else if(!hueco){
-    col=tex(vec2(q.x,q.y+arriba*(1.-smoothstep(0.,.45*d,ya-q.y))));
+    col=tex(vec2(q.x,q.y+arriba*(1.-smoothstep(0.,.4*d,ya-q.y))));
   }
   if(hueco){
-    float k=(q.y-ya)/max(yb-ya,1.);
-    vec3 fondo=mix(vec3(.16,.035,.03),vec3(.3,.07,.06),k);
-    // lengua: aparece abajo cuando la boca está bien abierta
-    float lx=(q.x-bC.x)/(hw*.62);float ly=(q.y-yb+jaw*.32)/(jaw*.38+1.);
-    float lengua=(1.-smoothstep(.85,1.,length(vec2(lx,ly))))*smoothstep(4.,9.,jaw);
-    fondo=mix(fondo,vec3(.78,.36,.38)*(.75+.25*(1.-k)),lengua);
-    // sombra junto a los labios (profundidad)
+    float h=yb-ya;
+    float k=(q.y-ya)/max(h,1.);
+    // interior: rojo muy oscuro, con algo de luz al fondo
+    vec3 fondo=mix(vec3(.13,.03,.03),vec3(.26,.06,.055),smoothstep(.15,.9,k));
+    // lengua: al fondo y abajo, se asoma solo con la boca bien abierta
+    float lx=dx/(hw*.5);float ly=(q.y-(yb+h*.2))/(h*.45);
+    float lengua=(1.-smoothstep(.7,1.,length(vec2(lx,ly))))*smoothstep(7.,13.,h);
+    fondo=mix(fondo,vec3(.5,.18,.2)*(.85+.15*k),lengua*.85);
+    // borde suave contra los labios: el pelaje se oscurece y se funde, sin línea dura
     float bordeL=min(q.y-ya,yb-q.y);
-    fondo*=.55+.45*smoothstep(0.,3.5,bordeL);
-    float aa=smoothstep(0.,1.2,bordeL)*smoothstep(1.,.97,abs(u));
-    vec3 labio=tex(vec2(q.x,linea));
-    col=mix(labio*.8,fondo,aa);
+    fondo*=.72+.28*smoothstep(0.,3.,bordeL);
+    vec3 labio=tex(vec2(q.x,linea))*.62;
+    col=mix(labio,fondo,smoothstep(0.,1.6,bordeL));
+  }else if(jaw>.3&&abs(u)<1.){
+    // sombra fina sobre el labio de arriba y bajo el de abajo (grosor de labio)
+    float cerca=min(abs(q.y-ya),abs(q.y-yb));
+    col*=1.-.18*(1.-smoothstep(0.,2.5,cerca))*g;
   }
   col=parpado(q,oI,parI,col);
   col=parpado(q,oD,parD,col);
@@ -124,7 +135,7 @@ function seguir(r, meta, w, dt, amort = 1) {
 /** Forma de la boca por visema: cuánto abre, cuánto se estira y cuánto se junta. */
 export const FORMAS = {
   reposo: { abre: 0, anc: 0, pico: 0 },
-  m: { abre: 0.35, anc: 0.1, pico: 0 },
+  m: { abre: 0.45, anc: 0.1, pico: 0 },
   e: { abre: 0.7, anc: 0.75, pico: 0 },
   a: { abre: 1, anc: 0.2, pico: 0 },
   i: { abre: 0.42, anc: 1, pico: 0 },
@@ -198,6 +209,9 @@ export class CaraViva {
     this.animo = { pena: 0, alegria: 0, pregunta: 0 }
     this.r.pena = resorte()
     this.modo = null
+    this.r.forma = resorte()
+    this.eSuave = 0
+    this.conEnergia = false
     this.pico = 0
   }
 
@@ -257,6 +271,7 @@ export class CaraViva {
 
   ponerHablando(h) {
     if (h && !this.hablando) {
+      this.conEnergia = false
       // al empezar a hablar: parpadea, levanta las cejas y mira a quien escucha
       this.prox.parpadeo = performance.now() + 120
       this.metas.ceja = 0.7
@@ -289,13 +304,19 @@ export class CaraViva {
     // si la voz suena fuerte y el texto dice «boca cerrada» (el cálculo por letras se desfasa un poco),
     // manda el sonido: la boca se abre igual
     if (e > 0.3 && f.abre < 0.45) f = { ...FORMAS.m, abre: 0.5 }
+    // La forma (a, e, o…) cambia letra a letra: se suaviza para que la boca no «tirite»; lo que manda
+    // en cuánto abre es la energía de la voz, que sube y baja al ritmo de las sílabas.
+    const forma = seguir(r.forma, this.hablando ? f.abre : 0, 20, dt)
+    seguir(r.anc, this.hablando ? f.anc : 0, 16, dt)
+    seguir(r.pico, this.hablando ? f.pico : 0, 16, dt)
+    const sube = e > this.eSuave
+    this.eSuave += (e - this.eSuave) * Math.min(1, dt * (sube ? 40 : 14))
     let abre
     if (!this.hablando) abre = 0
-    else if (e > 0) abre = f.abre * Math.min(1, 0.25 + 1.1 * Math.max(0, e - 0.06)) * (e < 0.08 ? 0 : 1)
-    else abre = f.abre * 0.8 // sin energía (voz del teléfono o modo escrito): solo los visemas
-    const jaw = seguir(r.jaw, abre * 0.24 * d, 38, dt, 0.9)
-    seguir(r.anc, this.hablando ? f.anc : 0, 26, dt)
-    seguir(r.pico, this.hablando ? f.pico : 0, 26, dt)
+    else if (this.conEnergia) abre = this.eSuave < 0.06 ? 0 : forma * (0.3 + 0.7 * Math.sqrt(Math.min(1, (this.eSuave - 0.06) / 0.6)))
+    else abre = forma * 0.8 // sin energía (voz del teléfono o modo escrito): solo los visemas
+    if (e > 0) this.conEnergia = true
+    const jaw = seguir(r.jaw, abre * 0.2 * d, 30, dt, 1)
 
     // énfasis: cuando la voz sube de golpe, cejas arriba y un leve asentir
     this.eLenta += (e - this.eLenta) * Math.min(1, dt * 4)
@@ -398,7 +419,7 @@ export class CaraViva {
     const gl = this.gl
     const u = this.u
     const d = this.d
-    gl.uniform1f(u.jaw, (x.abre ?? 0) * 0.24 * d)
+    gl.uniform1f(u.jaw, (x.abre ?? 0) * 0.2 * d)
     gl.uniform1f(u.anc, x.anc ?? 0)
     gl.uniform1f(u.pico, x.pico ?? 0)
     gl.uniform1f(u.son, x.son ?? 0.25)
