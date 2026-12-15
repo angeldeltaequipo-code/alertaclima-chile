@@ -5,13 +5,10 @@ import { useMundoTactil } from '../hooks/useMundoTactil'
 import { useBocaDeVideo } from '../hooks/useBocaDeVideo'
 import { prepararVoz } from '../services/narrador'
 import ZumiCaraViva from './ZumiCaraViva'
+import { esDeDia } from '../services/momento'
 
 // videos: momentos en que ZUMI se mueve (cada tanto, solo); toque: lo que hace cuando lo tocas.
 // De día y de noche pueden ser distintos (la ventana de la sala cambia).
-const esDeDia = () => {
-  const h = new Date().getHours()
-  return h >= 7 && h < 20
-}
 export const LOOKS = [
   // Clips de look: los gestos sueltos no hablan. Los clips donde ZUMI conversa se usan como «habla»: el
   // tramo hablando corre mientras suena su voz y su boca sigue a la voz (useBocaDeVideo, bocas.json).
@@ -221,7 +218,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lookId])
   const [clip, setClip] = useState(null) // video que se está viendo encima de la foto
-  const [dia] = useState(esDeDia)
+  const [dia] = useState(() => esDeDia())
   const hablandoRef = useRef(hablando)
   hablandoRef.current = hablando
   const clipConVoz = useRef(false) // el clip de saludo sí va con su voz: no se corta al hablar

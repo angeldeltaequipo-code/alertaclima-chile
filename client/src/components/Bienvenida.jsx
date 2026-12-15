@@ -14,6 +14,7 @@ import { crearFamilia, enlaceInvitacion, leerGrupo } from '../services/familiaGP
 import { rastro } from '../services/rastro'
 import ZumiCine from './ZumiCine'
 import Hoja from './Hoja'
+import { esDeDia } from '../services/momento'
 
 // Comunas más pobladas, para elegir con un toque
 const RAPIDAS = ['13101', '13119', '13110', '05101', '08101', '09101', '13114', '02101']
@@ -176,7 +177,7 @@ export default function Bienvenida({ onElegir, onBuscar, onTerminar, cuenta, com
     return () => clearTimeout(t)
   }, [paso, historia])
   const campo = useRef(null)
-  const [escena] = useState(() => (new Date().getHours() >= 20 || new Date().getHours() < 7 ? 'noche' : 'sala'))
+  const [escena] = useState(() => (esDeDia() ? 'sala' : 'noche'))
   const resultados = useMemo(() => buscarComunas(texto, 6), [texto])
   const comuna = elegida && comunaPorCut(elegida.cut)
 

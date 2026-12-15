@@ -3,6 +3,7 @@ import { NIVELES, alertaPrincipal } from '../services/alertas'
 import { nombreCategoria } from '../services/reportes'
 import { hhmm } from '../services/formato'
 import { riesgoAluvion } from '../services/aluvion'
+import { saludoDelMomento } from '../services/momento'
 
 const num = (v, d = 1) => v.toLocaleString('es-CL', { maximumFractionDigits: d })
 const sinMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -69,8 +70,7 @@ export default function Resumen({ alertas, horas, reportes = [], reportesDisponi
   const r = riesgoAluvion(horas)
   const a = datosAlertas(alertas)
 
-  const hora = new Date().getHours()
-  const saludo = hora < 6 ? 'Buenas noches' : hora < 13 ? 'Buenos días' : hora < 20 ? 'Buenas tardes' : 'Buenas noches'
+  const saludo = saludoDelMomento()
   const porTipo = {}
   for (const x of reportes) porTipo[x.categoria] = (porTipo[x.categoria] ?? 0) + 1
   const masComun = Object.entries(porTipo).sort((x, y) => y[1] - x[1])[0]

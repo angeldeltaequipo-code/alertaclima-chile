@@ -6,6 +6,7 @@
 // - Datos bajo licencia CC BY 4.0: hay que mostrar la atribución.
 import { leer, guardar } from './almacen'
 import { normalizar } from './comunas'
+import { fijarSol } from './momento'
 
 const PRONOSTICO_URL = 'https://api.open-meteo.com/v1/forecast'
 const GEOCODIFICACION_URL = 'https://geocoding-api.open-meteo.com/v1/search'
@@ -179,6 +180,7 @@ function transformar(d) {
     direccion: dd.wind_direction_10m_dominant?.[i] ?? null,
   }))
 
+  fijarSol(dias[0]?.salida, dias[0]?.puesta)
   return { ahora, horas, dias, elevacion: d.elevation ?? null, obtenido: new Date() }
 }
 
@@ -186,6 +188,8 @@ function transformar(d) {
 export function revivir(g) {
   if (!g?.ahora) return null
   const f = (x) => new Date(x)
+  const salida0 = g.dias?.[0]?.salida, puesta0 = g.dias?.[0]?.puesta
+  if (salida0 && puesta0) fijarSol(new Date(salida0), new Date(puesta0))
   return {
     ahora: { ...g.ahora, hora: f(g.ahora.hora) },
     horas: g.horas.map((x) => ({ ...x, hora: f(x.hora) })),

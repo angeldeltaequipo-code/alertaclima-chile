@@ -30,6 +30,7 @@ import { lugaresFamilia } from '../services/familiaGPS'
 
 import { destinoCompartido, pareceUbicacion } from '../services/ubicacionCompartida'
 import { mensajeAmable } from '../services/errores'
+import { esDeDia } from '../services/momento'
 const NavegacionZumi = lazySeguro(() => import('./NavegacionZumi'))
 const VistaPreviaRuta = lazySeguro(() => import('./VistaPreviaRuta'))
 
@@ -458,7 +459,7 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
                   style={{ '--tw-ring-color': n ? NIVEL[n].color : 'rgb(255 255 255 / .1)' }}
                 >
                   <span className="mono text-[11.5px] text-white/65">{horaCL(c.eta)}</span>
-                  {c.icono ? <IconoClima icono={c.icono} esDeDia={c.eta.getHours() >= 7 && c.eta.getHours() < 20} size={26} /> : <span className="h-[26px]" />}
+                  {c.icono ? <IconoClima icono={c.icono} esDeDia={esDeDia(c.eta)} size={26} /> : <span className="h-[26px]" />}
                   <span className="text-[15px] font-bold">{c.temp != null ? `${Math.round(c.temp)}°` : '—'}</span>
                   <span className="w-full truncate text-center text-[11px] text-white/60">{lugar}</span>
                 </button>
@@ -499,7 +500,7 @@ export default function RutaZumi({ origen, onRuta, onCerrar, onSeguir = () => {}
                       <div className="flex items-center gap-2">
                         <span className="mono w-11 shrink-0 text-[12.5px] text-white/70">{horaCL(c.eta)}</span>
                         <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{lugar}</span>
-                        {c.icono && <IconoClima icono={c.icono} esDeDia={c.eta.getHours() >= 7 && c.eta.getHours() < 20} size={22} />}
+                        {c.icono && <IconoClima icono={c.icono} esDeDia={esDeDia(c.eta)} size={22} />}
                         {c.temp != null && <span className="mono w-9 text-right text-[14px]">{Math.round(c.temp)}°</span>}
                       </div>
                       {n > 0 && <p className="ml-13 text-[12.5px] font-medium" style={{ color: NIVEL[n].color }}>{c.riesgo.motivos.join(' · ')}</p>}

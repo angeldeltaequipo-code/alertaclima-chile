@@ -6,6 +6,7 @@ import { hablar } from '../services/narrador'
 import { alertaPrincipal, NIVELES } from '../services/alertas'
 import { avisarAmaneci, tocaPreguntarAmanecer } from '../services/familiaGPS'
 import { mensajeAmable } from '../services/errores'
+import { saludoDelMomento } from '../services/momento'
 
 const K = 'ac:saludo-dia'
 const hoyClave = () => new Date().toISOString().slice(0, 10)
@@ -26,8 +27,7 @@ const marcar = () => {
 const avisosApagados = () => typeof Notification !== 'undefined' && Notification.permission === 'default'
 
 function informe({ quien, datos }) {
-  const h = new Date().getHours()
-  const hola = h >= 6 && h < 12 ? 'Buenos días' : h >= 12 && h < 20 ? 'Buenas tardes' : 'Buenas noches'
+  const hola = saludoDelMomento()
   const ahora = datos.ahora
   const lugar = datos.comuna?.nombre ?? datos.nombreComuna ?? 'tu comuna'
   const clima = ahora?.temperatura != null ? `En ${lugar} hay ${Math.round(ahora.temperatura)}° y está ${String(ahora.texto ?? '').toLowerCase()}.` : ''

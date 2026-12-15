@@ -31,6 +31,7 @@ import { viajar } from '../services/viajes'
 import { compartirClima } from '../services/compartir'
 import { rastro } from '../services/rastro'
 import { activarMusica, alCambiarMusica } from '../services/musica'
+import { esDeDia, saludoDelMomento } from '../services/momento'
 
 // La visita de hoy se anota una sola vez por sesión (para saber si vuelves después de días).
 let visitaDeHoy = null
@@ -59,14 +60,15 @@ const REACCIONES = [
   ['¡Toca «Hablar con ZUMI» y pregúntame lo que quieras!', 'senalar'],
 ]
 
-export function escenaDeZumi({ horas, ahora }, hora = new Date().getHours()) {
+export function escenaDeZumi({ horas, ahora }, fecha = new Date()) {
   // (La escena «alerta» —luz roja y ZUMI con los ojos cerrados— se quitó: se veía mal. La alerta ya la
   // avisan la franja de arriba y ZUMI con su voz.)
   const llueve =
     (horas ?? []).slice(0, 3).some((h) => (h.lluvia ?? 0) >= 0.5) ||
     /lluv|chubas|tormenta|llovizna/i.test(ahora?.texto ?? '')
   if (llueve) return 'lluvia'
-  return hora >= 20 || hora < 7 ? 'noche' : 'sala'
+  // la sala de día mientras haya luz (salida y puesta de sol reales), la de noche cuando oscurece
+  return esDeDia(fecha) ? 'sala' : 'noche'
 }
 
 // El ánimo de ZUMI según el tiempo que hace ahora: cambia lo que dice al tocarlo, los gestos que hace
@@ -153,8 +155,7 @@ export default function EscenarioZumi({
   // Lo que ZUMI cuenta del día, en frases cortas que van pasando en su globo.
   const frases = useMemo(() => {
     const e = escenasReporte({ ...datos, nombre: quien })
-    const h = new Date().getHours()
-    const hola = h >= 6 && h < 12 ? '¡Buenos días' : h >= 12 && h < 20 ? '¡Buenas tardes' : '¡Buenas noches'
+    const hola = `¡${saludoDelMomento()}`
     const cuerpo = e
       .slice(1, -1)
       .filter((x) => x.tarjeta?.tipo !== 'luna' && x.tarjeta?.tipo !== 'vecinos')

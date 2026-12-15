@@ -7,6 +7,7 @@ import IconoClima from './IconoClima'
 import { comunaCercana, duracion, horaCL, muestrear } from '../services/ruta'
 import { callar, hablar, ocupar } from '../services/narrador'
 import { NARRADOR } from '../services/viajes'
+import { esDeDia } from '../services/momento'
 
 const COLOR = ['#3ddc84', '#ffc53d', '#ff5a5f']
 const calma = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -208,7 +209,7 @@ export default function VistaPreviaRuta({ ruta, cond, origen, destino, onIr, onS
           </div>
           {c?.temp != null && !fin && (
             <div className="flex shrink-0 flex-col items-center">
-              {c.icono && <IconoClima icono={c.icono} esDeDia={c.eta.getHours() >= 7 && c.eta.getHours() < 20} size={30} />}
+              {c.icono && <IconoClima icono={c.icono} esDeDia={esDeDia(c.eta)} size={30} />}
               <span className="text-[17px] font-bold">{Math.round(c.temp)}°</span>
             </div>
           )}
@@ -241,7 +242,7 @@ export default function VistaPreviaRuta({ ruta, cond, origen, destino, onIr, onS
                   className={`absolute top-0 -translate-x-1/2 transition-opacity ${j === k ? 'opacity-100' : 'opacity-55'}`}
                   style={{ left: `${x.avance * 100}%` }}
                 >
-                  <IconoClima icono={x.icono} esDeDia={x.eta.getHours() >= 7 && x.eta.getHours() < 20} size={22} />
+                  <IconoClima icono={x.icono} esDeDia={esDeDia(x.eta)} size={22} />
                 </button>
               ) : null,
             )}

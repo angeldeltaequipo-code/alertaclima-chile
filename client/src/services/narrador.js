@@ -20,6 +20,7 @@ import {
   vozPropiaDisponible,
 } from './vozZumi'
 import { API_URL } from './reportes'
+import { esDeDia, saludoDelMomento } from './momento'
 
 export const NOMBRE = 'ZUMI'
 
@@ -396,10 +397,7 @@ export function comoEsta(texto) {
   return /^(lluvia|llovizna|chubasco|tormenta|nieve|niebla|neblina|granizo)/.test(t) ? `con ${t}` : `y está ${t}`
 }
 
-const saludoHora = () => {
-  const h = new Date().getHours()
-  return h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches'
-}
+const saludoHora = () => saludoDelMomento()
 
 /**
  * Reporte completo como «escenas»: cada frase trae la tarjeta holográfica que se muestra mientras
@@ -522,7 +520,7 @@ export function escenasReporte({ nombre, comuna, ahora, horas, dias, alertas, re
   di(
     p || r?.nivel === 'alto'
       ? 'Cuídate mucho. Estoy aquí para avisarte si algo cambia.'
-      : h >= 20 || h < 6
+      : !esDeDia() && (h >= 20 || h < 6)
         ? '¡Que descanses! Aquí estaré si me necesitas.'
         : '¡Que tengas un lindo día! Aquí estaré si me necesitas.',
     null,

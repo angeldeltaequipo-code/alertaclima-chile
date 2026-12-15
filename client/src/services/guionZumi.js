@@ -16,6 +16,7 @@
 // menos posible en la misma sesión. Las frases con números se guardan en el servidor una sola vez.
 import { NIVELES, alertaPrincipal } from './alertas'
 import { queHacer } from './queHacer'
+import { esDeDia, saludoDelMomento } from './momento'
 
 const r = Math.round
 const minus = (t) => String(t ?? '').toLowerCase()
@@ -37,7 +38,9 @@ export function contextoGuion(datos, { quien = '', hora = new Date().getHours(),
     t: ahora?.temperatura != null ? r(ahora.temperatura) : null,
     sens: ahora?.sensacion != null ? r(ahora.sensacion) : null,
     cielo: minus(ahora?.texto),
-    uv: ahora?.uv ?? dias[0]?.uv ?? null,
+    // el UV de este momento (el máximo del día no sirve de noche ni al atardecer)
+    uv: ahora?.uv ?? null,
+    deDia: ahora?.esDeDia ?? esDeDia(),
     rafagas: ahora?.rafagas != null ? r(ahora.rafagas) : null,
     hoy: dias[0] ?? null,
     manana: dias[1] ?? null,
@@ -54,7 +57,8 @@ export function contextoGuion(datos, { quien = '', hora = new Date().getHours(),
   }
 }
 
-const saludoHora = (h) => (h >= 6 && h < 12 ? 'Buenos días' : h >= 12 && h < 20 ? 'Buenas tardes' : 'Buenas noches')
+// el saludo sigue la luz real (salida y puesta de sol), igual en toda la app
+const saludoHora = () => saludoDelMomento()
 const conNombre = (c) => (c.quien ? `, ${c.quien}` : '')
 const estaCielo = (c) => (!c.cielo ? '' : /^(lluvia|llovizna|chubasco|tormenta|nieve|niebla|neblina)/.test(c.cielo) ? ` con ${c.cielo}` : ` y está ${c.cielo}`)
 
@@ -65,7 +69,7 @@ export function consejoRopa(c) {
   if (c.lloviendo || c.lluviaProx) return 'Si sales, lleva paraguas o capa, y zapatos cerrados que no se mojen.'
   const minNoche = c.hoy?.min != null ? r(c.hoy.min) : null
   if (t >= 30) return 'Con este calor: ropa clara y liviana, gorro, y una botella de agua siempre a mano.'
-  if (t >= 24) return c.uv >= 7 && !c.noche ? 'Polera liviana está perfecto. Y bloqueador, que el sol pega fuerte.' : 'Polera liviana está perfecto para hoy.'
+  if (t >= 24) return c.uv >= 7 && c.deDia ? 'Polera liviana está perfecto. Y bloqueador, que el sol pega fuerte.' : 'Polera liviana está perfecto para hoy.'
   if (t >= 15) return minNoche != null && minNoche <= 10 ? `Ahora está rico, pero en la noche baja a ${minNoche}°: lleva un chaleco.` : 'Hoy anda bien una polera con un chaleco liviano, por si refresca.'
   if (t >= 8) return (c.rafagas ?? 0) >= 35 ? 'Chaqueta cortaviento y algo abrigado: está fresco y sopla harto.' : 'Una chaqueta y algo abrigado: está fresquito.'
   return 'Ropa bien abrigada: parka, gorro y guantes si sales.'

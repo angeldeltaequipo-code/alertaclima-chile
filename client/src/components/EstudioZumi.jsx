@@ -31,6 +31,7 @@ import { NIVELES, alertaPrincipal } from '../services/alertas'
 import { NARRADOR } from '../services/viajes'
 import { emocionDe } from '../services/zumiEmocion'
 import { esAppNativa, escucharTurnoNativo } from '../services/oido'
+import { esDeDia } from '../services/momento'
 
 /** Alto de ZUMI según la pantalla: grande, pero dejando sitio a los datos y a los subtítulos. */
 function useNarrador() {
@@ -648,11 +649,10 @@ export default function EstudioZumi({
   }
 
   // Director de escena: dónde está ZUMI según la hora, el clima, las alertas y el tema de la frase.
-  const hora = new Date().getHours()
   const llueve =
     (datos.horas ?? []).slice(0, 3).some((h) => (h.lluvia ?? 0) >= 0.5) ||
     /lluv|chubas|tormenta|llovizna/i.test(datos.ahora?.texto ?? '')
-  const base = hora >= 20 || hora < 7 ? 'noche' : llueve ? 'lluvia' : 'sala'
+  const base = !esDeDia() ? 'noche' : llueve ? 'lluvia' : 'sala'
   const hayAlerta =
     escena?.clip === 'alerta' ||
     (NIVELES[(datos.alertas?.alertas && alertaPrincipal(datos.alertas.alertas))?.nivel]?.gravedad ?? 0) >= 2

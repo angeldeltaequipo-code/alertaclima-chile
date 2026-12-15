@@ -1,5 +1,6 @@
 import IconoClima from './IconoClima'
 import { direccionViento } from '../services/clima'
+import { saludoDelMomento } from '../services/momento'
 
 const grados = (v) => `${Math.round(v)}°`
 
@@ -30,8 +31,7 @@ const ESTRELLAS = Array.from({ length: 26 }, (_, i) => ({
  * a la condición. Lo esencial (temperatura y condición) va en grande y en palabras.
  */
 export default function Portada({ ahora, hoy, comuna, nombre }) {
-  const h = new Date().getHours()
-  const saludo = h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches'
+  const saludo = saludoDelMomento()
   const sc = escena(ahora.icono, ahora.esDeDia)
   const llueve = sc.startsWith('lluvia') || sc === 'tormenta'
   return (

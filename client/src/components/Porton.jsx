@@ -7,6 +7,7 @@ import { ocupar } from '../services/narrador'
 
 const BotonGoogle = lazy(() => import('./BotonGoogle'))
 import ZumiCine from './ZumiCine'
+import { esDeDia } from '../services/momento'
 
 const URL_PLAY = import.meta.env.VITE_URL_PLAY || ''
 const URL_APP_STORE = import.meta.env.VITE_URL_APP_STORE || ''
@@ -22,7 +23,7 @@ const PROMESAS = [
  * 'sin-sesion' (hay que entrar), 'sin-conexion' (no se pudo consultar) .
  */
 export default function Porton({ cuenta, estado, onReintentar, invitacion = null }) {
-  const [escena] = useState(() => (new Date().getHours() >= 20 || new Date().getHours() < 7 ? 'noche' : 'sala'))
+  const [escena] = useState(() => (esDeDia() ? 'sala' : 'noche'))
   const [gesto, setGesto] = useState('saludo')
   const caja = useRef(null)
   useEffect(() => {
