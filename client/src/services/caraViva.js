@@ -234,7 +234,10 @@ export class CaraViva {
 
     // --- boca: energía real de la voz × forma del visema ---
     const e = this.hablando ? Math.min(1, this.energia() || 0) : 0
-    const f = FORMAS[this.visema] ?? FORMAS.reposo
+    let f = FORMAS[this.visema] ?? FORMAS.reposo
+    // si la voz suena fuerte y el texto dice «boca cerrada» (el cálculo por letras se desfasa un poco),
+    // manda el sonido: la boca se abre igual
+    if (e > 0.3 && f.abre < 0.45) f = { ...FORMAS.m, abre: 0.5 }
     let abre
     if (!this.hablando) abre = 0
     else if (e > 0) abre = f.abre * Math.min(1, 0.25 + 1.1 * Math.max(0, e - 0.06)) * (e < 0.08 ? 0 : 1)
