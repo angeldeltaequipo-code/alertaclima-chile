@@ -99,7 +99,6 @@ export class Cine3D {
         o.material = m
       })
       this.modelos++
-      if (this.modelos === 12) this.alListo()
     })
     // El «arriba» de la maqueta puede quedar invertido según el lugar: se mide hacia dónde está el
     // centro de la Tierra y se gira todo para que el cielo quede siempre arriba (+y).
@@ -123,8 +122,12 @@ export class Cine3D {
     this.libre = 0
     this.angulo = Math.random() * Math.PI * 2
     // Si en 7 s no cargó lo suficiente, igual se muestra (mejor ver algo que una pantalla de espera eterna)
-    clearTimeout(this.tListo)
-    this.tListo = setTimeout(() => this.modelos < 12 && this.alListo(), 7000)
+    // La portada «Volando a…» se quita cuando el lugar ya se ve nítido (no quedan piezas por bajar),
+    // o a los 20 s como máximo. Mientras tanto la cámara espera en su órbita final para que baje el
+    // detalle de ese punto y no el de un vuelo lejano.
+    this.mostrando = false
+    this.desde = performance.now()
+    this.quieto = 0
   }
 
   soltarTiles() {
@@ -175,11 +178,21 @@ export class Cine3D {
     }
     this.extra += ((this.libre ?? 0) - this.extra) * Math.min(1, dt * 1.5)
     if (!this.pausa) this.angulo += dt * 0.07 * this.giro // una vuelta en ~90 s
-    this.llegada = Math.min(1, this.llegada + dt / 6)
-    const e = 1 - Math.pow(1 - this.llegada, 3) // llega frenando suave
+    if (!this.mostrando) {
+      const st = this.tiles.stats ?? {}
+      const ocupado = (st.downloading ?? 0) + (st.parsing ?? 0) > 0
+      this.quieto = ocupado ? 0 : this.quieto + dt
+      const espera = performance.now() - this.desde
+      if ((this.modelos >= 40 && this.quieto > 0.8) || espera > 20000) {
+        this.mostrando = true
+        this.llegada = 0
+        this.alListo()
+      }
+    } else this.llegada = Math.min(1, this.llegada + dt / 4)
+    const e = this.mostrando ? 1 - Math.pow(1 - this.llegada, 3) : 1 // al aparecer, se acerca frenando suave
     const { r, h } = this.orbita
-    const radio = r * (1 + 2.2 * (1 - e))
-    const alto = this.suelo + this.extra + h * (1 + 3 * (1 - e)) + Math.sin(this.angulo * 2) * h * 0.04
+    const radio = r * (1 + 0.35 * (1 - e))
+    const alto = this.suelo + this.extra + h * (1 + 0.5 * (1 - e)) + Math.sin(this.angulo * 2) * h * 0.04
     this.camara.position.set(Math.sin(this.angulo) * radio, alto, Math.cos(this.angulo) * radio)
     this.camara.lookAt(0, this.suelo + h * 0.12, 0)
     this.camara.updateMatrixWorld()
@@ -189,7 +202,6 @@ export class Cine3D {
   }
 
   destruir() {
-    clearTimeout(this.tListo)
     removeEventListener('resize', this.medir)
     this.renderer.setAnimationLoop(null)
     this.soltarTiles()
