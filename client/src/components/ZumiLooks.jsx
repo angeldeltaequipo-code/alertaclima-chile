@@ -13,12 +13,16 @@ const esDeDia = () => {
   return h >= 7 && h < 20
 }
 export const LOOKS = [
-  // Regla de los clips de look: ZUMI se expresa con el cuerpo y la cara, pero NO habla (si mueve la boca
-  // como hablando, no calza con su voz). Los clips de Mezclilla donde hablaba quedaron en media-original.
+  // Clips de look: los gestos sueltos no hablan. Los clips donde ZUMI conversa se usan como «habla»: el
+  // tramo hablando corre mientras suena su voz y su boca sigue a la voz (useBocaDeVideo, bocas.json).
   // saludo: la única excepción a «no habla»: en el clip ZUMI dice exactamente esa frase, y la app la
   // dice con su voz de verdad (la del servidor) en el momento en que mueve la boca (`desde`, en ms).
   {
     id: 'invierno',
+    habla: {
+      dia: { clip: 'mezclilla-dia-habla', desde: 0.3, hasta: 3.9 },
+      noche: { clip: 'mezclilla-buenas-noches', desde: 0.3, hasta: 3.5 },
+    },
     nombre: 'Mezclilla',
     fotoDia: 'mezclilla-dia',
     saludo: { noche: { clip: 'mezclilla-buenas-noches', frase: '¡Hola! Buenas noches.', desde: 900 } },
@@ -28,6 +32,8 @@ export const LOOKS = [
   // la sala de noche), por eso sus clips valen de día y de noche.
   {
     id: 'casual',
+    // misma ropa y sala que Deportivo: usa su clip hablando
+    habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     nombre: 'Casual',
     videos: { dia: ['casual-respira'], noche: ['casual-respira'] },
     toque: ['casual-rie', 'casual-rie2'],
@@ -49,6 +55,7 @@ export const LOOKS = [
   },
   {
     id: 'urbano',
+    habla: { clip: 'urbano-lluvia', desde: 0.9, hasta: 2.4 },
     nombre: 'Urbano',
     videos: { dia: ['urbano-asiente'], noche: ['urbano-asiente'] },
     // cuando el pronóstico trae lluvia pronto
@@ -62,7 +69,10 @@ export const LOOKS = [
       dia: ['campamento-escucha', 'campamento-escucha2'],
     },
     toque: 'campamento-rie',
-    habla: { clip: 'campamento-hola', desde: 1.6, hasta: 3.6 },
+    habla: [
+      { clip: 'campamento-fuego-piedras', desde: 0.3, hasta: 7.6 },
+      { clip: 'campamento-hola', desde: 1.6, hasta: 3.6 },
+    ],
     saludo: {
       dia: { clip: 'campamento-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 1100 },
       noche: { clip: 'campamento-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 1100 },
@@ -84,6 +94,7 @@ export const LOOKS = [
   },
   {
     id: 'explorador',
+    habla: { clip: 'explorador-dato', desde: 0.3, hasta: 4.0 },
     nombre: 'Explorador',
     dichos: [
       {
@@ -96,6 +107,7 @@ export const LOOKS = [
   },
   {
     id: 'montana',
+    habla: { clip: 'montana-universo', desde: 0.1, hasta: 2.8 },
     nombre: 'Montaña',
     dichos: [
       {
@@ -109,6 +121,7 @@ export const LOOKS = [
   // Looks nuevos: su foto es el primer cuadro de su clip, así el video empalma sin salto
   {
     id: 'natural',
+    habla: { clip: 'natural-habla', desde: 1.1, hasta: 7.0 },
     nombre: 'Natural',
     toque: 'natural-celebra',
     saludo: {
@@ -118,6 +131,7 @@ export const LOOKS = [
   },
   {
     id: 'bufanda',
+    habla: { clip: 'bufanda-escucha', desde: 1.2, hasta: 6.4 },
     nombre: 'Bufanda',
     dichos: [{ clip: 'bufanda-escucha', frase: 'Ajá… mmm… sí, entiendo. ¡Ok!', desde: 1490 }],
     especiales: { escucha: { clip: 'bufanda-escucha' } },
@@ -328,7 +342,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     if ((!lista.length && !lk.dichos?.length) || calma) return
     const extra = [
       lk.toque,
-      lk.habla?.clip,
+      ...(Array.isArray(lk.habla) ? lk.habla : lk.habla?.clip ? [lk.habla] : Object.values(lk.habla ?? {})).map((t) => t.clip),
       lk.saludo?.[dia ? 'dia' : 'noche']?.clip,
       ...(lk.dichos ?? []).map((d) => d.clip),
     ]
@@ -379,7 +393,19 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hablando, i])
-  const toma = conToma && !clip ? lk.habla : null
+  // el look puede traer una toma, varias (una al azar) o una de día y otra de noche
+  const [eleccion, setEleccion] = useState(0)
+  useEffect(() => {
+    if (conToma) setEleccion(Math.random())
+  }, [conToma])
+  const tomas = (() => {
+    const h = lk.habla
+    if (!h) return []
+    if (Array.isArray(h)) return h
+    if (h.clip) return [h]
+    return [h[dia ? 'dia' : 'noche'] ?? h.noche ?? h.dia].filter(Boolean)
+  })()
+  const toma = conToma && !clip && tomas.length ? tomas[Math.floor(eleccion * tomas.length)] : null
   const videoHabla = useRef(null)
   const [bocas, setBocas] = useState(null)
   useEffect(() => {
