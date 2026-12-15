@@ -9,6 +9,7 @@ import { ESCENA, ESPECIALES, POSTER, RUTA_VIDEOS, VIDEOS, ahorroDatos } from '..
 import { alDetenerPelicula, registrarPelicula } from '../services/narrador'
 import { RUTA_CINE, marcarVista } from '../services/cine'
 import { energiaVoz } from '../services/labios'
+import ZumiCaraViva from './ZumiCaraViva'
 
 // Pantalla del estudio (donde aparecen los datos), en fracciones de la escena.
 const PANTALLA = { estudio: [0.46, 0.235, 0.52, 0.26], alerta: [0.46, 0.235, 0.52, 0.26] }
@@ -331,6 +332,18 @@ export default function ZumiCine({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hablando, activo])
 
+  // Escenas sin tomas hablando (lluvia, alerta, estudio…): al hablar, su foto cobra vida en tiempo real
+  // (boca con la voz, parpadeo, cejas, cabeza). Sigue dibujando medio segundo más para cerrar la boca.
+  const conCara = !tomas.length
+  const [caraOn, setCaraOn] = useState(false)
+  useEffect(() => {
+    if (!conCara) return
+    if (hablando) return setCaraOn(true)
+    const t = setTimeout(() => setCaraOn(false), 600)
+    return () => clearTimeout(t)
+  }, [hablando, conCara])
+  const verCara = conCara && hablando && !activo
+
   // Pensando: se toca la barbilla (al instante, mientras llega la respuesta).
   const piensa = estado === 'pensando'
   useEffect(() => {
@@ -440,6 +453,23 @@ export default function ZumiCine({
             </video>
           )
         })}
+      {conCara && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ opacity: verCara ? 1 : 0, transition: 'opacity 260ms ease' }}
+          aria-hidden="true"
+        >
+          <ZumiCaraViva
+            foto={escena}
+            imagen={POSTER(escena)}
+            datos={`${RUTA_VIDEOS}cara.json`}
+            hablando={hablando}
+            pausa={!caraOn}
+            className="absolute max-w-none"
+            style={estilo}
+          />
+        </div>
+      )}
       {peliculas && (
         <video
           ref={peli}

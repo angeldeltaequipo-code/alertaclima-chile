@@ -5,13 +5,23 @@ import { CaraViva } from '../services/caraViva'
 import { alCambiarBoca, energiaVoz } from '../services/labios'
 
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
-let puntosPedidos = null
-const puntos = () =>
-  (puntosPedidos ??= fetch(`${RUTA}cara.json`)
+const pedidos = {}
+const puntos = (url) =>
+  (pedidos[url] ??= fetch(url)
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => ({})))
 
-export default function ZumiCaraViva({ foto, hablando = false, pausa = false, onListo }) {
+// foto: clave en el archivo de puntos; por defecto, los looks (zumi/looks/<foto>.webp y cara.json)
+export default function ZumiCaraViva({
+  foto,
+  imagen = null,
+  datos = `${RUTA}cara.json`,
+  hablando = false,
+  pausa = false,
+  onListo,
+  className = 'absolute inset-0 h-full w-full object-cover',
+  style = { objectPosition: '50% 38%' },
+}) {
   const lienzo = useRef(null)
   const motor = useRef(null)
   const [visible, setVisible] = useState(false)
@@ -62,10 +72,10 @@ export default function ZumiCaraViva({ foto, hablando = false, pausa = false, on
     const m = motor.current
     if (!m || !foto) return
     setVisible(false)
-    puntos()
+    puntos(datos)
       .then((P) => {
         if (!P[foto]) throw new Error('sin puntos')
-        return m.ponerFoto(`${RUTA}${foto}.webp`, P[foto])
+        return m.ponerFoto(imagen ?? `${RUTA}${foto}.webp`, P[foto])
       })
       .then(() => {
         if (!vivo) return
@@ -83,8 +93,8 @@ export default function ZumiCaraViva({ foto, hablando = false, pausa = false, on
     <canvas
       ref={lienzo}
       aria-hidden="true"
-      className={`zumi-cara-viva pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}
-      style={{ objectPosition: '50% 38%' }}
+      className={`zumi-cara-viva pointer-events-none transition-opacity duration-300 ${className} ${visible ? 'opacity-100' : 'opacity-0'}`}
+      style={style}
     />
   )
 }
