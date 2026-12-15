@@ -11,7 +11,7 @@ const clp = (n) => `$${Math.round(n).toLocaleString('es-CL')}`
 const MOTIVOS = {
   familia: 'Para cuidar a más de un familiar necesitas el plan Familia.',
   comunas: 'Para recibir avisos de más comunas, elige un plan.',
-  zumi: 'Usaste tus preguntas de hoy a ZUMI. Con ZUMI+ conversas con él cuando quieras.',
+  zumi: 'Usaste tus preguntas de hoy a ZUMI. Con ZUMI+ tienes 150 preguntas al día.',
   general: null,
   'pago-gracias': '¡Listo! Estamos confirmando tu suscripción, tarda unos segundos.',
   'pago-cancelado': 'No se registró la tarjeta. Puedes intentarlo de nuevo cuando quieras.',

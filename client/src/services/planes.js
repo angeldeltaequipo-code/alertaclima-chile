@@ -4,6 +4,7 @@ import { API_URL } from './reportes'
 import { sesionActual } from './sesion'
 import { esNativa, plataforma } from './nativo'
 import { idInstalacion } from './metricas'
+import { fijarCobro } from './estadoCobro'
 
 const conSesion = () => {
   const t = sesionActual()?.token
@@ -18,7 +19,9 @@ export async function configPlanes() {
   if (!API_URL) return { cobroActivo: false }
   const r = await fetch(`${API_URL}/api/planes`)
   if (!r.ok) throw new Error('planes')
-  return r.json()
+  const d = await r.json()
+  fijarCobro(d?.cobroActivo)
+  return d
 }
 
 export async function miPlan() {

@@ -9,7 +9,7 @@ import LoQueSeComenta from './LoQueSeComenta'
 import CortesLuz from './CortesLuz'
 import AlertaHeladas from './AlertaHeladas'
 import { picos } from '../services/comunidad'
-import { GUIAS, ROMANO, colorMagnitud, descripcionMagnitud, distanciaKm, volcanesCercanos } from '../services/riesgos'
+import { GUIAS, MERCALLI, ROMANO, colorMagnitud, descripcionMagnitud, distanciaKm, volcanesCercanos } from '../services/riesgos'
 import { hace } from '../services/reportes'
 import { NIVELES, alertaPrincipal, nombreSimple } from '../services/alertas'
 
@@ -72,7 +72,7 @@ function Resumen({
       ok: !cercaUltimo || cercaUltimo.magnitud < 5,
       titulo: 'Temblores cerca',
       texto: sentidoAqui
-        ? `Se sintió ${ROMANO[sentidoAqui.grado]} en ${comuna?.nombre ?? 'tu comuna'} ${hace(new Date(sentidoAqui.hora))} (sismo ${num(sentidoAqui.magnitud)} ${sentidoAqui.lugar})`
+        ? `En ${comuna?.nombre ?? 'tu comuna'} se sintió con intensidad ${ROMANO[sentidoAqui.grado]}${MERCALLI[sentidoAqui.grado] ? ` (${MERCALLI[sentidoAqui.grado].nombre.toLowerCase()})` : ''} ${hace(new Date(sentidoAqui.hora))}: sismo de magnitud ${num(sentidoAqui.magnitud)} ${sentidoAqui.lugar}`
         : cercaUltimo
           ? `El último fue de magnitud ${num(cercaUltimo.magnitud)}, ${hace(new Date(cercaUltimo.hora))}`
           : 'Esta semana no hubo temblores cerca de ti',
@@ -211,7 +211,7 @@ function Sismo({ s, punto, onAbrir }) {
           <span className="block text-[13px] text-texto-2">
             {d.texto} · {hace(new Date(s.hora))}
             {s.profundidadKm != null ? ` · ${s.profundidadKm} km de profundidad` : ''}
-            {s.intensidades ? ` · se sintió hasta ${ROMANO[s.intensidades.maximo]}` : s.percibido ? ' · percibido' : ''}
+            {s.intensidades ? ` · se sintió hasta intensidad ${ROMANO[s.intensidades.maximo]}` : s.percibido ? ' · percibido' : ''}
           </span>
         </span>
         {km != null && (
