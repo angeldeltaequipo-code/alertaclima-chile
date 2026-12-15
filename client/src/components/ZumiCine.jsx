@@ -334,7 +334,7 @@ export default function ZumiCine({
 
   // Escenas sin tomas hablando (lluvia, alerta, estudio…): al hablar, su foto cobra vida en tiempo real
   // (boca con la voz, parpadeo, cejas, cabeza). Sigue dibujando medio segundo más para cerrar la boca.
-  const conCara = !tomas.length
+  const conCara = !tomas.length || ahorro // con ahorro de datos no hay videos: la foto habla sola
   const [caraOn, setCaraOn] = useState(false)
   useEffect(() => {
     if (!conCara) return
