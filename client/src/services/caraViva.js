@@ -329,9 +329,9 @@ export class CaraViva {
     // énfasis: cuando la voz sube de golpe, cejas arriba y un leve asentir
     this.eLenta += (e - this.eLenta) * Math.min(1, dt * 4)
     if (this.hablando && e > 0.55 && e - this.eLenta > 0.28 && ahora > (this.pico || 0)) {
-      this.pico = ahora + 650
-      m.ceja = Math.max(m.ceja, 0.55 + Math.random() * 0.45)
-      r.cy.v += 18 // impulso hacia abajo: asiente
+      this.pico = ahora + 1100
+      m.ceja = Math.max(m.ceja, 0.35 + Math.random() * 0.3)
+      r.cy.v += 9 // impulso hacia abajo: asiente (suave, sin «bailar»)
     }
     m.ceja *= Math.exp(-dt * 2.2)
     seguir(r.ceja, m.ceja, 16, dt)
@@ -386,15 +386,15 @@ export class CaraViva {
       }
       this.prox.gesto = ahora + 1600 + Math.random() * 1600
     } else if (ahora >= this.prox.gesto) {
-      m.rot = (Math.random() * 2 - 1) * (this.hablando ? 0.045 : 0.025)
-      this.prox.gesto = ahora + (this.hablando ? 1100 : 2600) + Math.random() * 2400
+      m.rot = (Math.random() * 2 - 1) * (this.hablando ? 0.028 : 0.022)
+      this.prox.gesto = ahora + (this.hablando ? 1800 : 2600) + Math.random() * 2400
       if (this.hablando && Math.random() < 0.3) m.ceja = Math.max(m.ceja, 0.4)
     }
     const vaiven = quieto ? 0 : 1
     seguir(r.rot, m.rot * vaiven, 3.2, dt)
     const habla = this.hablando ? 1 : 0
     seguir(r.cx, vaiven * Math.sin(t * 0.7) * 0.025 * d, 2.5, dt)
-    seguir(r.cy, vaiven * (-r.jaw.x * 0.12 - habla * this.eLenta * 0.04 * d), 9, dt, 0.55)
+    seguir(r.cy, vaiven * (-r.jaw.x * 0.06 - habla * this.eLenta * 0.02 * d), 7, dt, 0.8)
 
     // --- nariz: olfatea de vez en cuando (solo en silencio) ---
     let nar = 0
