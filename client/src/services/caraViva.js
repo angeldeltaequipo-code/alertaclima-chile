@@ -141,6 +141,10 @@ function seguir(r, meta, w, dt, amort = 1) {
 }
 
 /** Forma de la boca por visema: cuánto abre, cuánto se estira y cuánto se junta. */
+// La boca deformando la foto no quedó a la altura (Angel, 15-dic): queda apagada. Ojos, cejas,
+// parpadeo, cabeza y respiración siguen vivos. Para una boca de verdad: clips hablando hechos con IA.
+const BOCA_ACTIVA = false
+
 export const FORMAS = {
   reposo: { abre: 0, anc: 0, pico: 0 },
   m: { abre: 0.45, anc: 0.1, pico: 0 },
@@ -315,8 +319,8 @@ export class CaraViva {
     // La forma (a, e, o…) cambia letra a letra: se suaviza para que la boca no «tirite»; lo que manda
     // en cuánto abre es la energía de la voz, que sube y baja al ritmo de las sílabas.
     const forma = seguir(r.forma, this.hablando ? f.abre : 0, 20, dt)
-    seguir(r.anc, this.hablando ? f.anc : 0, 16, dt)
-    seguir(r.pico, this.hablando ? f.pico : 0, 16, dt)
+    seguir(r.anc, this.hablando && BOCA_ACTIVA ? f.anc : 0, 16, dt)
+    seguir(r.pico, this.hablando && BOCA_ACTIVA ? f.pico : 0, 16, dt)
     const sube = e > this.eSuave
     this.eSuave += (e - this.eSuave) * Math.min(1, dt * (sube ? 40 : 14))
     let abre
@@ -324,7 +328,7 @@ export class CaraViva {
     else if (this.conEnergia) abre = this.eSuave < 0.06 ? 0 : forma * (0.3 + 0.7 * Math.sqrt(Math.min(1, (this.eSuave - 0.06) / 0.6)))
     else abre = forma * 0.8 // sin energía (voz del teléfono o modo escrito): solo los visemas
     if (e > 0) this.conEnergia = true
-    const jaw = seguir(r.jaw, abre * 0.2 * d, 30, dt, 1)
+    const jaw = seguir(r.jaw, BOCA_ACTIVA ? abre * 0.2 * d : 0, 30, dt, 1)
 
     // énfasis: cuando la voz sube de golpe, cejas arriba y un leve asentir
     this.eLenta += (e - this.eLenta) * Math.min(1, dt * 4)
