@@ -2,6 +2,7 @@
 // cambiarle la ropa; el que elijas queda guardado y ZUMI te saluda con él.
 import { useEffect, useRef, useState } from 'react'
 import { useMundoTactil } from '../hooks/useMundoTactil'
+import { useBocaDeVideo } from '../hooks/useBocaDeVideo'
 import { prepararVoz } from '../services/narrador'
 import ZumiCaraViva from './ZumiCaraViva'
 
@@ -36,7 +37,9 @@ export const LOOKS = [
     id: 'elegante',
     nombre: 'Elegante',
     videos: { dia: ['elegante-respira'], noche: ['elegante-respira', 'elegante-respira', 'elegante-bosteza'] },
-    // se presenta de cerca (clip de Angel en horizontal: se ve como si la cámara se acercara)
+    // habla con boca de verdad: el tramo hablando de su clip, sincronizado con su voz (cualquier frase)
+    habla: { clip: 'elegante-hola', desde: 1.5, hasta: 3.4 },
+    // se presenta con el clip de Angel (horizontal: la foto se acomoda al encuadre del video)
     saludo: {
       dia: { clip: 'elegante-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 760 },
       noche: { clip: 'elegante-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 760 },
@@ -59,6 +62,7 @@ export const LOOKS = [
       dia: ['campamento-escucha', 'campamento-escucha2'],
     },
     toque: 'campamento-rie',
+    habla: { clip: 'campamento-hola', desde: 1.6, hasta: 3.6 },
     saludo: {
       dia: { clip: 'campamento-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 1100 },
       noche: { clip: 'campamento-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 1100 },
@@ -122,6 +126,7 @@ export const LOOKS = [
   {
     id: 'deportivo',
     nombre: 'Deportivo',
+    habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     // se presenta al elegirlo (clip de Angel, 15-dic: dice «Hola, vamos a conocernos. Yo soy ZUMI»)
     saludo: {
       dia: { clip: 'deportivo-hola', frase: '¡Hola! Vamos a conocernos. Yo soy ZUMI.', desde: 600 },
@@ -321,7 +326,12 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     const lista = clipsDe(lk)
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
     if ((!lista.length && !lk.dichos?.length) || calma) return
-    const extra = [lk.toque, lk.saludo?.[dia ? 'dia' : 'noche']?.clip, ...(lk.dichos ?? []).map((d) => d.clip)]
+    const extra = [
+      lk.toque,
+      lk.habla?.clip,
+      lk.saludo?.[dia ? 'dia' : 'noche']?.clip,
+      ...(lk.dichos ?? []).map((d) => d.clip),
+    ]
       .flat()
       .filter(Boolean)
     const pre = [...new Set([...lista, ...extra])].slice(0, 5).map((n) => {
@@ -360,7 +370,32 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     v.currentTime = 0
     v.play().catch(() => setClip(null))
   }, [clip])
-  const deCerca = clip ? DE_CERCA[clip.split(':')[0]] : null
+  // Hablando con boca de verdad: si el look tiene un clip hablando, mientras suena su voz se ve ese clip
+  // (sin su audio) y la boca sigue a la voz. Sigue un momento entre frase y frase para no parpadear.
+  const [conToma, setConToma] = useState(false)
+  useEffect(() => {
+    if (hablando && lk.habla && !clipConVoz.current) return setConToma(true)
+    const t = setTimeout(() => setConToma(false), hablando ? 0 : 700)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hablando, i])
+  const toma = conToma && !clip ? lk.habla : null
+  const videoHabla = useRef(null)
+  const [bocas, setBocas] = useState(null)
+  useEffect(() => {
+    if (!lk.habla || bocas) return
+    fetch(`${RUTA}videos/bocas.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setBocas(d))
+      .catch(() => {})
+  }, [lk.habla, bocas])
+  useBocaDeVideo(videoHabla, Boolean(toma), {
+    pista: toma ? bocas?.[toma.clip] : undefined,
+    desde: toma?.desde,
+    hasta: toma?.hasta,
+  })
+  const enPantalla = clip ? clip.split(':')[0] : toma?.clip
+  const deCerca = enPantalla ? DE_CERCA[enPantalla] : null
   const calce = deCerca ? calceConVideo(caja.current, deCerca) : null
   const ir = (d) => {
     const n = (i + d + LOOKS.length) % LOOKS.length
@@ -416,7 +451,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
             foto={dia && lk.fotoDia ? lk.fotoDia : lk.id}
             hablando={hablando}
             modo={modo}
-            pausa={Boolean(clip)}
+            pausa={Boolean(clip || toma)}
             onListo={setViva}
           />
         </div>
@@ -436,6 +471,19 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
               clipConVoz.current = false
               setClip(null)
             }}
+            className="zumi-look-video pointer-events-none absolute inset-0 h-full w-full object-cover"
+            style={{ objectPosition: '50% 38%' }}
+            aria-hidden="true"
+          />
+        )}
+        {toma && (
+          <video
+            ref={videoHabla}
+            key={`habla-${toma.clip}`}
+            src={`${RUTA}videos/${toma.clip}.mp4`}
+            muted
+            playsInline
+            preload="auto"
             className="zumi-look-video pointer-events-none absolute inset-0 h-full w-full object-cover"
             style={{ objectPosition: '50% 38%' }}
             aria-hidden="true"
