@@ -36,6 +36,11 @@ export const LOOKS = [
     id: 'elegante',
     nombre: 'Elegante',
     videos: { dia: ['elegante-respira'], noche: ['elegante-respira', 'elegante-respira', 'elegante-bosteza'] },
+    // se presenta de cerca (clip de Angel en horizontal: se ve como si la cámara se acercara)
+    saludo: {
+      dia: { clip: 'elegante-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 760 },
+      noche: { clip: 'elegante-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 760 },
+    },
     // solo con un sismo de verdad cerca (lo avisa la app), nunca al azar
     especiales: { sismo: { clip: 'elegante-sismo', frase: '¿Qué está pasando? ¡Es una alerta de sismo!', desde: 430 } },
   },
@@ -54,6 +59,10 @@ export const LOOKS = [
       dia: ['campamento-escucha', 'campamento-escucha2'],
     },
     toque: 'campamento-rie',
+    saludo: {
+      dia: { clip: 'campamento-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 1100 },
+      noche: { clip: 'campamento-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 1100 },
+    },
     dichos: [
       {
         clip: 'campamento-apaga-fuego',
@@ -136,6 +145,9 @@ export const LOOKS = [
   },
 ]
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
+// Clips grabados en horizontal: muestran a ZUMI de más cerca que su foto. Al empezar, la foto se acerca a
+// su cara (como una cámara) y el clip entra encima; al terminar, la foto vuelve a su lugar.
+const DE_CERCA = new Set(['elegante-hola', 'campamento-hola'])
 const K = 'ac:zumi-look'
 
 export function lookGuardado() {
@@ -363,7 +375,9 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
         style={{ transformOrigin: '50% 50%' }}
       >
         {/* Fotos y boca en una misma capa: lo que respira y asiente es la capa, así la boca nunca se despega */}
-        <div className="zumi-look-capa absolute inset-0">
+        <div
+          className={`zumi-look-capa absolute inset-0 ${clip && DE_CERCA.has(clip.split(':')[0]) ? 'zumi-look-acerca' : ''}`}
+        >
           {LOOKS.map((x, k) => (
             <img
               key={x.id}

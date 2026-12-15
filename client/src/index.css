@@ -1951,6 +1951,9 @@ button:active .nav-centro { transform: scale(0.94); }
 /* Con la cara viva (WebGL) la cabeza y la respiración ya se mueven por dentro: sin el vaivén de CSS */
 .zumi-looks.cara-viva .zumi-look-capa { animation: none; }
 .zumi-looks.cara-viva .zumi-look-video { animation: look-entra 0.35s ease-out both; }
+/* Clip de cerca: la foto se acerca a la cara mientras entra el clip, y al terminar vuelve */
+.zumi-look-capa { transition: transform 0.45s ease-in-out; transform-origin: 50% 42%; }
+.zumi-look-capa.zumi-look-acerca { transform: scale(1.8); }
 @keyframes look-asiente { 0%, 100% { translate: 0 0; } 30% { translate: 0 0.4%; } 65% { translate: 0 -0.3%; } }
 @media (prefers-reduced-motion: reduce) { .zumi-looks .zumi-look-capa, .zumi-looks .zumi-look-video { animation: none; } }
 
