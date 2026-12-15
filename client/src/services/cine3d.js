@@ -35,7 +35,7 @@ export class Cine3D {
   constructor(lienzo, { token, alListo = () => {} }) {
     this.token = token
     this.alListo = alListo
-    window.__cine = this // diagnóstico desde la consola
+    if (location.search.includes('depurar')) window.__cine = this // diagnóstico: ?depurar
     this.movil = matchMedia('(pointer: coarse)').matches
     this.renderer = new THREE.WebGLRenderer({
       canvas: lienzo,
@@ -134,15 +134,25 @@ export class Cine3D {
     this.tiles = null
   }
 
-  /** Mide dónde está el suelo bajo el centro del lugar (la altura del mapa no es exacta). */
+  /** Mide dónde está el suelo bajo el centro del lugar (la altura del mapa no es exacta).
+   *  Varios rayos alrededor del centro; se descartan medidas absurdas (un rayo que pasa por un hueco
+   *  del mapa puede pegar kilómetros más abajo) y nunca se fija un valor malo para siempre. */
   medirSuelo() {
-    if (!this.tiles || this.sueloMedido) return
-    this.rayo.set(new THREE.Vector3(0, 12000, 0), new THREE.Vector3(0, -1, 0))
-    const t = this.rayo.intersectObject(this.tiles.group, true)[0]
-    if (t) {
-      this.suelo = t.point.y
-      this.sueloMedido = this.modelos > 25
+    if (!this.tiles) return
+    const { r, h } = this.orbita
+    const limite = Math.max(500, h * 2) // la altura de cada lugar ya está calibrada: el suelo anda cerca de 0
+    const d = r / 4
+    const alturas = []
+    for (const [x, z] of [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]]) {
+      this.rayo.set(new THREE.Vector3(x, 12000, z), new THREE.Vector3(0, -1, 0))
+      const t = this.rayo.intersectObject(this.tiles.group, true)[0]
+      if (t && Math.abs(t.point.y) < limite) alturas.push(t.point.y)
     }
+    if (!alturas.length) return
+    alturas.sort((a, b) => a - b)
+    const mediana = alturas[Math.floor(alturas.length / 2)]
+    this.suelo += (mediana - this.suelo) * (this.sueloMedido ? 0.15 : 0.5)
+    this.sueloMedido = true
   }
 
   /** Arrastrar con el dedo hace girar la cámara alrededor del lugar. */
@@ -159,7 +169,9 @@ export class Cine3D {
       const p = this.camara.position
       this.rayo.set(new THREE.Vector3(p.x, p.y + 4000, p.z), new THREE.Vector3(0, -1, 0))
       const t = this.rayo.intersectObject(this.tiles.group, true)[0]
-      if (t) this.libre = Math.max(0, t.point.y + this.orbita.h * 0.45 - (this.suelo + this.orbita.h))
+      const { h } = this.orbita
+      if (t && Math.abs(t.point.y - this.suelo) < Math.max(800, h * 4))
+        this.libre = Math.min(h * 3, Math.max(0, t.point.y + h * 0.45 - (this.suelo + h)))
     }
     this.extra += ((this.libre ?? 0) - this.extra) * Math.min(1, dt * 1.5)
     if (!this.pausa) this.angulo += dt * 0.07 * this.giro // una vuelta en ~90 s
