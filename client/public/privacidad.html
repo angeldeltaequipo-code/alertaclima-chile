@@ -5,14 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Política de privacidad · ZUMI</title>
 <style>
-  :root { color-scheme: light dark; --f:#0f172a; --t:#e2e8f0; }
-  body { margin:0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#0b1020; color:#e5e7eb; }
-  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 30px; line-height:1.2; } h2 { font-size: 21px; margin-top: 32px; }
-  a { color:#7dd3fc; } li { margin: 4px 0; } .nota { color:#94a3b8; font-size: 15px; }
+  @font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(/fuentes/archivo.woff2) format('woff2')}
+  :root{color-scheme:light;--fondo:#fff6ea;--texto:#14202c;--texto2:#5b6670;--panda:#c8501f;--panda-hondo:#a63f14;--cielo-2:#e4f3fb;--linea:#eadfd1}
+  *{box-sizing:border-box}
+  body{margin:0;font:17px/1.65 'Archivo',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,var(--cielo-2) 0,var(--fondo) 380px) no-repeat,var(--fondo);color:var(--texto);-webkit-font-smoothing:antialiased}
+  .barra{max-width:760px;margin:0 auto;padding:16px max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .marca{display:inline-flex;align-items:center;gap:8px;font-weight:850;font-size:20px;color:var(--texto);text-decoration:none;letter-spacing:-.01em}
+  .marca i{width:12px;height:12px;border-radius:50%;background:var(--panda);display:inline-block}
+  .abrir{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--panda);color:#fff;font-weight:750;font-size:15px;text-decoration:none}
+  .abrir:hover{background:var(--panda-hondo)}
+  main{max-width:760px;margin:0 auto;padding:24px max(20px,env(safe-area-inset-right)) 64px max(20px,env(safe-area-inset-left))}
+  article{background:#fff;border:1px solid var(--linea);border-radius:24px;padding:28px clamp(18px,4vw,40px);box-shadow:0 1px 2px rgb(90 58 38/.06),0 8px 28px rgb(90 58 38/.07)}
+  h1{font-size:clamp(28px,6vw,40px);line-height:1.08;letter-spacing:-.02em;font-weight:850;margin:0 0 10px}
+  h2{font-size:21px;letter-spacing:-.01em;margin:34px 0 8px;padding-top:18px;border-top:1px solid var(--linea)}
+  a{color:var(--panda-hondo);text-underline-offset:3px} li{margin:6px 0} .nota{color:var(--texto2);font-size:15px}
+  strong{font-weight:700}
+  .pie{max-width:760px;margin:0 auto;padding:0 20px 40px;color:var(--texto2);font-size:14px;text-align:center}
+  .pie a{color:var(--texto2)}
 </style>
+<meta name="theme-color" content="#e4f3fb">
 </head>
-<body><main>
+<body>
+<header class="barra"><a class="marca" href="/"><i aria-hidden="true"></i>ZUMI</a><a class="abrir" href="/app/">Abrir ZUMI gratis</a></header>
+<main><article>
 <h1>Política de privacidad de ZUMI</h1>
 <p class="nota">Vigente desde el 15 de octubre de 2026. Actualizada el 1 de diciembre de 2026 (ubicación de Mi familia con la app cerrada y SOS). Responsable: María Jesús Reyes Vásquez (titular de la cuenta de desarrollador de ZUMI) · Contacto: <a href="mailto:angeldeltaequipo@gmail.com">angeldeltaequipo@gmail.com</a></p>
 
@@ -73,5 +88,7 @@
 <p>Si cambiamos esta política, lo avisaremos en la app antes de que el cambio rija.</p>
 
 <p><a href="./">Volver a ZUMI</a></p>
-</main></body>
+</article></main>
+<p class="pie">ZUMI te avisa de las alertas oficiales, los temblores y el clima de tu comuna, y te deja ver a tu familia en el mapa. · <a href="/privacidad.html">Privacidad</a> · <a href="/terminos.html">Términos</a> · <a href="/">zumichile.com</a></p>
+</body>
 </html>
