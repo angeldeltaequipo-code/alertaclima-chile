@@ -6,6 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
+import { ESTILO as BASE } from './estilo-paginas.mjs'
 
 const [, , origen, destino] = process.argv
 const SITIO = 'https://zumichile.com'
@@ -43,22 +44,30 @@ for (const c of COMUNAS) {
   c.slug = s
 }
 
-const ESTILO = `
-:root{--fondo:#0b0d10;--sup:#14171c;--linea:rgb(255 255 255/.09);--texto:#f2f3f5;--texto2:#9b9ea6;--panda:#e0662a;--verde:#3ddc84}
-*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font:17px/1.55 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit}.caja{max-width:720px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 56px max(16px,env(safe-area-inset-left))}
-.marca{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;margin-bottom:22px}.marca img{width:36px;height:36px;border-radius:10px}
-.migas{font-size:14px;color:var(--texto2);margin-bottom:8px}.migas a{text-decoration:none}
-h1{font-size:clamp(30px,7vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}h2{font-size:20px;margin:30px 0 10px}
-.lead{color:var(--texto2);margin:0 0 22px}
-.tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:20px;padding:16px 18px;margin-bottom:12px}
-.fila{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.grande{font-size:42px;font-weight:800;letter-spacing:-.02em}
-.dias{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.dia{background:rgb(255 255 255/.04);border-radius:14px;padding:10px;text-align:center;font-size:15px}
-.texto2{color:var(--texto2);font-size:15px}.ok{color:var(--verde)}
-.boton{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:999px;background:#fff;color:#000;font-weight:700;text-decoration:none;margin-top:8px}
-.vecinas{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.vecinas a{display:inline-block;padding:8px 14px;border:1px solid var(--linea);border-radius:999px;text-decoration:none;font-size:15px}
-.lista{columns:2;gap:24px;padding:0;list-style:none}.lista li{margin:4px 0;break-inside:avoid}.lista a{text-decoration:none}
-footer{margin-top:40px;color:var(--texto2);font-size:14px}`
+// Estilo de la portada (claro y cálido) + lo propio de las páginas de comunas
+const ESTILO =
+  BASE +
+  `
+.cielo{background:linear-gradient(180deg,var(--cielo) 0%,var(--cielo-2) 58%,var(--fondo) 100%)}
+.hero{padding-bottom:6px}.hero-fila{display:flex;align-items:flex-end;gap:10px}.hero-fila>div{flex:1;min-width:0}
+.zumi{width:clamp(104px,27vw,200px);height:auto;flex:none;margin-bottom:-4px;filter:drop-shadow(0 12px 18px rgb(90 58 38/.2))}
+.buscador{position:relative;margin:8px 0 6px}.buscador input{width:100%;min-height:58px;border-radius:999px;border:1px solid var(--linea);background:#fff;padding:0 20px 0 52px;font:inherit;font-size:18px;color:var(--texto);box-shadow:var(--sombra);-webkit-appearance:none}
+.buscador input:focus{outline:3px solid var(--panda);outline-offset:1px}.buscador svg{position:absolute;left:19px;top:50%;transform:translateY(-50%);color:var(--texto2)}
+.saltos{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 12px;margin:6px -2px 0;scrollbar-width:none}.saltos::-webkit-scrollbar{display:none}
+.saltos a{flex:none;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--linea);color:var(--texto);text-decoration:none;font-size:15px;font-weight:600}.saltos a:hover{border-color:var(--panda);color:var(--panda-hondo)}
+@media (min-width:700px){.saltos{flex-wrap:wrap;overflow:visible}}
+.region{scroll-margin-top:14px}.region h2 .n{font-size:14px;font-weight:600;color:var(--texto2);margin-left:8px;letter-spacing:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+.chips a{display:inline-block;padding:9px 15px;border-radius:999px;background:#fff;border:1px solid var(--linea);color:var(--texto);text-decoration:none;font-size:16px;transition:border-color .15s ease,color .15s ease}
+.chips a:hover{border-color:var(--panda);color:var(--panda-hondo)}
+.vacio{background:#fff;border:1px dashed var(--linea);border-radius:18px;padding:16px 18px;color:var(--texto2)}
+.fila{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.grande{font-size:60px;line-height:1;font-weight:850;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.dias{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.dia{background:var(--cielo-2);border-radius:16px;padding:12px 8px;text-align:center;font-size:15px}.dia b{display:block}.dia .t{font-size:19px;font-weight:750;font-variant-numeric:tabular-nums}
+.cta{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#fde8d1,#fff6ea);border-color:#f3d6bd}.cta img{width:92px;height:auto;flex:none}.cta p{margin:0 0 6px}
+.vecinas{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.vecinas a{display:inline-block;padding:9px 15px;border-radius:999px;background:#fff;border:1px solid var(--linea);color:var(--texto);text-decoration:none;font-size:15px}.vecinas a:hover{border-color:var(--panda);color:var(--panda-hondo)}
+.cabeza .marca{margin-bottom:10px}
+`
+
 
 const CODIGOS = {
   0: 'Despejado',
@@ -122,7 +131,7 @@ function $(i){return document.getElementById(i)}
 function cielo(n){return K[n]||'Variable'}
 fetch('https://api.open-meteo.com/v1/forecast?latitude='+C.lat+'&longitude='+C.lng+'&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=America%2FSantiago&forecast_days=3').then(function(r){return r.json()}).then(function(d){
 var a=d.current;$('temp').textContent=Math.round(a.temperature_2m)+'°';$('cielo').textContent=cielo(a.weather_code)+' · viento '+Math.round(a.wind_speed_10m)+' km/h';
-var n=['Hoy','Mañana','Pasado mañana'],h='';for(var i=0;i<3;i++){var llu=d.daily.precipitation_sum[i]>=0.2&&d.daily.precipitation_probability_max[i]>=30;h+='<div class="dia"><b>'+n[i]+'</b><br>'+Math.round(d.daily.temperature_2m_max[i])+'° / '+Math.round(d.daily.temperature_2m_min[i])+'°<br><span class="texto2">'+(llu?'Lluvia '+d.daily.precipitation_probability_max[i]+'%':'Sin lluvia')+'</span></div>'}$('dias').innerHTML=h}).catch(function(){$('cielo').textContent='No pude cargar el clima ahora.'});
+var n=['Hoy','Mañana','Pasado mañana'],h='';for(var i=0;i<3;i++){var llu=d.daily.precipitation_sum[i]>=0.2&&d.daily.precipitation_probability_max[i]>=30;h+='<div class="dia"><b>'+n[i]+'</b><span class="t">'+Math.round(d.daily.temperature_2m_max[i])+'° / '+Math.round(d.daily.temperature_2m_min[i])+'°</span><br><span class="texto2">'+(llu?'Lluvia '+d.daily.precipitation_probability_max[i]+'%':'Sin lluvia')+'</span></div>'}$('dias').innerHTML=h}).catch(function(){$('cielo').textContent='No pude cargar el clima ahora.'});
 fetch(API+'/api/alertas?comuna='+C.cut).then(function(r){return r.json()}).then(function(d){var l=(d.alertas||[]);$('alertas').innerHTML=l.length?l.map(function(x){return '<p><b>Alerta '+String(x.nivel||'').replace(/_/g,' ').replace(/[<>&]/g,'')+'</b> por '+String(x.amenaza||'evento').toLowerCase().replace(/[<>&]/g,'')+'</p>'}).join(''):'<p class="ok">No hay alertas oficiales vigentes en tu comuna.</p>'}).catch(function(){$('alertas').textContent='No pude revisar las alertas ahora. Mira senapred.cl.'});
 fetch(API+'/api/luz?cut='+C.cut).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){$('luz').innerHTML=d.comuna&&d.comuna.clientes?'<p><b>'+d.comuna.clientes.toLocaleString('es-CL')+' clientes sin luz</b> según la SEC.</p>':'<p class="ok">Sin cortes de luz reportados por la SEC.</p>'}).catch(function(){var t=$('t-luz');if(t)t.parentNode.remove()});
 })()`
@@ -146,18 +155,23 @@ fetch(API+'/api/luz?cut='+C.cut).then(function(r){if(!r.ok)throw 0;return r.json
 <style>${ESTILO}</style>
 </head>
 <body>
-<main class="caja">
+<header class="cielo"><div class="caja hero cabeza">
 <a class="marca" href="/"><img src="/img/zumi-icono-64.png" alt="">ZUMI</a>
 <nav class="migas" aria-label="Migas"><a href="/">Inicio</a> › <a href="/comunas/">Comunas</a> › ${esc(c.nombre)}</nav>
+<div class="hero-fila"><div>
 <h1>Clima y alertas en ${esc(c.nombre)}</h1>
-<p class="lead">${esc(c.nombre)} está en ${esc(enRegion(c.region))}. Aquí ves el tiempo de ahora, el pronóstico de 3 días, las alertas oficiales de SENAPRED y los cortes de luz de la SEC, actualizados al abrir la página.</p>
-<section class="tarjeta" aria-labelledby="t-clima"><h2 id="t-clima" style="margin-top:0">El tiempo en ${esc(c.nombre)}</h2><div class="fila"><span class="grande" id="temp">—</span><span class="texto2" id="cielo">Cargando…</span></div><div class="dias" id="dias"></div></section>
+<p class="lead">${esc(c.nombre)} está en ${esc(enRegion(c.region))}. El tiempo de ahora, el pronóstico de 3 días, las alertas oficiales de SENAPRED y los cortes de luz de la SEC, al día cada vez que abres la página.</p>
+</div><img class="zumi" src="/img/zumi-explicando.webp" width="543" height="560" alt="ZUMI, el panda rojo"></div>
+</div></header>
+<main class="caja">
+<section class="tarjeta" aria-labelledby="t-clima"><h2 id="t-clima" style="margin-top:0">El tiempo en ${esc(c.nombre)}</h2><div class="fila"><span class="grande" id="temp">…</span><span class="texto2" id="cielo">Cargando…</span></div><div class="dias" id="dias"></div></section>
 <section class="tarjeta" aria-labelledby="t-alertas"><h2 id="t-alertas" style="margin-top:0">Alertas oficiales</h2><div id="alertas" class="texto2">Revisando SENAPRED…</div></section>
 <section class="tarjeta" aria-labelledby="t-luz"><h2 id="t-luz" style="margin-top:0">Cortes de luz</h2><div id="luz" class="texto2">Revisando la SEC…</div></section>
-<h2>Que ZUMI te avise</h2>
+<section class="tarjeta cta"><img src="/img/zumi-telefono.webp" width="398" height="560" alt=""><div>
+<h2 style="margin:0 0 6px">Que ZUMI te avise</h2>
 <p>ZUMI es un panda rojo que te cuida: te avisa si hay una alerta o un sismo fuerte en ${esc(c.nombre)}, te cuenta el clima con su voz y te deja ver a tu familia en un mapa. Gratis.</p>
-<a class="boton" href="/app/">Abrir ZUMI</a>
-<p><a href="/temblor-hoy/">¿Tembló? Mira los últimos sismos en Chile</a></p>
+<a class="boton" href="/app/">Abrir ZUMI</a></div></section>
+<p><a href="/temblor-hoy/">¿Tembló? Mira los últimos sismos en Chile</a> · <a href="/alertas-hoy/">Alertas SENAPRED hoy</a></p>
 <p class="tarjeta"><b>¿Tienes Android?</b> Ayúdanos a llegar a Google Play: Google pide que 12 personas prueben ZUMI durante 14 días. <a href="/testers/">Quiero ser tester</a></p>
 <h2>Comunas cercanas</h2>
 <ul class="vecinas">${vecinas.map(({ o }) => `<li><a href="/comuna/${o.slug}/">${esc(o.nombre)}</a></li>`).join('')}</ul>
@@ -179,6 +193,17 @@ for (const c of COMUNAS) {
 
 // /comunas/: todas, agrupadas por región
 const regiones = [...new Set(COMUNAS.map((c) => c.region))]
+const idRegion = (r) => `r-${slug(r)}`
+const buscar = `(function(){var q=document.getElementById('q'),vacio=document.getElementById('vacio');
+var norm=function(t){return t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()};
+var items=[].slice.call(document.querySelectorAll('.chips li')).map(function(li){return {li:li,t:norm(li.textContent)}});
+var regiones=[].slice.call(document.querySelectorAll('.region'));
+q.addEventListener('input',function(){var v=norm(q.value.trim()),n=0;
+items.forEach(function(x){var ok=!v||(' '+x.t).indexOf(' '+v)>-1||(v.length>3&&x.t.indexOf(v)>-1);x.li.hidden=!ok;if(ok)n++});
+regiones.forEach(function(r){r.hidden=!r.querySelector('.chips li:not([hidden])')});
+vacio.hidden=n>0});
+q.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var a=document.querySelector('.chips li:not([hidden]) a');if(a&&q.value.trim())location.href=a.href});
+})()`
 const indice = `<!doctype html>
 <html lang="es-CL">
 <head>
@@ -188,23 +213,38 @@ const indice = `<!doctype html>
 <meta name="description" content="Elige tu comuna y mira el clima de hoy, el pronóstico, las alertas oficiales de SENAPRED y los cortes de luz. Las 346 comunas de Chile, gratis con ZUMI.">
 <link rel="canonical" href="${SITIO}/comunas/">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
+<meta name="theme-color" content="#bfe3f6">
 <style>${ESTILO}</style>
 </head>
 <body>
-<main class="caja">
+<header class="cielo"><div class="caja hero">
 <a class="marca" href="/"><img src="/img/zumi-icono-64.png" alt="">ZUMI</a>
+<div class="hero-fila"><div>
 <h1>Clima y alertas en tu comuna</h1>
-<p class="lead">Las 346 comunas de Chile, por región. Toca la tuya.</p>
+<p class="lead">Las 346 comunas de Chile: el tiempo de hoy, el pronóstico, las alertas oficiales y los cortes de luz.</p>
+</div><img class="zumi" src="/img/zumi-paraguas.webp" width="524" height="560" alt="ZUMI, el panda rojo, con su paraguas"></div>
+<form class="buscador" role="search" onsubmit="return false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+<label for="q" class="texto2" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Busca tu comuna</label>
+<input id="q" type="search" placeholder="Busca tu comuna" autocomplete="off" enterkeyhint="go"></form>
+</div></header>
+<main class="caja">
+<nav class="saltos" aria-label="Regiones">${regiones.map((r) => `<a href="#${idRegion(r)}">${esc(r)}</a>`).join('')}</nav>
+<p class="vacio" id="vacio" hidden>No encontré esa comuna. Revisa cómo se escribe o busca su región más abajo.</p>
 ${regiones
-  .map(
-    (r) =>
-      `<h2>${esc(r)}</h2><ul class="lista">${COMUNAS.filter((c) => c.region === r)
-        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-        .map((c) => `<li><a href="/comuna/${c.slug}/">${esc(c.nombre)}</a></li>`)
-        .join('')}</ul>`,
-  )
+  .map((r) => {
+    const cs = COMUNAS.filter((c) => c.region === r).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    return `<section class="region" id="${idRegion(r)}"><h2>${esc(r)}<span class="n">${cs.length} ${cs.length === 1 ? 'comuna' : 'comunas'}</span></h2><ul class="chips">${cs
+      .map((c) => `<li><a href="/comuna/${c.slug}/">${esc(c.nombre)}</a></li>`)
+      .join('')}</ul></section>`
+  })
   .join('\n')}
+<section class="tarjeta cta" style="margin-top:34px"><img src="/img/zumi-telefono.webp" width="398" height="560" alt=""><div>
+<h2 style="margin:0 0 6px">Que ZUMI te avise</h2>
+<p>Elige tu comuna una vez y ZUMI te avisa si hay una alerta, un sismo fuerte o un corte de luz, y te cuenta el clima con su voz. Gratis.</p>
+<a class="boton" href="/app/">Abrir ZUMI</a></div></section>
+<footer>Datos: Open-Meteo (clima), SENAPRED (alertas) y SEC (cortes de luz). En una emergencia llama al 131 (SAMU), 132 (Bomberos) o 133 (Carabineros).</footer>
 </main>
+<script>${buscar}</script>
 </body>
 </html>
 `
