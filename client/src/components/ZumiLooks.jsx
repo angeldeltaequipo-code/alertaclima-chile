@@ -29,15 +29,17 @@ export const LOOKS = [
   // la sala de noche), por eso sus clips valen de día y de noche.
   {
     id: 'casual',
+    fotoDia: 'casual-dia',
     // misma ropa y sala que Deportivo: usa su clip hablando
     habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     nombre: 'Casual',
     videos: { dia: ['casual-respira'], noche: ['casual-respira'] },
     toque: ['casual-rie', 'casual-rie2'],
   },
-  { id: 'lector', nombre: 'Lector' },
+  { id: 'lector', nombre: 'Lector', fotoDia: 'lector-dia' },
   {
     id: 'elegante',
+    fotoDia: 'elegante-dia',
     nombre: 'Elegante',
     videos: { dia: ['elegante-respira'], noche: ['elegante-respira', 'elegante-respira', 'elegante-bosteza'] },
     // habla con boca de verdad: el tramo hablando de su clip, sincronizado con su voz (cualquier frase)
@@ -52,6 +54,7 @@ export const LOOKS = [
   },
   {
     id: 'urbano',
+    fotoDia: 'urbano-dia',
     habla: { clip: 'urbano-lluvia', desde: 0.9, hasta: 2.4 },
     nombre: 'Urbano',
     videos: { dia: ['urbano-asiente'], noche: ['urbano-asiente'] },
@@ -128,6 +131,7 @@ export const LOOKS = [
   },
   {
     id: 'bufanda',
+    fotoDia: 'bufanda-dia',
     habla: { clip: 'bufanda-escucha', desde: 1.2, hasta: 6.4 },
     nombre: 'Bufanda',
     dichos: [{ clip: 'bufanda-escucha', frase: 'Ajá… mmm… sí, entiendo. ¡Ok!', desde: 1490 }],
@@ -136,6 +140,7 @@ export const LOOKS = [
   { id: 'impermeable', nombre: 'Impermeable', videos: { dia: ['impermeable-lluvia'], noche: ['impermeable-lluvia'] } },
   {
     id: 'deportivo',
+    fotoDia: 'deportivo-dia',
     nombre: 'Deportivo',
     habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     // se presenta al elegirlo (clip de Angel, 15-dic: dice «Hola, vamos a conocernos. Yo soy ZUMI»)
@@ -161,6 +166,21 @@ export const LOOKS = [
   },
 ]
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
+// Clips de la sala con versión de día (la ventana con cielo de día en vez de la luna): de día se usan esos,
+// así ZUMI no aparece de noche a las 3 de la tarde.
+const CLIPS_DIA = new Set([
+  'casual-respira',
+  'casual-rie',
+  'casual-rie2',
+  'deportivo-hola',
+  'deportivo-agua',
+  'elegante-respira',
+  'elegante-sismo',
+  'elegante-hola',
+  'urbano-asiente',
+  'urbano-lluvia',
+  'bufanda-escucha',
+])
 // Clips grabados en horizontal (1280×720): ZUMI sale del mismo tamaño que en su foto, pero en otro encuadre.
 // Medido con la foto: punto del video = punto de la foto × s + (dx, dy). Al empezar el clip, la foto se mueve
 // y escala hasta que ZUMI queda justo donde estará en el video (en cualquier pantalla), y el clip entra encima.
@@ -219,6 +239,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   }, [lookId])
   const [clip, setClip] = useState(null) // video que se está viendo encima de la foto
   const [dia] = useState(() => esDeDia())
+  const archivo = (n) => `${RUTA}videos/${dia && CLIPS_DIA.has(n) ? `${n}-dia` : n}.mp4`
   const hablandoRef = useRef(hablando)
   hablandoRef.current = hablando
   const clipConVoz = useRef(false) // el clip de saludo sí va con su voz: no se corta al hablar
@@ -349,7 +370,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       const v = document.createElement('video')
       v.muted = true
       v.preload = 'auto'
-      v.src = `${RUTA}videos/${n}.mp4`
+      v.src = archivo(n)
       v.load()
       return v
     })
@@ -482,7 +503,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
           <video
             ref={video}
             key={clip.split(':')[0]}
-            src={`${RUTA}videos/${clip.split(':')[0]}.mp4`}
+            src={archivo(clip.split(':')[0])}
             muted
             playsInline
             preload="auto"
@@ -503,7 +524,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
           <video
             ref={videoHabla}
             key={`habla-${toma.clip}`}
-            src={`${RUTA}videos/${toma.clip}.mp4`}
+            src={archivo(toma.clip)}
             muted
             playsInline
             preload="auto"
