@@ -190,22 +190,26 @@ export default function ZumiCine({
     return true
   }
 
-  // ZUMI no se queda quieto: en reposo hace solo un gesto filmado al azar (sin sonido), el primero a los
-  // 2,5–4 s y después cada 4,5–8 s, sin repetir el mismo dos veces seguidas. Se pausa fuera de pantalla
-  // y con ahorro de datos.
+  // ZUMI no se queda quieto, pero sin repetirse: en reposo hace un gesto filmado al azar cada tanto
+  // (el primero a los 8–12 s, después cada 20–35 s), nunca el mismo dos veces seguidas, y como máximo 3
+  // seguidos sin que nadie lo toque o le hable; entre medio respira en su video de reposo. Se pausa
+  // fuera de pantalla y con ahorro de datos.
   const ultimoSolo = useRef(null)
-  const yaHizoUno = useRef(false)
+  const solos = useRef(0)
   useEffect(() => {
-    if (!listo || activo || estado === 'hablando' || ahorroDatos()) return
+    if (estado === 'hablando' || gesto) solos.current = 0 // si le hablan o lo tocan, vuelve a moverse
+  }, [estado, gesto])
+  useEffect(() => {
+    if (!listo || activo || estado === 'hablando' || ahorroDatos() || solos.current >= 3) return
     const todos = lista.filter((n) => n !== 'reposo' && !n.startsWith('habla') && !ESPECIALES.includes(n))
     const gestos = todos.length > 1 ? todos.filter((n) => n !== ultimoSolo.current) : todos
     if (!gestos.length) return
-    const espera = yaHizoUno.current ? 4500 + Math.random() * 3500 : 2500 + Math.random() * 1500
+    const espera = solos.current ? 20000 + Math.random() * 15000 : 8000 + Math.random() * 4000
     const t = setTimeout(() => {
       if (!visible.current || document.hidden) return
       const g = gestos[Math.floor(Math.random() * gestos.length)]
       ultimoSolo.current = g
-      yaHizoUno.current = true
+      solos.current += 1
       reproducir(g)
     }, espera)
     return () => clearTimeout(t)

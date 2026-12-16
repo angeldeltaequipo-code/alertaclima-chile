@@ -261,6 +261,8 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   // moviéndose sin voz); después corre el clip y la frase entra justo cuando abre la boca (`desde`).
   const tDecir = useRef(null)
   const ocupadoClip = useRef(false)
+  const solos = useRef(0) // gestos sueltos seguidos sin que nadie interactúe
+  if (hablando) solos.current = 0
   const decirConClip = async (d) => {
     if (!d?.clip || ocupadoClip.current || hablandoRef.current) return false
     if (!d.frase) {
@@ -360,7 +362,9 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     if ((!lista.length && !lk.dichos?.length) || calma) return
     const extra = [
       lk.toque,
-      ...(Array.isArray(lk.habla) ? lk.habla : lk.habla?.clip ? [lk.habla] : Object.values(lk.habla ?? {})).map((t) => t.clip),
+      ...(Array.isArray(lk.habla) ? lk.habla : lk.habla?.clip ? [lk.habla] : Object.values(lk.habla ?? {})).map(
+        (t) => t.clip,
+      ),
       lk.saludo?.[dia ? 'dia' : 'noche']?.clip,
       ...(lk.dichos ?? []).map((d) => d.clip),
     ]
@@ -375,17 +379,37 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       return v
     })
     let ultimoDicho = Date.now()
-    let t = setTimeout(function otro() {
-      if (!document.hidden && !hablandoRef.current && !clipConVoz.current && !ocupadoClip.current) {
-        // de vez en cuando (máx. uno cada 45 s) cuenta algo con su voz; si no, se mueve en silencio
-        const d = onDecir && Date.now() - ultimoDicho > 45e3 && Math.random() < 0.25 ? dichoNuevo(lk) : null
-        if (d) {
-          ultimoDicho = Date.now()
-          decirConClip(d).then((ok) => ok && marcarDicho(d))
-        } else if (lista.length) reproducir(lista[Math.floor(Math.random() * lista.length)])
-      }
-      t = setTimeout(otro, 3000 + Math.random() * 3000)
-    }, 1200)
+    let ultimo = null
+    // Gestos sueltos con calma (antes cada 3–6 s y se veía como un loop): el primero a los 8–12 s, después
+    // cada 20–35 s, nunca el mismo dos veces seguidas y máximo 3 sin que nadie lo toque o le hable.
+    // Entre medio queda la foto viva (respira, parpadea, mira).
+    solos.current = 0
+    let t = setTimeout(
+      function otro() {
+        if (
+          !document.hidden &&
+          !hablandoRef.current &&
+          !clipConVoz.current &&
+          !ocupadoClip.current &&
+          solos.current < 3
+        ) {
+          // de vez en cuando (máx. uno cada 2 min) cuenta algo con su voz; si no, se mueve en silencio
+          const d = onDecir && Date.now() - ultimoDicho > 120e3 && Math.random() < 0.3 ? dichoNuevo(lk) : null
+          if (d) {
+            ultimoDicho = Date.now()
+            solos.current += 1
+            decirConClip(d).then((ok) => ok && marcarDicho(d))
+          } else if (lista.length) {
+            const opciones = lista.length > 1 ? lista.filter((n) => n !== ultimo) : lista
+            ultimo = opciones[Math.floor(Math.random() * opciones.length)]
+            solos.current += 1
+            reproducir(ultimo)
+          }
+        }
+        t = setTimeout(otro, 20000 + Math.random() * 15000)
+      },
+      8000 + Math.random() * 4000,
+    )
     return () => {
       clearTimeout(t)
       pre.forEach((v) => {
@@ -456,6 +480,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   useMundoTactil(caja, mundo, {
     onDeslizar: ir,
     onTocar: () => {
+      solos.current = 0
       setDicho(onTocar?.() ?? null)
       const lista = clipsDe(lk)
       // al tocarlo: a veces te cuenta algo (si el look tiene dichos), si no, su reacción

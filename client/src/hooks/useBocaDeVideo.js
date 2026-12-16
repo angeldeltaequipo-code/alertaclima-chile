@@ -47,9 +47,12 @@ export function useBocaDeVideo(ref, activo, { pista, fps = 24, desde = 0, hasta 
     let oyo = false
     const paso = (t) => {
       raf = requestAnimationFrame(paso)
-      // al llegar al final del tramo, vuelve al comienzo en un cuadro con la boca cerrada
+      // al llegar al final del tramo vuelve a un punto al azar del tramo (con la boca cerrada), no siempre
+      // al comienzo: así no se nota que el mismo movimiento se repite
       if (v.currentTime >= fin - 0.05) {
-        v.currentTime = cuadroCerrado(pista, fps, desde, desde, fin) ?? desde
+        const azar = desde + Math.random() * Math.max(0, fin - desde - 1)
+        v.currentTime =
+          cuadroCerrado(pista, fps, azar, desde, fin) ?? cuadroCerrado(pista, fps, desde, desde, fin) ?? desde
       }
       const e = energiaVoz()
       if (e > 0.06) {
@@ -75,11 +78,7 @@ export function useBocaDeVideo(ref, activo, { pista, fps = 24, desde = 0, hasta 
       if (!callado) {
         const o = abierta(v.currentTime)
         v.playbackRate =
-          o == null
-            ? e > 0.5
-              ? 1.12
-              : 1
-            : Math.min(1.5, 0.92 + Math.abs(Math.min(1, e * 1.4) - o) * 0.75)
+          o == null ? (e > 0.5 ? 1.12 : 1) : Math.min(1.5, 0.92 + Math.abs(Math.min(1, e * 1.4) - o) * 0.75)
       }
     }
     raf = requestAnimationFrame(paso)
