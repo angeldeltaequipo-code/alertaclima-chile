@@ -29,8 +29,8 @@
     actual = n
     var e = ESCENAS[n]
     document.querySelectorAll('.escenas button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.escena === n ? 'true' : 'false') })
-    video.poster = '/app/zumi/cine/' + n + '.webp'
-    video.src = '/app/zumi/cine/' + n + '-m.mp4'
+    video.poster = '/app/zumi/portada/' + n + '.webp'
+    video.src = '/app/zumi/portada/' + n + '.mp4'
     if (!calma) video.play().catch(function () {})
     if (tel && tel.getAttribute('src') !== e.tel) {
       tel.src = e.tel

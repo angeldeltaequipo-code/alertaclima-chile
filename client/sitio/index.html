@@ -18,7 +18,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/img/zumi-icono.png" type="image/png" sizes="192x192">
 <link rel="preload" href="/fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
-<link rel="preload" href="/app/zumi/cine/hola.webp" as="image" fetchpriority="high">
+<link rel="preload" href="/app/zumi/portada/hola.webp" as="image" fetchpriority="high">
 <link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
 <script>
   // Quien abre ZUMI instalada, o llega con una invitación o un pago, va directo a la app.
@@ -515,7 +515,7 @@ body{background:var(--crema)}
 .portada.cielo .btn-borde{color:var(--tinta)}
 .escenario-grande{position:relative;width:min(100%,540px)}
 .portada.cielo .zumi-cine{position:relative;left:auto;top:auto;bottom:auto;width:100%;aspect-ratio:4/5;border-radius:36px;background:#f3e2cc;box-shadow:0 0 0 8px #fff,0 40px 80px -28px rgba(90,58,38,.55)}
-.portada.cielo .zumi-cine video{object-position:50% 38%}
+.portada.cielo .zumi-cine video{object-position:50% 60%}
 .portada.cielo .cine-sonido{white-space:nowrap;left:50%;transform:translateX(-50%);bottom:16px;padding:10px 16px;font-size:15px;background:rgba(20,32,44,.82)}
 .portada.cielo .globo-zumi{position:absolute;left:-18%;right:auto;top:6%;width:min(56%,250px);text-align:left;color:var(--tinta);border-radius:22px 22px 6px 22px;box-shadow:0 16px 34px -10px rgba(90,58,38,.35)}
 .portada.cielo .escenas{margin-top:26px}
@@ -646,7 +646,7 @@ footer{background:#3b2a1f;color:#f3dfcd}
     <div class="p-zumi">
     <div class="escenario-grande">
       <figure class="zumi-cine">
-        <video id="esc-video" src="/app/zumi/cine/hola-m.mp4" poster="/app/zumi/cine/hola.webp" muted loop playsinline preload="none" aria-label="ZUMI, el panda rojo, hablando"></video>
+        <video id="esc-video" src="/app/zumi/portada/hola.mp4" poster="/app/zumi/portada/hola.webp" muted loop playsinline preload="none" aria-label="ZUMI, el panda rojo, hablando"></video>
         <button type="button" id="esc-sonido" class="cine-sonido" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg><span>Escuchar a ZUMI</span></button>
       </figure>
       <div class="globo-zumi" aria-live="polite"><b>ZUMI</b><span id="esc-texto">¡Hola! Soy ZUMI. Te cuento el clima de tu comuna y te aviso si pasa algo.</span></div>
