@@ -13,7 +13,7 @@ const API = 'https://alertaclima-api.onrender.com'
 const url = `${SITIO}/temblor-hoy/`
 const titulo = 'Temblor hoy en Chile: últimos sismos en vivo | ZUMI'
 const desc =
-  'Los últimos temblores en Chile según el Centro Sismológico Nacional, actualizados al abrir la página: magnitud, lugar, profundidad y si hay alerta de tsunami. Y qué hacer durante un sismo.'
+  'Últimos temblores en Chile en vivo, según el Centro Sismológico Nacional: magnitud, lugar, profundidad, alerta de tsunami y qué hacer.'
 
 const PREGUNTAS = [
   [

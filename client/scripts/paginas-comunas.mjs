@@ -7,6 +7,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
 import { ESTILO as BASE } from './estilo-paginas.mjs'
+// Los volcanes vigilados, leídos de la misma lista que usa la app (sin importar el módulo, que es del navegador)
+const VOLCANES = [
+  ...fs
+    .readFileSync(new URL('../src/services/riesgos.js', import.meta.url), 'utf8')
+    .matchAll(/\['([^']+)', (-?[\d.]+), (-?[\d.]+)\]/g),
+].map(([, nombre, lat, lng]) => ({ nombre, lat: +lat, lng: +lng }))
+if (VOLCANES.length < 20) throw new Error('No pude leer la lista de volcanes')
 
 const [, , origen, destino] = process.argv
 const SITIO = 'https://zumichile.com'
@@ -98,6 +105,29 @@ function pagina(c) {
     .map((o) => ({ o, d: km(c, o) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, 8)
+  // Lo propio de cada comuna, escrito en el HTML (Google lo lee sin esperar los datos en vivo)
+  const volcanes = VOLCANES.map((v) => ({ v, d: Math.round(km(c, v)) }))
+    .sort((a, b) => a.d - b.d)
+    .filter((x) => x.d <= 350)
+    .slice(0, 2)
+  const textoVolcan = volcanes.length
+    ? `El volcán activo más cercano a ${c.nombre} es el ${volcanes[0].v.nombre}, a unos ${volcanes[0].d} km en línea recta${volcanes[1] ? `; le sigue el ${volcanes[1].v.nombre}, a ${volcanes[1].d} km` : ''}. SERNAGEOMIN informa su nivel de alerta técnica, y ZUMI te lo muestra en su sección de riesgos.`
+    : `No hay volcanes activos de la red de vigilancia de SERNAGEOMIN a menos de 350 km de ${c.nombre}.`
+  const faq = [
+    [
+      `¿Hay alerta hoy en ${c.nombre}?`,
+      `En esta página ves en vivo las alertas oficiales de SENAPRED vigentes para ${c.nombre} y los cortes de luz informados por la SEC. Con ZUMI recibes un aviso en tu teléfono apenas se declara una alerta en tu comuna.`,
+    ],
+    [
+      `¿Qué hago si tiembla en ${c.nombre}?`,
+      'Agáchate, cúbrete bajo una mesa firme y afírmate, lejos de ventanas. Cuando pase, revisa si hay daños, avisa a tu familia que estás bien y sigue las instrucciones de SENAPRED. Si estás en la costa y el sismo no te dejó mantenerte en pie, evacúa a una zona alta sin esperar la alarma.',
+    ],
+    [`¿Cuál es el volcán más cercano a ${c.nombre}?`, textoVolcan],
+    [
+      `¿A qué número llamo en una emergencia en ${c.nombre}?`,
+      'Al 131 para una ambulancia (SAMU), al 132 para Bomberos y al 133 para Carabineros. Las llamadas son gratis desde cualquier teléfono.',
+    ],
+  ]
   const url = `${SITIO}/comuna/${c.slug}/`
   const titulo = `Clima y alertas en ${c.nombre} hoy | ZUMI`
   const desc = `El tiempo en ${c.nombre} (${c.region}) ahora y los próximos 3 días, alertas oficiales de SENAPRED y cortes de luz de la SEC. Gratis, con ZUMI.`
@@ -115,6 +145,10 @@ function pagina(c) {
           name: `${c.nombre}, ${c.region}, Chile`,
           geo: { '@type': 'GeoCoordinates', latitude: c.lat, longitude: c.lng },
         },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
       },
       {
         '@type': 'BreadcrumbList',
@@ -171,10 +205,13 @@ fetch(API+'/api/luz?cut='+C.cut).then(function(r){if(!r.ok)throw 0;return r.json
 <h2 style="margin:0 0 6px">Que ZUMI te avise</h2>
 <p>ZUMI es un panda rojo que te cuida: te avisa si hay una alerta o un sismo fuerte en ${esc(c.nombre)}, te cuenta el clima con su voz y te deja ver a tu familia en un mapa. Gratis.</p>
 <a class="boton" href="/app/">Abrir ZUMI</a></div></section>
+<section class="tarjeta" aria-labelledby="t-volcan"><h2 id="t-volcan" style="margin-top:0">Volcanes cerca de ${esc(c.nombre)}</h2><p>${esc(textoVolcan)}</p></section>
+<h2>Preguntas frecuentes sobre ${esc(c.nombre)}</h2>
+${faq.map(([q, a]) => `<details class="tarjeta"><summary><b>${esc(q)}</b></summary><p>${esc(a)}</p></details>`).join('\n')}
 <p><a href="/temblor-hoy/">¿Tembló? Mira los últimos sismos en Chile</a> · <a href="/alertas-hoy/">Alertas SENAPRED hoy</a></p>
 <p class="tarjeta"><b>¿Tienes Android?</b> Ayúdanos a llegar a Google Play: Google pide que 12 personas prueben ZUMI durante 14 días. <a href="/testers/">Quiero ser tester</a></p>
 <h2>Comunas cercanas</h2>
-<ul class="vecinas">${vecinas.map(({ o }) => `<li><a href="/comuna/${o.slug}/">${esc(o.nombre)}</a></li>`).join('')}</ul>
+<ul class="vecinas">${vecinas.map(({ o, d }) => `<li><a href="/comuna/${o.slug}/">${esc(o.nombre)} <span class="texto2">· ${Math.round(d)} km</span></a></li>`).join('')}</ul>
 <footer>Datos: Open-Meteo (clima), SENAPRED (alertas) y SEC (cortes de luz). En una emergencia llama al 131 (SAMU), 132 (Bomberos) o 133 (Carabineros).</footer>
 </main>
 <script>${vivo}</script>
@@ -212,6 +249,10 @@ const indice = `<!doctype html>
 <title>Clima y alertas en las 346 comunas de Chile | ZUMI</title>
 <meta name="description" content="Elige tu comuna y mira el clima de hoy, el pronóstico, las alertas oficiales de SENAPRED y los cortes de luz. Las 346 comunas de Chile, gratis con ZUMI.">
 <link rel="canonical" href="${SITIO}/comunas/">
+<meta property="og:title" content="Clima y alertas en las 346 comunas de Chile">
+<meta property="og:url" content="${SITIO}/comunas/">
+<meta property="og:image" content="${SITIO}/img/compartir.png">
+<meta property="og:locale" content="es_CL">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <meta name="theme-color" content="#bfe3f6">
 <style>${ESTILO}</style>

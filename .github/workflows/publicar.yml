@@ -60,6 +60,8 @@ jobs:
         run: node client/scripts/pagina-sismos.mjs _sitio
       - name: Página «Alertas SENAPRED hoy» (SEO)
         run: node client/scripts/pagina-alertas.mjs _sitio
+      - name: Sitemap final (sin repetidos y con fechas)
+        run: node client/scripts/sitemap-final.mjs _sitio client/blog
       - name: Content-Security-Policy en las páginas estáticas (la app ya trae la suya)
         run: node client/scripts/csp-sitio.mjs _sitio && grep -q Content-Security-Policy _sitio/index.html && grep -q Content-Security-Policy _sitio/ubicacion/index.html
       - uses: actions/upload-pages-artifact@v3
@@ -75,3 +77,15 @@ jobs:
     steps:
       - id: despliegue
         uses: actions/deploy-pages@v4
+      # Avisa a Bing y otros buscadores (IndexNow) que el sitio cambió, para que lo revisen antes.
+      # Si falla no importa: no detiene la publicación.
+      - name: Avisar a IndexNow
+        continue-on-error: true
+        run: |
+          sleep 20
+          curl -sf https://zumichile.com/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | head -10000 > urls.txt
+          python3 -c "
+          import json; u=[l.strip() for l in open('urls.txt') if l.strip()]
+          json.dump({'host':'zumichile.com','key':'18672480ad89ee2578af08f1531ef3c3','keyLocation':'https://zumichile.com/18672480ad89ee2578af08f1531ef3c3.txt','urlList':u}, open('cuerpo.json','w'))
+          print(len(u), 'direcciones')"
+          curl -s -o /dev/null -w 'IndexNow: %{http_code}\n' -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' --data @cuerpo.json

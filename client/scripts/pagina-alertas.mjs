@@ -12,7 +12,7 @@ const API = 'https://alertaclima-api.onrender.com'
 const url = `${SITIO}/alertas-hoy/`
 const titulo = 'Alertas SENAPRED hoy en Chile: vigentes ahora | ZUMI'
 const desc =
-  'Las alertas de SENAPRED vigentes hoy en Chile, actualizadas al abrir la página: roja, amarilla y temprana preventiva, con las regiones que cubren. Y qué significa cada una.'
+  'Alertas de SENAPRED vigentes hoy en Chile, en vivo: roja, amarilla y temprana preventiva, con las regiones que cubren y qué significa cada una.'
 
 const PREGUNTAS = [
   [
