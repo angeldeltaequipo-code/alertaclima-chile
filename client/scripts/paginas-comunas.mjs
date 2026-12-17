@@ -111,7 +111,7 @@ function pagina(c) {
     .filter((x) => x.d <= 350)
     .slice(0, 2)
   const textoVolcan = volcanes.length
-    ? `El volcán activo más cercano a ${c.nombre} es el ${volcanes[0].v.nombre}, a unos ${volcanes[0].d} km en línea recta${volcanes[1] ? `; le sigue el ${volcanes[1].v.nombre}, a ${volcanes[1].d} km` : ''}. SERNAGEOMIN informa su nivel de alerta técnica, y ZUMI te lo muestra en su sección de riesgos.`
+    ? `El volcán activo más cercano a ${c.nombre} es el volcán ${volcanes[0].v.nombre}, a unos ${volcanes[0].d} km en línea recta${volcanes[1] ? `; le sigue el volcán ${volcanes[1].v.nombre}, a ${volcanes[1].d} km` : ''}. SERNAGEOMIN informa su nivel de alerta técnica, y ZUMI te lo muestra en su sección de riesgos.`
     : `No hay volcanes activos de la red de vigilancia de SERNAGEOMIN a menos de 350 km de ${c.nombre}.`
   const faq = [
     [
