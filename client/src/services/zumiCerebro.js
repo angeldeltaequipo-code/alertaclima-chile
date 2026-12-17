@@ -281,7 +281,9 @@ async function preguntarZumiBase(pregunta, datos, historial = [], _opciones = {}
       return { texto: `Te entiendo. ${claro.texto}`, fuente: 'zumi', rapida: true }
     const otra = S?.comunaPedida(pregunta, { cualquiera: true })
     let dato = ''
-    if (otra) {
+    // su propia comuna: los mismos datos que ya muestra la pantalla de inicio (no otra consulta con otros números)
+    if (otra && otra.cut === datos.comuna?.cut) dato = ' ' + responderSinIA('qué temperatura hace', datos)
+    else if (otra) {
       try {
         dato = ' ' + (await S.climaDeComuna(otra, '¿cómo está el clima?'))
       } catch {

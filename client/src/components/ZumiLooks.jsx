@@ -238,10 +238,18 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lookId])
   const [clip, setClip] = useState(null) // video que se está viendo encima de la foto
-  const [dia] = useState(() => esDeDia())
+  const [dia, setDia] = useState(() => esDeDia())
   const archivo = (n) => `${RUTA}videos/${dia && CLIPS_DIA.has(n) ? `${n}-dia` : n}.mp4`
   const hablandoRef = useRef(hablando)
   hablandoRef.current = hablando
+  // Si la app queda abierta al salir o ponerse el sol, el look cambia a día o noche junto con el resto de
+  // la app (solo cuando ZUMI no está hablando, para no cambiar la imagen a mitad de una frase).
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!hablandoRef.current) setDia(esDeDia())
+    }, 60_000)
+    return () => clearInterval(id)
+  }, [])
   const clipConVoz = useRef(false) // el clip de saludo sí va con su voz: no se corta al hablar
   // si empieza a hablar, el clip suelto se corta para que no hable encima del video
   useEffect(() => {

@@ -186,7 +186,7 @@ const textoDe = (f) => (typeof f === 'string' ? f : (f?.texto ?? ''))
 
 // Frase que está sonando con la voz propia (para poder cortarla)
 let cortarAudio = null
-function reproducirFrase(f, dicho) {
+function reproducirFrase(f, dicho, alSonar) {
   const a = elementoAudio()
   return new Promise((ok) => {
     let listo = false
@@ -207,13 +207,15 @@ function reproducirFrase(f, dicho) {
     const sonar = () =>
       a
         .play()
-        .then(() =>
+        .then(() => {
+          // el texto (globo, subtítulo, panel) cambia en el mismo instante en que la voz empieza
+          alSonar?.()
           empezarBoca(dicho, {
             duracionMs: f.ms ?? a.duration * 1000,
             reloj: () => a.currentTime * 1000,
             energia: f.env,
-          }),
-        )
+          })
+        })
     a.src = f.url
     sonar().catch((e) => {
       // iPhone todavía no deja sonar (falta un toque): la frase espera ese toque en vez de perderse.
@@ -295,8 +297,14 @@ async function decir(frases, silencio) {
         : Promise.resolve(null))
   for (let i = 0; i < frases.length; i++) {
     if (turno !== yo) return false // se interrumpió
-    estado = { ...estado, frase: i }
-    avisar()
+    // El texto de la frase aparece cuando la voz la empieza a decir, no antes (mientras se prepara el
+    // audio sigue a la vista la frase anterior). La primera se muestra al tiro: ZUMI ya va a hablar.
+    const mostrar = () => {
+      if (turno !== yo || estado.frase === i) return
+      estado = { ...estado, frase: i }
+      avisar()
+    }
+    if (i === 0) mostrar()
     // Película: ZUMI la actúa con su voz; si no se puede (sin escenario o sin sonido), la dice normal.
     if (frases[i]?.pelicula && reproductorPelicula) {
       // ZUMI actúa la escena (video sin su audio) y la dice con SU voz de siempre, a ritmo normal:
@@ -306,12 +314,13 @@ async function decir(frases, silencio) {
       // «audioPropio»: la película no tiene diálogo (ruido real de un temblor): se oye tal cual
       const f = propia && !silencio && !frases[i].audioPropio ? await pedirFrase(linea).catch(() => null) : null
       if (turno !== yo) return false
+      mostrar()
       const hecho = await new Promise((ok) => {
         cortarPelicula = () => ok(true)
         // sin la voz de ZUMI disponible, la película usa su propio audio (mejor que quedar mudo)
         const video = reproductorPelicula(frases[i].pelicula, { silencio: silencio || Boolean(f) })
         if (!f) return video.then(ok, () => ok(false))
-        reproducirFrase(f, linea).then(() => {
+        reproducirFrase(f, linea, mostrar).then(() => {
           URL.revokeObjectURL(f.url)
           ok(true)
         })
@@ -334,13 +343,15 @@ async function decir(frases, silencio) {
       if (turno !== yo) return false
       if (f) {
         if (i === 0) import('./rastro').then((m) => m.rastro('voz', 'habla')).catch(() => {})
-        await reproducirFrase(f, paraVoz(textoDe(frases[i])))
+        await reproducirFrase(f, paraVoz(textoDe(frases[i])), mostrar)
+        mostrar() // por si no alcanzó a sonar (error): igual avanza el texto
         URL.revokeObjectURL(f.url)
         continue
       }
       if (i === 0 && propia) import('./rastro').then((m) => m.rastro('voz', 'sin-voz')).catch(() => {})
     }
     // Sin voz (silenciado o navegador sin lectura): avanza al ritmo de lectura de los subtítulos.
+    mostrar()
     if (!s) {
       const t = textoDe(frases[i])
       const ms = Math.max(2200, t.length * 62)

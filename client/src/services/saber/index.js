@@ -8,7 +8,7 @@ import clima from './clima'
 import chile, { REGIONES } from './chile'
 import zumi from './zumi'
 import mas from './mas'
-import { describir } from '../clima'
+import { describir, puntoDeComuna } from '../clima'
 
 const CAPITAL = Object.fromEntries(REGIONES.map(([n, cap]) => [sinTildes(n), cap]))
 
@@ -155,7 +155,11 @@ export function comunaPedida(pregunta, { cualquiera = false } = {}) {
 }
 
 export async function climaDeComuna(c, pregunta) {
-  const [lat, lng] = c.centro
+  // El mismo punto que usa la pantalla de esa comuna (el pueblo cabecera, no el centro geográfico), para
+  // que ZUMI diga los mismos grados que muestra la app si la persona después abre esa comuna.
+  const p = await puntoDeComuna(c).catch(() => ({ lat: c.centro[0], lng: c.centro[1] }))
+  const lat = p.lat.toFixed(4)
+  const lng = p.lng.toFixed(4)
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weather_code&forecast_days=3&timezone=auto`
   const r = await fetch(u, { signal: AbortSignal.timeout(8000) })
   if (!r.ok) throw new Error('sin clima')

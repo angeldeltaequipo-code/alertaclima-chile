@@ -70,6 +70,12 @@ export function empezar(texto, { cps = 13.5, duracionMs = null, reloj = null, en
   const paso = () => {
     if (!seq) return
     const ahora = seq.reloj ? seq.reloj() : performance.now() - seq.inicio + seq.desfase
+    // La energía sigue al audio hasta su último cuadro (antes quedaba pegada en el último valor cuando
+    // la secuencia de letras terminaba un poco antes que el sonido, y la boca seguía «hablando»).
+    if (seq.energia) {
+      const e = seq.energia[Math.floor(ahora / 20)] ?? 0
+      energiaAhora = Math.max(seq.energia[Math.floor((ahora + 90) / 20)] ?? 0, e * 0.6)
+    }
     if (ahora >= seq.fin) {
       avisar('reposo')
       raf = requestAnimationFrame(paso) // sigue vivo hasta `terminar` (la voz puede ir más lenta)
@@ -90,9 +96,8 @@ export function empezar(texto, { cps = 13.5, duracionMs = null, reloj = null, en
     let forma = v == null ? 'reposo' : dentro > 0.82 && v !== 'm' ? 'm' : v
     // Energía real del audio: en silencio la boca se cierra; si suena suave, apenas se abre.
     if (seq.energia) {
+      // (la boca se adelanta ~90 ms al sonido, como al hablar de verdad, y compensa el retardo de pantalla)
       const e = seq.energia[Math.floor(ahora / 20)] ?? 0
-      // La boca se adelanta un poco al sonido (como al hablar de verdad) y compensa el retardo de pantalla
-      energiaAhora = Math.max(seq.energia[Math.floor((ahora + 90) / 20)] ?? 0, e * 0.6)
       if (e < 0.1) forma = 'reposo'
       else if (e < 0.28 && (forma === 'a' || forma === 'o' || forma === 'e')) forma = 'm'
       else if (e > 0.6 && forma === 'm') forma = 'e'
