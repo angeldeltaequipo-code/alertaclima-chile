@@ -56,10 +56,17 @@
     function decir(n) {
       var t = ESCENAS[n].texto
       marcarBoton(true, 'Cargando…')
-      voz.src = API + '/api/voz?t=' + encodeURIComponent(t) + '&f=mp3&v=autonoe-canchero'
-      voz.play().then(function () { if (hablando) marcarBoton(true) }).catch(function () {
+      // Primero la voz ya guardada en el sitio (suena al instante); si no está, la pide al servidor
+      var porServidor = API + '/api/voz?t=' + encodeURIComponent(t) + '&f=mp3&v=autonoe-canchero'
+      var fallo = function () {
         marcarBoton(false, 'Voz no disponible ahora')
         setTimeout(function () { if (!hablando) marcarBoton(false) }, 2500)
+      }
+      voz.src = '/app/zumi/portada/voz-' + n + '.mp3'
+      voz.play().then(function () { if (hablando) marcarBoton(true) }).catch(function (e) {
+        if (e && e.name === 'NotAllowedError') return fallo()
+        voz.src = porServidor
+        voz.play().then(function () { if (hablando) marcarBoton(true) }).catch(fallo)
       })
     }
     video.muted = true

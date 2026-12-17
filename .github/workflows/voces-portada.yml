@@ -19,10 +19,11 @@ jobs:
             const re = /(\w+): \{ texto: '"'"'([^'"'"']+)'"'"'/g
             let m, out = []
             while ((m = re.exec(src))) out.push(m[1] + "\t" + m[2])
-            fs.writeFileSync("/tmp/frases.tsv", out.join("\n"))
+            fs.writeFileSync("/tmp/frases.tsv", out.join("\n") + "\n")
           '
           curl -s -m 90 https://alertaclima-api.onrender.com/api/salud > /dev/null || true
           while IFS=$'\t' read -r n t; do
+            [ -s "public/zumi/portada/voz-$n.mp3" ] && { echo "$n ya estaba"; continue; }
             for i in 1 2 3; do
               curl -sf -m 90 -G --data-urlencode "t=$t" -d f=mp3 -d v=autonoe-canchero \
                 https://alertaclima-api.onrender.com/api/voz -o "public/zumi/portada/voz-$n.mp3" && break
