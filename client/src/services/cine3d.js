@@ -209,8 +209,10 @@ export class Cine3D {
     }
     this.extra += ((this.libre ?? 0) - this.extra) * Math.min(1, dt * 1.5)
     this.zoom += (this.zoomMeta - this.zoom) * Math.min(1, dt * 5)
-    // más cerca, más detalle: la maqueta baja piezas más finas cuando la cámara se acerca
-    this.tiles.errorTarget = (this.movil ? 4 : 2) * Math.min(1, Math.max(0.5, this.zoom))
+    // Primero el lugar completo en baja resolución (llega rápido), después el detalle fino: al aparecer,
+    // la exigencia baja en ~3 s hasta la nitidez máxima. Más cerca, más detalle todavía.
+    const fino = (this.movil ? 4 : 2) * Math.min(1, Math.max(0.5, this.zoom))
+    this.tiles.errorTarget = this.mostrando ? fino + (14 - fino) * Math.max(0, 1 - this.llegada * 1.4) : 14
     if (!this.pausa) this.angulo += dt * 0.07 * this.giro * Math.min(1, 0.4 + this.zoom) // una vuelta en ~90 s
     if (!this.mostrando) {
       const st = this.tiles.stats ?? {}
@@ -222,7 +224,7 @@ export class Cine3D {
       if (
         (this.modelos >= 40 && this.quieto > 0.5) ||
         (this.modelos >= 18 && espera > 2500) ||
-        (this.quieto > 0.6 && espera > 1200) || // volver a un lugar ya visto: está todo en memoria
+        (this.quieto > 0.6 && espera > 1200 && (st.visible ?? 0) >= 4) || // volver a un lugar ya visto: está todo en memoria
         (this.modelos >= 6 && espera > 6000) ||
         espera > 10000
       ) {
