@@ -1,0 +1,40 @@
+name: Voces de la portada
+# Guarda como archivos fijos las 5 frases que ZUMI dice en la portada de zumichile.com, para que
+# «Escuchar a ZUMI» suene al instante (sin esperar a que el servidor genere la voz).
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  voces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bajar las voces
+        run: |
+          set -e
+          cd client
+          node -e '
+            const fs = require("fs")
+            const src = fs.readFileSync("sitio/vivo.js", "utf8")
+            const re = /(\w+): \{ texto: '"'"'([^'"'"']+)'"'"'/g
+            let m, out = []
+            while ((m = re.exec(src))) out.push(m[1] + "\t" + m[2])
+            fs.writeFileSync("/tmp/frases.tsv", out.join("\n"))
+          '
+          curl -s -m 90 https://alertaclima-api.onrender.com/api/salud > /dev/null || true
+          while IFS=$'\t' read -r n t; do
+            for i in 1 2 3; do
+              curl -sf -m 90 -G --data-urlencode "t=$t" -d f=mp3 -d v=autonoe-canchero \
+                https://alertaclima-api.onrender.com/api/voz -o "public/zumi/portada/voz-$n.mp3" && break
+              sleep 10
+            done
+            test $(stat -c %s "public/zumi/portada/voz-$n.mp3") -gt 5000
+            echo "$n listo"
+          done < /tmp/frases.tsv
+      - name: Guardar
+        run: |
+          git config user.name "zumi-bot"
+          git config user.email "zumi-bot@users.noreply.github.com"
+          git add client/public/zumi/portada/voz-*.mp3
+          git commit -m "Voces fijas de la portada" || exit 0
+          git push
