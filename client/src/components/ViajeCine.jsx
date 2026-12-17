@@ -77,24 +77,50 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Arrastrar con el dedo gira la cámara
+  // Un dedo gira la cámara; dos dedos (pellizcar) o la rueda del mouse acercan y alejan
   useEffect(() => {
     const el = lienzo.current
-    let x = null
-    const abajo = (e) => (x = e.clientX)
-    const mover = (e) => {
-      if (x == null) return
-      cine.current?.empujar(e.clientX - x)
-      x = e.clientX
+    const dedos = new Map()
+    let distancia = null
+    const separacion = () => {
+      const [a, b] = [...dedos.values()]
+      return Math.hypot(a.x - b.x, a.y - b.y)
     }
-    const arriba = () => (x = null)
+    const abajo = (e) => {
+      dedos.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      distancia = dedos.size === 2 ? separacion() : null
+    }
+    const mover = (e) => {
+      const d = dedos.get(e.pointerId)
+      if (!d) return
+      if (dedos.size === 1) cine.current?.empujar(e.clientX - d.x)
+      d.x = e.clientX
+      d.y = e.clientY
+      if (dedos.size === 2 && distancia) {
+        const nueva = separacion()
+        if (nueva > 0) cine.current?.acercar(distancia / nueva)
+        distancia = nueva
+      }
+    }
+    const arriba = (e) => {
+      dedos.delete(e.pointerId)
+      distancia = dedos.size === 2 ? separacion() : null
+    }
+    const rueda = (e) => {
+      e.preventDefault()
+      cine.current?.acercar(Math.exp(e.deltaY * 0.0015))
+    }
     el.addEventListener('pointerdown', abajo)
     addEventListener('pointermove', mover)
     addEventListener('pointerup', arriba)
+    addEventListener('pointercancel', arriba)
+    el.addEventListener('wheel', rueda, { passive: false })
     return () => {
       el.removeEventListener('pointerdown', abajo)
       removeEventListener('pointermove', mover)
       removeEventListener('pointerup', arriba)
+      removeEventListener('pointercancel', arriba)
+      el.removeEventListener('wheel', rueda)
     }
   }, [])
 
@@ -171,7 +197,7 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
       hablar(frases)
       // si a los 4 s ZUMI ni siquiera empezó a hablar, lo cuenta por escrito
       n.timers.push(setTimeout(() => !yaHablo.current && narracion.current === n && porEscrito(n), 4000))
-    }, 1800)
+    }, 700)
     return () => {
       ctrl.abort()
       clearTimeout(t)
@@ -217,6 +243,28 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
           <p className="mt-1 text-[30px] font-bold tracking-tight">{lugar.nombre}</p>
           <span className="cine-carga mx-auto mt-5 block" aria-hidden="true" />
         </div>
+      </div>
+
+      {/* Acercar y alejar (también se puede pellizcar con dos dedos) */}
+      <div
+        className={`absolute right-3 top-1/2 flex -translate-y-1/2 flex-col gap-2 transition-opacity duration-700 ${listo ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+      >
+        <button
+          type="button"
+          onClick={() => cine.current?.acercar(0.6)}
+          aria-label="Acercar"
+          className="cine-boton grid size-11 place-items-center rounded-full text-[24px] leading-none font-semibold"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          onClick={() => cine.current?.acercar(1 / 0.6)}
+          aria-label="Alejar"
+          className="cine-boton grid size-11 place-items-center rounded-full text-[24px] leading-none font-semibold"
+        >
+          −
+        </button>
       </div>
 
       {/* Arriba: cerrar y pasaporte, discretos */}

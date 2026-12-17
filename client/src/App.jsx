@@ -220,11 +220,25 @@ export default function App() {
   const tokenCine = useRef(null)
   const abrirViaje = (lugar) => {
     const l = lugar ?? LUGARES.find((x) => !leerPasaporte()[x.id]) ?? LUGARES[0]
-    tokenCine.current ??= import('./services/reportes')
-      .then(({ API_URL }) => fetch(`${API_URL}/api/calle/mundo`, { signal: AbortSignal.timeout(12000) }))
-      .then((r) => r.json())
-      .then((c) => (c.fotorreal && c.cesium ? c.cesium : null))
-      .catch(() => null)
+    // El motor 3D se empieza a bajar al mismo tiempo que se pide el permiso del mapa (antes iba después)
+    import('./components/ViajeCine').catch(() => {})
+    const pedirToken = () =>
+      import('./services/reportes')
+        .then(({ API_URL }) => fetch(`${API_URL}/api/calle/mundo`, { signal: AbortSignal.timeout(12000) }))
+        .then((r) => r.json())
+        .then((c) => {
+          const t = c.fotorreal && c.cesium ? c.cesium : null
+          guardar('cine:permiso', t ? { t, en: Date.now() } : null)
+          return t
+        })
+        .catch(() => null)
+    // La segunda vez entra al tiro: el permiso del mapa queda guardado un día (y se renueva por detrás)
+    const guardado = leer('cine:permiso')
+    if (!tokenCine.current && guardado?.t && Date.now() - guardado.en < 86_400_000) {
+      tokenCine.current = Promise.resolve(guardado.t)
+      pedirToken()
+    }
+    tokenCine.current ??= pedirToken()
     tokenCine.current.then((t) => {
       if (t) {
         setCine({ lugar: l, token: t })

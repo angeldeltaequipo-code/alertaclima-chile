@@ -42,7 +42,9 @@ export class Cine3D {
       antialias: !this.movil,
       powerPreference: 'high-performance',
     })
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.movil ? 1.5 : 2))
+    // Nitidez primero: hasta 2 píxeles por punto también en el teléfono (antes 1,5 se veía borroso)
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    this.anisotropia = this.renderer.capabilities.getMaxAnisotropy()
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.escena = new THREE.Scene()
     this.escena.background = cieloDegradado()
@@ -51,6 +53,8 @@ export class Cine3D {
     this.reloj = new THREE.Clock()
     this.angulo = 0
     this.giro = 1 // 1 = gira solo; el dedo lo puede mover
+    this.zoom = 1 // 1 = la órbita del lugar; menos = más cerca (pellizcar, rueda o botones)
+    this.zoomMeta = 1
     this.pausa = false
     this.medir = this.medir.bind(this)
     this.cuadro = this.cuadro.bind(this)
@@ -71,7 +75,15 @@ export class Cine3D {
 
   /** Vuela a un lugar: { lat, lng } y su órbita { r, h, alt }. */
   ir(lugar, orbita) {
-    this.soltarTiles()
+    this.reiniciarVuelo(orbita)
+    // Un solo motor de mapa para todo el viaje: al cambiar de lugar solo se mueve el origen. Antes se
+    // armaba uno nuevo en cada parada (volver a pedir permiso, el índice del mapa y el decodificador),
+    // y eso hacía muy lenta cada llegada.
+    if (this.tiles) {
+      this.reorientar.transformLatLonHeightToOrigin(lugar.lat * D2R, lugar.lng * D2R, orbita.alt ?? 0)
+      this.enderezar()
+      return
+    }
     const tiles = (this.tiles = new TilesRenderer())
     tiles.registerPlugin(new CesiumIonAuthPlugin({ apiToken: this.token, assetId: GOOGLE_3D, autoRefreshToken: true }))
     const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/')
@@ -79,10 +91,9 @@ export class Cine3D {
     tiles.registerPlugin(new TileCompressionPlugin())
     tiles.registerPlugin(new UnloadTilesPlugin())
     // El lugar queda en el centro, con el cielo hacia +y
-    tiles.registerPlugin(
-      new ReorientationPlugin({ lat: lugar.lat * D2R, lon: lugar.lng * D2R, height: orbita.alt ?? 0 }),
-    )
-    tiles.errorTarget = this.movil ? 8 : 3
+    this.reorientar = new ReorientationPlugin({ lat: lugar.lat * D2R, lon: lugar.lng * D2R, height: orbita.alt ?? 0 })
+    tiles.registerPlugin(this.reorientar)
+    tiles.errorTarget = this.movil ? 4 : 2
     tiles.lruCache.minSize = 400
     tiles.lruCache.maxSize = this.movil ? 700 : 1400
     tiles.setCamera(this.camara)
@@ -94,7 +105,12 @@ export class Cine3D {
         if (!o.isMesh || !o.material) return
         const viejo = o.material
         const m = new THREE.MeshBasicMaterial({ map: viejo.map ?? null, side: THREE.FrontSide })
-        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace
+        if (m.map) {
+          m.map.colorSpace = THREE.SRGBColorSpace
+          // filtro anisotrópico: el suelo visto en diagonal (techos, calles, playa) queda nítido, no lavado
+          m.map.anisotropy = this.anisotropia
+          m.map.needsUpdate = true
+        }
         viejo.dispose?.()
         o.material = m
       })
@@ -105,15 +121,24 @@ export class Cine3D {
     this.mundo = new THREE.Group()
     this.mundo.add(tiles.group)
     this.escena.add(this.mundo)
-    tiles.addEventListener('load-root-tileset', () => {
-      this.mundo.quaternion.identity()
-      this.mundo.updateMatrixWorld(true)
-      const centro = new THREE.Vector3().applyMatrix4(tiles.group.matrixWorld)
-      if (centro.lengthSq() > 1)
-        this.mundo.quaternion.setFromUnitVectors(centro.negate().normalize(), new THREE.Vector3(0, 1, 0))
-      this.mundo.updateMatrixWorld(true)
-    })
+    tiles.addEventListener('load-root-tileset', () => this.enderezar())
+  }
+
+  /** Gira la maqueta para que el cielo quede arriba (+y) en el lugar actual. */
+  enderezar() {
+    const tiles = this.tiles
+    if (!tiles?.root) return
+    this.mundo.quaternion.identity()
+    this.mundo.updateMatrixWorld(true)
+    const centro = new THREE.Vector3().applyMatrix4(tiles.group.matrixWorld)
+    if (centro.lengthSq() > 1)
+      this.mundo.quaternion.setFromUnitVectors(centro.negate().normalize(), new THREE.Vector3(0, 1, 0))
+    this.mundo.updateMatrixWorld(true)
+  }
+
+  reiniciarVuelo(orbita) {
     this.orbita = { r: orbita.r, h: orbita.h }
+    this.zoom = this.zoomMeta = 1
     this.suelo = 0
     this.sueloMedido = false
     this.cuadros = 0
@@ -128,6 +153,12 @@ export class Cine3D {
     this.mostrando = false
     this.desde = performance.now()
     this.quieto = 0
+    this.modelos = this.tiles ? 0 : this.modelos
+  }
+
+  /** Acercar (f < 1) o alejar (f > 1) la cámara; con límites para no atravesar el suelo ni perderse. */
+  acercar(f) {
+    this.zoomMeta = Math.min(1.6, Math.max(0.12, this.zoomMeta * f))
   }
 
   soltarTiles() {
@@ -172,25 +203,37 @@ export class Cine3D {
       const p = this.camara.position
       this.rayo.set(new THREE.Vector3(p.x, p.y + 4000, p.z), new THREE.Vector3(0, -1, 0))
       const t = this.rayo.intersectObject(this.tiles.group, true)[0]
-      const { h } = this.orbita
+      const h = this.orbita.h * this.zoom
       if (t && Math.abs(t.point.y - this.suelo) < Math.max(800, h * 4))
         this.libre = Math.min(h * 3, Math.max(0, t.point.y + h * 0.45 - (this.suelo + h)))
     }
     this.extra += ((this.libre ?? 0) - this.extra) * Math.min(1, dt * 1.5)
-    if (!this.pausa) this.angulo += dt * 0.07 * this.giro // una vuelta en ~90 s
+    this.zoom += (this.zoomMeta - this.zoom) * Math.min(1, dt * 5)
+    // más cerca, más detalle: la maqueta baja piezas más finas cuando la cámara se acerca
+    this.tiles.errorTarget = (this.movil ? 4 : 2) * Math.min(1, Math.max(0.5, this.zoom))
+    if (!this.pausa) this.angulo += dt * 0.07 * this.giro * Math.min(1, 0.4 + this.zoom) // una vuelta en ~90 s
     if (!this.mostrando) {
       const st = this.tiles.stats ?? {}
       const ocupado = (st.downloading ?? 0) + (st.parsing ?? 0) > 0
       this.quieto = ocupado ? 0 : this.quieto + dt
       const espera = performance.now() - this.desde
-      if ((this.modelos >= 40 && this.quieto > 0.8) || espera > 20000) {
+      // Se muestra apenas el lugar se reconoce (el detalle fino sigue llegando durante el vuelo de
+      // llegada, que es justo cuando la cámara baja): antes esperaba todo, hasta 20 s.
+      if (
+        (this.modelos >= 40 && this.quieto > 0.5) ||
+        (this.modelos >= 18 && espera > 2500) ||
+        (this.quieto > 0.6 && espera > 1200) || // volver a un lugar ya visto: está todo en memoria
+        (this.modelos >= 6 && espera > 6000) ||
+        espera > 10000
+      ) {
         this.mostrando = true
         this.llegada = 0
         this.alListo()
       }
     } else this.llegada = Math.min(1, this.llegada + dt / 4)
     const e = this.mostrando ? 1 - Math.pow(1 - this.llegada, 3) : 1 // al aparecer, se acerca frenando suave
-    const { r, h } = this.orbita
+    const r = this.orbita.r * this.zoom
+    const h = this.orbita.h * this.zoom
     const radio = r * (1 + 0.35 * (1 - e))
     const alto = this.suelo + this.extra + h * (1 + 0.5 * (1 - e)) + Math.sin(this.angulo * 2) * h * 0.04
     this.camara.position.set(Math.sin(this.angulo) * radio, alto, Math.cos(this.angulo) * radio)
