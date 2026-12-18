@@ -93,7 +93,7 @@ const posts = fs
   .sort((a, b) => b.fecha.localeCompare(a.fecha))
 const publicados = posts.filter((p) => p.fecha <= HOY)
 
-const cta = `<aside class="cta"><img src="/img/poses/saludo.webp" alt="" width="110"><div><h2>ZUMI te avisa antes.</h2><p>Alertas oficiales de SENAPRED, sismos y tsunamis en tu comuna, explicadas en simple por un panda rojo que te cuida. Gratis.</p><a class="btn" href="/app/">Abrir ZUMI gratis</a></div></aside>`
+const cta = `<aside class="cta"><img src="/img/poses/saludo.webp" alt="" width="110"><div><h2>ZUMI te avisa antes.</h2><p>Alertas oficiales de SENAPRED, sismos y tsunamis en tu comuna, explicadas en simple por un panda rojo que te cuida. Gratis.</p><a class="btn" href="/app/">Abrir ZUMI gratis</a></div></aside><p class="meta">Mira también: <a href="/comunas/">el tiempo y las alertas de tu comuna</a> · <a href="/temblor-hoy/">temblor hoy en Chile</a> · <a href="/alertas-hoy/">alertas SENAPRED hoy</a></p>`
 
 for (const p of publicados) {
   const url = `${SITIO}/blog/${p.slug}/`

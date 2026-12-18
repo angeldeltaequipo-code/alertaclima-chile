@@ -100,6 +100,15 @@ const CODIGOS = {
   99: 'Tormenta',
 }
 
+// Guías del blog ya publicadas (el blog se arma antes): se enlazan desde cada comuna
+const guia = (slug, texto) => (fs.existsSync(path.join(destino, 'blog', slug, 'index.html')) ? { slug, texto } : null)
+const GUIAS = {
+  terremoto: guia('que-hacer-durante-un-terremoto-en-chile', 'Qué hacer durante un terremoto'),
+  mochila: guia('mochila-de-emergencia', 'Cómo armar tu mochila de emergencia'),
+  niveles: guia('niveles-de-alerta-senapred', 'Qué significa cada alerta de SENAPRED'),
+  volcanes: guia('volcanes-activos-de-chile', 'Los volcanes activos de Chile'),
+}
+
 function pagina(c) {
   const vecinas = COMUNAS.filter((o) => o !== c)
     .map((o) => ({ o, d: km(c, o) }))
@@ -129,8 +138,9 @@ function pagina(c) {
     ],
   ]
   const url = `${SITIO}/comuna/${c.slug}/`
-  const titulo = `Clima y alertas en ${c.nombre} hoy | ZUMI`
-  const desc = `El tiempo en ${c.nombre} (${c.region}) ahora y los próximos 3 días, alertas oficiales de SENAPRED y cortes de luz de la SEC. Gratis, con ZUMI.`
+  // Como busca la gente (Search Console): «el tiempo bulnes», «alhue clima», «pronostico providencia»
+  const titulo = `El tiempo en ${c.nombre} hoy: pronóstico y alertas | ZUMI`
+  const desc = `Clima en ${c.nombre} (${c.region}): temperatura ahora, pronóstico de 3 días con lluvia, alertas de SENAPRED y cortes de luz. Gratis, con ZUMI.`
   const ld = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -193,12 +203,12 @@ fetch(API+'/api/luz?cut='+C.cut).then(function(r){if(!r.ok)throw 0;return r.json
 <a class="marca" href="/"><img src="/img/zumi-icono-64.png" alt="">ZUMI</a>
 <nav class="migas" aria-label="Migas"><a href="/">Inicio</a> › <a href="/comunas/">Comunas</a> › ${esc(c.nombre)}</nav>
 <div class="hero-fila"><div>
-<h1>Clima y alertas en ${esc(c.nombre)}</h1>
+<h1>El tiempo en ${esc(c.nombre)} hoy</h1>
 <p class="lead">${esc(c.nombre)} está en ${esc(enRegion(c.region))}. El tiempo de ahora, el pronóstico de 3 días, las alertas oficiales de SENAPRED y los cortes de luz de la SEC, al día cada vez que abres la página.</p>
 </div><img class="zumi" src="/img/zumi-explicando.webp" width="543" height="560" alt="ZUMI, el panda rojo"></div>
 </div></header>
 <main class="caja">
-<section class="tarjeta" aria-labelledby="t-clima"><h2 id="t-clima" style="margin-top:0">El tiempo en ${esc(c.nombre)}</h2><div class="fila"><span class="grande" id="temp">…</span><span class="texto2" id="cielo">Cargando…</span></div><div class="dias" id="dias"></div></section>
+<section class="tarjeta" aria-labelledby="t-clima"><h2 id="t-clima" style="margin-top:0">Clima y pronóstico en ${esc(c.nombre)}</h2><div class="fila"><span class="grande" id="temp">…</span><span class="texto2" id="cielo">Cargando…</span></div><div class="dias" id="dias"></div></section>
 <section class="tarjeta" aria-labelledby="t-alertas"><h2 id="t-alertas" style="margin-top:0">Alertas oficiales</h2><div id="alertas" class="texto2">Revisando SENAPRED…</div></section>
 <section class="tarjeta" aria-labelledby="t-luz"><h2 id="t-luz" style="margin-top:0">Cortes de luz</h2><div id="luz" class="texto2">Revisando la SEC…</div></section>
 <section class="tarjeta cta"><img src="/img/zumi-telefono.webp" width="398" height="560" alt=""><div>
@@ -208,6 +218,10 @@ fetch(API+'/api/luz?cut='+C.cut).then(function(r){if(!r.ok)throw 0;return r.json
 <section class="tarjeta" aria-labelledby="t-volcan"><h2 id="t-volcan" style="margin-top:0">Volcanes cerca de ${esc(c.nombre)}</h2><p>${esc(textoVolcan)}</p></section>
 <h2>Preguntas frecuentes sobre ${esc(c.nombre)}</h2>
 ${faq.map(([q, a]) => `<details class="tarjeta"><summary><b>${esc(q)}</b></summary><p>${esc(a)}</p></details>`).join('\n')}
+${(() => {
+  const g = [GUIAS.niveles, GUIAS.terremoto, GUIAS.mochila, volcanes[0]?.d <= 150 ? GUIAS.volcanes : null].filter(Boolean)
+  return g.length ? `<h2>Prepárate en ${esc(c.nombre)}</h2>\n<ul class="vecinas">${g.map((x) => `<li><a href="/blog/${x.slug}/">${esc(x.texto)}</a></li>`).join('')}</ul>` : ''
+})()}
 <p><a href="/temblor-hoy/">¿Tembló? Mira los últimos sismos en Chile</a> · <a href="/alertas-hoy/">Alertas SENAPRED hoy</a></p>
 <p class="tarjeta"><b>¿Tienes Android?</b> Ayúdanos a llegar a Google Play: Google pide que 12 personas prueben ZUMI durante 14 días. <a href="/testers/">Quiero ser tester</a></p>
 <h2>Comunas cercanas</h2>
