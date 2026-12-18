@@ -118,5 +118,5 @@ fs.writeFileSync(path.join(destino, 'blog', 'feed.xml'), rss)
 
 const urls = [`${SITIO}/`, `${SITIO}/app/`, `${SITIO}/blog/`, ...publicados.map((p) => `${SITIO}/blog/${p.slug}/`), `${SITIO}/privacidad.html`, `${SITIO}/terminos.html`]
 fs.writeFileSync(path.join(destino, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>`)
-fs.writeFileSync(path.join(destino, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /panel/\nDisallow: /soporte/\nSitemap: ${SITIO}/sitemap.xml\n`)
+fs.writeFileSync(path.join(destino, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /panel/\nDisallow: /soporte/\nDisallow: /api/\nSitemap: ${SITIO}/sitemap.xml\n`)
 console.log(`Blog: ${publicados.length} publicados, ${posts.length - publicados.length} esperando su fecha (hoy ${HOY}).`)

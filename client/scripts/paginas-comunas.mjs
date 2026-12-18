@@ -165,7 +165,8 @@ function pagina(c) {
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'ZUMI', item: `${SITIO}/` },
           { '@type': 'ListItem', position: 2, name: 'Comunas', item: `${SITIO}/comunas/` },
-          { '@type': 'ListItem', position: 3, name: c.nombre, item: url },
+          { '@type': 'ListItem', position: 3, name: c.region, item: `${SITIO}/region/${slug(c.region)}/` },
+          { '@type': 'ListItem', position: 4, name: c.nombre, item: url },
         ],
       },
     ],
@@ -201,7 +202,7 @@ fetch(API+'/api/luz?cut='+C.cut).then(function(r){if(!r.ok)throw 0;return r.json
 <body>
 <header class="cielo"><div class="caja hero cabeza">
 <a class="marca" href="/"><img src="/img/zumi-icono-64.png" alt="">ZUMI</a>
-<nav class="migas" aria-label="Migas"><a href="/">Inicio</a> › <a href="/comunas/">Comunas</a> › ${esc(c.nombre)}</nav>
+<nav class="migas" aria-label="Migas"><a href="/">Inicio</a> › <a href="/comunas/">Comunas</a> › <a href="/region/${slug(c.region)}/">${esc(c.region)}</a> › ${esc(c.nombre)}</nav>
 <div class="hero-fila"><div>
 <h1>El tiempo en ${esc(c.nombre)} hoy</h1>
 <p class="lead">${esc(c.nombre)} está en ${esc(enRegion(c.region))}. El tiempo de ahora, el pronóstico de 3 días, las alertas oficiales de SENAPRED y los cortes de luz de la SEC, al día cada vez que abres la página.</p>
@@ -288,7 +289,7 @@ const indice = `<!doctype html>
 ${regiones
   .map((r) => {
     const cs = COMUNAS.filter((c) => c.region === r).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-    return `<section class="region" id="${idRegion(r)}"><h2>${esc(r)}<span class="n">${cs.length} ${cs.length === 1 ? 'comuna' : 'comunas'}</span></h2><ul class="chips">${cs
+    return `<section class="region" id="${idRegion(r)}"><h2><a href="/region/${slug(r)}/" style="color:inherit">${esc(r)}</a><span class="n">${cs.length} ${cs.length === 1 ? 'comuna' : 'comunas'}</span></h2><ul class="chips">${cs
       .map((c) => `<li><a href="/comuna/${c.slug}/">${esc(c.nombre)}</a></li>`)
       .join('')}</ul></section>`
   })
@@ -306,9 +307,102 @@ ${regiones
 fs.mkdirSync(path.join(destino, 'comunas'), { recursive: true })
 fs.writeFileSync(path.join(destino, 'comunas', 'index.html'), indice)
 
+// /region/<región>/: alertas vigentes de la región (en vivo), sus volcanes y todas sus comunas
+function paginaRegion(r) {
+  const cs = COMUNAS.filter((c) => c.region === r).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const url = `${SITIO}/region/${slug(r)}/`
+  const nombre = enRegion(r)
+  const titulo = `Alertas y clima en ${nombre} hoy | ZUMI`
+  const desc = `Alertas de SENAPRED vigentes en ${nombre}, en vivo, y el tiempo de sus ${cs.length} comunas. Volcanes vigilados y qué hacer en una emergencia. Gratis, con ZUMI.`
+  // volcanes cuya comuna más cercana está en esta región
+  const vol = VOLCANES.filter((v) => {
+    let mejor = null
+    for (const c of COMUNAS) {
+      const d = km(c, v)
+      if (!mejor || d < mejor.d) mejor = { c, d }
+    }
+    return mejor.c.region === r
+  })
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', name: titulo, url, description: desc, inLanguage: 'es-CL' },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'ZUMI', item: `${SITIO}/` },
+          { '@type': 'ListItem', position: 2, name: 'Comunas', item: `${SITIO}/comunas/` },
+          { '@type': 'ListItem', position: 3, name: r, item: url },
+        ],
+      },
+    ],
+  }
+  const vivo = `(function(){var R=${JSON.stringify(r)},API=${JSON.stringify(API)},$=document.getElementById('alertas');
+var n=function(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()};
+var esc=function(t){return String(t).replace(/[<>&"]/g,'')};
+fetch(API+'/api/alertas/chile').then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(d){
+var l=(d.alertas||[]).filter(function(a){return (a.regiones||[]).some(function(g){return n(g).indexOf(n(R))>-1||n(R).indexOf(n(g))>-1})});
+$.innerHTML=l.length?l.map(function(a){return '<p><b>Alerta '+esc(String(a.nivel||'').replace(/_/g,' '))+'</b> por '+esc(String(a.amenaza||'evento').toLowerCase())+(a.nComunas?' · '+a.nComunas+(a.nComunas===1?' comuna':' comunas'):'')+'</p>'}).join(''):'<p class="ok">No hay alertas oficiales vigentes en esta región.</p>'
+}).catch(function(){$.textContent='No pude revisar las alertas ahora. Mira senapred.cl.'})})()`
+  return `<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(titulo)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(titulo)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITIO}/img/compartir.png">
+<meta property="og:locale" content="es_CL">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<script type="application/ld+json">${JSON.stringify(ld)}</script>
+<style>${ESTILO}</style>
+</head>
+<body>
+<header class="cielo"><div class="caja hero cabeza">
+<a class="marca" href="/"><img src="/img/zumi-icono-64.png" alt="">ZUMI</a>
+<nav class="migas" aria-label="Migas"><a href="/">Inicio</a> › <a href="/comunas/">Comunas</a> › ${esc(r)}</nav>
+<div class="hero-fila"><div>
+<h1>Alertas y clima en ${esc(nombre)}</h1>
+<p class="lead">Las alertas oficiales de SENAPRED vigentes hoy en ${esc(nombre)} y el tiempo de cada una de sus ${cs.length} ${cs.length === 1 ? 'comuna' : 'comunas'}.</p>
+</div><img class="zumi" src="/img/zumi-explicando.webp" width="543" height="560" alt="ZUMI, el panda rojo"></div>
+</div></header>
+<main class="caja">
+<section class="tarjeta" aria-labelledby="t-alertas"><h2 id="t-alertas" style="margin-top:0">Alertas vigentes en ${esc(nombre)}</h2><div id="alertas" class="texto2">Revisando SENAPRED…</div><p class="texto2" style="margin-bottom:0"><a href="/alertas-hoy/">Todas las alertas de Chile hoy</a></p></section>
+<h2>El tiempo en las comunas de ${esc(nombre)}</h2>
+<ul class="chips">${cs.map((c) => `<li><a href="/comuna/${c.slug}/">${esc(c.nombre)}</a></li>`).join('')}</ul>
+${
+  vol.length
+    ? `<section class="tarjeta" aria-labelledby="t-volcanes" style="margin-top:24px"><h2 id="t-volcanes" style="margin-top:0">Volcanes vigilados en ${esc(nombre)}</h2><p>${esc(
+        vol.map((v) => v.nombre).join(', '),
+      )}. SERNAGEOMIN vigila ${vol.length === 1 ? 'este volcán' : 'estos volcanes'} y publica su nivel de alerta técnica; ZUMI lo muestra en su sección de riesgos.</p></section>`
+    : ''
+}
+<section class="tarjeta cta"><img src="/img/zumi-telefono.webp" width="398" height="560" alt=""><div>
+<h2 style="margin:0 0 6px">Que ZUMI te avise</h2>
+<p>Elige tu comuna y ZUMI te avisa si hay una alerta o un sismo fuerte, te cuenta el clima con su voz y te deja ver a tu familia en un mapa. Gratis.</p>
+<a class="boton" href="/app/">Abrir ZUMI</a></div></section>
+<p><a href="/temblor-hoy/">¿Tembló? Mira los últimos sismos en Chile</a></p>
+<footer>Datos: SENAPRED (alertas), Open-Meteo (clima) y SERNAGEOMIN (volcanes). En una emergencia llama al 131 (SAMU), 132 (Bomberos) o 133 (Carabineros).</footer>
+</main>
+<script>${vivo}</script>
+</body>
+</html>
+`
+}
+for (const r of regiones) {
+  const dir = path.join(destino, 'region', slug(r))
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'index.html'), paginaRegion(r))
+}
+
 // sitemap
 const mapa = path.join(destino, 'sitemap.xml')
-const urls = [`${SITIO}/comunas/`, ...COMUNAS.map((c) => `${SITIO}/comuna/${c.slug}/`)]
+const urls = [`${SITIO}/comunas/`, ...regiones.map((r) => `${SITIO}/region/${slug(r)}/`), ...COMUNAS.map((c) => `${SITIO}/comuna/${c.slug}/`)]
 let xml = fs.existsSync(mapa)
   ? fs.readFileSync(mapa, 'utf8')
   : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
