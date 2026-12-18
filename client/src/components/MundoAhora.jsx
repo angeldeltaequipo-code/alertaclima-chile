@@ -158,7 +158,8 @@ export default function MundoAhora({
         ? { tono: '#9b9ea6', texto: 'No pude revisar', sub: 'Servicio caído. Mira senapred.cl' }
         : a
           ? {
-              tono: nivel.gravedad >= 3 ? '#ff5a5f' : nivel.gravedad === 2 ? '#ffd23f' : '#3ddc84',
+              // un aviso preventivo no es «todo tranquilo»: va celeste y cuenta como algo que mirar
+              tono: nivel.gravedad >= 3 ? '#ff5a5f' : nivel.gravedad === 2 ? '#ffd23f' : '#5ec8f2',
               texto: `${nombreSimple(a.nivel)} por ${a.amenaza.toLowerCase()}`,
               sub: 'Toca y te digo qué hacer',
             }

@@ -21,10 +21,17 @@ const EXTRA = {
     connect: ['https://alertaclima-api.onrender.com'],
   },
   'parte/index.html': { connect: ['https://alertaclima-api.onrender.com'] },
+  'z/index.html': { connect: ['https://alertaclima-api.onrender.com'] }, // cuenta las visitas que llegan por un QR de aliado
   'temblor-hoy/index.html': { connect: ['https://alertaclima-api.onrender.com'] },
   'alertas-hoy/index.html': { connect: ['https://alertaclima-api.onrender.com'] },
   'voces/index.html': { media: ['https://alertaclima-api.onrender.com'], connect: ['https://alertaclima-api.onrender.com'] },
-  'index.html': { script: ['https://connect.facebook.net'], img: ['https://www.facebook.com'], connect: ['https://alertaclima-api.onrender.com', 'https://www.facebook.com'] },
+  // portada: el mapa de Chile con el clima real (Open-Meteo) y la voz de ZUMI si falta la guardada
+  'index.html': {
+    script: ['https://connect.facebook.net'],
+    img: ['https://www.facebook.com'],
+    media: ['https://alertaclima-api.onrender.com'],
+    connect: ['https://alertaclima-api.onrender.com', 'https://api.open-meteo.com', 'https://www.facebook.com'],
+  },
 }
 
 function paginas(dir, acc = []) {

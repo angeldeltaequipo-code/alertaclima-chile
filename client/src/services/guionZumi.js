@@ -294,6 +294,8 @@ export function retorno(c, antes) {
   const f = [azar(['¡Volviste!', '¡Hola de nuevo!', '¡Qué bueno verte otra vez!'])]
   if (c.t != null && antes != null && Math.abs(c.t - antes) >= 2) f.push(c.t > antes ? `Subió la temperatura: ahora hay ${c.t}°.` : `Bajó la temperatura: ahora hay ${c.t}°.`)
   else if (c.lluviaProx && !c.lloviendo) f.push(`Ojo: viene lluvia a las ${c.lluviaProx.hora.getHours()} horas.`)
+  // con una alerta vigente no puede decir «todo tranquilo»
+  else if (c.alerta) f.push(`Sigue vigente la alerta por ${minus(c.alerta.amenaza)}.`)
   else f.push('Todo tranquilo por aquí.')
   return { frases: f, gesto: 'saludo', sonido: 'oh' }
 }
