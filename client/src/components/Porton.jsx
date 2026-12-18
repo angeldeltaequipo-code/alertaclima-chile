@@ -1,11 +1,12 @@
 // El portón de ZUMI: se entra con una cuenta (Google; Apple en iPhone) o mirando primero sin cuenta.
 // Es lo primero que ve una persona nueva, así que presenta a ZUMI con cariño y sin ruido.
 // Las llamadas de emergencia quedan a mano aunque no se haya entrado: eso nunca se bloquea.
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { lazySeguro } from '../services/cargaSegura'
 import { esNativa, plataforma } from '../services/nativo'
 import { ocupar } from '../services/narrador'
 
-const BotonGoogle = lazy(() => import('./BotonGoogle'))
+const BotonGoogle = lazySeguro(() => import('./BotonGoogle'))
 import ZumiCine from './ZumiCine'
 import { esDeDia } from '../services/momento'
 

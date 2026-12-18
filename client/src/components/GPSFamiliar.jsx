@@ -4,7 +4,8 @@
 // su tarjeta con lo esencial (dónde está, desde cuándo, batería, velocidad, clima y alertas), y lo demás
 // aparece al tocar. Los lugares seguros (Casa, Colegio, Trabajo) avisan llegadas y salidas, el teléfono
 // guarda el recorrido del día y la familia puede avisar «Estoy bien» o pedir ayuda con un toque.
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
+import { lazySeguro } from '../services/cargaSegura'
 import { rastro } from '../services/rastro'
 import { activarSegundoPlano, desactivarSegundoPlano, segundoPlanoActivo, segundoPlanoDisponible } from '../services/segundoPlano'
 import {
@@ -37,7 +38,7 @@ import EstoyBien from './EstoyBien'
 import { avisarEventos } from '../services/familiaAlertas'
 import { mensajeAmable } from '../services/errores'
 
-const MapaFamilia = lazy(() => import('./MapaFamilia'))
+const MapaFamilia = lazySeguro(() => import('./MapaFamilia'))
 const ROLES = ['Mamá', 'Papá', 'Hijo', 'Hija', 'Abuela', 'Abuelo', 'Pareja', 'Hermano', 'Hermana']
 const hora = (t) => new Date(t).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const EN_VIVO_MS = 5 * 60e3

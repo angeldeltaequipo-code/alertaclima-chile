@@ -5,24 +5,28 @@ import { lazy } from 'react'
 
 export function lazySeguro(importar) {
   return lazy(() =>
-    importar().catch((err) => {
-      const clave = 'ac:recarga-version'
-      let ya = null
-      try {
-        ya = sessionStorage.getItem(clave)
-      } catch {
-        /* sin almacenamiento */
-      }
-      if (!ya) {
+    importar()
+      // si el trozo faltó y main.jsx ya pidió recargar (vite:preloadError), el import llega vacío:
+      // se espera la recarga en vez de romper la pantalla con «reading 'default'»
+      .then((m) => m ?? new Promise(() => {}))
+      .catch((err) => {
+        const clave = 'ac:recarga-version'
+        let ya = null
         try {
-          sessionStorage.setItem(clave, String(Date.now()))
+          ya = sessionStorage.getItem(clave)
         } catch {
           /* sin almacenamiento */
         }
-        window.location.reload()
-        return new Promise(() => {}) // espera la recarga
-      }
-      throw err
-    }),
+        if (!ya) {
+          try {
+            sessionStorage.setItem(clave, String(Date.now()))
+          } catch {
+            /* sin almacenamiento */
+          }
+          window.location.reload()
+          return new Promise(() => {}) // espera la recarga
+        }
+        throw err
+      }),
   )
 }
