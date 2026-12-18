@@ -277,7 +277,9 @@ export function apertura(c) {
   if (c.t != null) f.push(`En ${c.lugar} hay ${c.t}°${estaCielo(c)}.`)
   if (c.alerta) {
     const q = queHacer(c.alerta.amenaza)
-    f.push(`Hay alerta preventiva por ${minus(c.alerta.amenaza)}${q && !c.noche ? `: ${q.charAt(0).toLowerCase()}${q.slice(1)}` : ''}.`)
+    // un consejo del sol («evita el sol de 11 a 17 h») no se da con el sol ya puesto
+    const sirve = q && !c.noche && !(!c.deDia && /\bsol\b|bloqueador/i.test(q))
+    f.push(`Hay alerta preventiva por ${minus(c.alerta.amenaza)}${sirve ? `: ${q.charAt(0).toLowerCase()}${q.slice(1)}` : ''}.`)
   } else {
     const ropa = consejoRopa(c)
     if (ropa && !c.noche) f.push(ropa)
