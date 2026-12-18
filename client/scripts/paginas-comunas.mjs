@@ -106,6 +106,7 @@ const GUIAS = {
   terremoto: guia('que-hacer-durante-un-terremoto-en-chile', 'Qué hacer durante un terremoto'),
   mochila: guia('mochila-de-emergencia', 'Cómo armar tu mochila de emergencia'),
   niveles: guia('niveles-de-alerta-senapred', 'Qué significa cada alerta de SENAPRED'),
+  meteo: guia('aviso-alerta-alarma-meteorologica', 'Aviso, alerta y alarma meteorológica'),
   volcanes: guia('volcanes-activos-de-chile', 'Los volcanes activos de Chile'),
 }
 
@@ -220,7 +221,7 @@ fetch(API+'/api/luz?cut='+C.cut).then(function(r){if(!r.ok)throw 0;return r.json
 <h2>Preguntas frecuentes sobre ${esc(c.nombre)}</h2>
 ${faq.map(([q, a]) => `<details class="tarjeta"><summary><b>${esc(q)}</b></summary><p>${esc(a)}</p></details>`).join('\n')}
 ${(() => {
-  const g = [GUIAS.niveles, GUIAS.terremoto, GUIAS.mochila, volcanes[0]?.d <= 150 ? GUIAS.volcanes : null].filter(Boolean)
+  const g = [GUIAS.niveles, GUIAS.meteo, GUIAS.terremoto, GUIAS.mochila, volcanes[0]?.d <= 150 ? GUIAS.volcanes : null].filter(Boolean)
   return g.length ? `<h2>Prepárate en ${esc(c.nombre)}</h2>\n<ul class="vecinas">${g.map((x) => `<li><a href="/blog/${x.slug}/">${esc(x.texto)}</a></li>`).join('')}</ul>` : ''
 })()}
 <p><a href="/temblor-hoy/">¿Tembló? Mira los últimos sismos en Chile</a> · <a href="/alertas-hoy/">Alertas SENAPRED hoy</a></p>
