@@ -135,7 +135,7 @@ function Resumen({
                 className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left active:bg-white/5"
               >
                 <span
-                  className={`w-[4.6rem] shrink-0 text-[13px] font-bold leading-tight ${f.ok === null ? 'text-white/50' : f.id === 't-alertas' && f.ok && oficial ? ((NIVELES[oficial.nivel]?.gravedad ?? 1) >= 3 ? 'text-red-400' : (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 2 ? 'text-amber-300' : 'text-vivo') : f.ok ? 'text-vivo' : 'text-amber-300'}`}
+                  className={`w-[4.6rem] shrink-0 text-[13px] font-bold leading-tight ${f.ok === null ? 'text-white/50' : f.id === 't-alertas' && f.ok && oficial ? ((NIVELES[oficial.nivel]?.gravedad ?? 1) >= 3 ? 'text-red-400' : (NIVELES[oficial.nivel]?.gravedad ?? 1) >= 2 ? 'text-amber-300' : 'text-[#5ec8f2]') : f.ok ? 'text-vivo' : 'text-amber-300'}`}
                   aria-hidden="true"
                 >
                   {f.ok === null

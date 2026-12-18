@@ -111,5 +111,5 @@ export function hace(fecha, ahora = Date.now()) {
   if (min < 1) return 'recién'
   if (min < 60) return `hace ${min} min`
   const h = Math.floor(min / 60)
-  return h < 24 ? `hace ${h} h${min % 60 ? ` ${min % 60} min` : ''}` : `hace ${Math.floor(h / 24)} d`
+  return h < 24 ? `hace ${h} h${min % 60 ? ` ${min % 60} min` : ''}` : `hace ${Math.floor(h / 24)} ${Math.floor(h / 24) === 1 ? 'día' : 'días'}`
 }
