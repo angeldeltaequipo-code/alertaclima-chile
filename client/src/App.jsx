@@ -171,10 +171,10 @@ export default function App() {
   useEffect(() => {
     if (cuenta.token) enviarAliado(cuenta.token)
   }, [cuenta.token])
-  // Al volver de Flow (?plan=gracias|cancelado|error) se abre la pantalla de planes con el resultado.
+  // Al volver de Mercado Pago o Flow (?plan=gracias|cancelado|pendiente|error) se abre la pantalla de planes con el resultado.
   const [planes, setPlanes] = useState(() => {
     const r = new URLSearchParams(location.search).get('plan')
-    return { gracias: 'pago-gracias', cancelado: 'pago-cancelado', error: 'pago-error' }[r] ?? null
+    return { gracias: 'pago-gracias', cancelado: 'pago-cancelado', pendiente: 'pago-pendiente', error: 'pago-error' }[r] ?? null
   }) // null | motivo
   const [reabrirPlanes, setReabrirPlanes] = useState(null)
   useEffect(() => {

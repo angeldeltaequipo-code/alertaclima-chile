@@ -14,7 +14,8 @@ const MOTIVOS = {
   zumi: 'Usaste tus preguntas de hoy a ZUMI. Con ZUMI+ tienes 150 preguntas al día.',
   general: null,
   'pago-gracias': '¡Listo! Estamos confirmando tu suscripción, tarda unos segundos.',
-  'pago-cancelado': 'No se registró la tarjeta. Puedes intentarlo de nuevo cuando quieras.',
+  'pago-cancelado': 'No se completó el pago. Puedes intentarlo de nuevo cuando quieras.',
+  'pago-pendiente': 'Mercado Pago está confirmando tu pago. Tu plan se activa apenas lo apruebe, en unos minutos.',
   'pago-error': 'Hubo un problema con el pago. No se te cobró nada; inténtalo de nuevo en un momento.',
 }
 
@@ -60,6 +61,8 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
   const [error, setError] = useState(null)
   const [ofertas, setOfertas] = useState(null)
   const enApp = compraEnApp()
+  // en la web, con Mercado Pago (Ecobrick Chile) la suscripción se paga sin días de prueba: la prueba es aparte, sin tarjeta
+  const mp = !enApp && plan.pagos?.proveedorWeb === 'mercadopago'
   const todos = plan.precios ?? { pruebaDias: 7 }
   const preciosDe = (n) => todos.planes?.[n] ?? (n === 'familia' ? { mensual: todos.mensual ?? 5990, anual: todos.anual ?? 49990 } : { mensual: 3990, anual: 34990 })
   const p = { ...preciosDe(nivel), pruebaDias: todos.pruebaDias ?? 7 }
@@ -278,7 +281,11 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
                   placeholder="nombre@correo.cl"
                   className="mt-1 min-h-12 w-full rounded-xl border-2 border-borde bg-superficie px-3 text-[17px]"
                 />
-                <p className="mt-1 text-[13px] text-texto-2">Lo usa nuestro sistema de pago para enviarte los comprobantes. No lo usamos para nada más.</p>
+                <p className="mt-1 text-[13px] text-texto-2">
+                  {mp
+                    ? 'Usa el mismo correo de tu cuenta de Mercado Pago: si es otro, Mercado Pago rechaza el pago. No lo usamos para nada más.'
+                    : 'Lo usa nuestro sistema de pago para enviarte los comprobantes. No lo usamos para nada más.'}
+                </p>
               </div>
             )}
 
@@ -314,14 +321,16 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
                   : !disponible
                     ? 'Muy pronto disponible'
                     : pidiendoCorreo
-                      ? 'Registrar mi tarjeta en Flow'
-                      : p.pruebaDias > 0 && !ofrecerPrueba && !plan.prueba
+                      ? mp
+                        ? 'Pagar con Mercado Pago'
+                        : 'Registrar mi tarjeta en Flow'
+                      : p.pruebaDias > 0 && !ofrecerPrueba && !plan.prueba && !mp
                         ? `Probar ${p.pruebaDias} días gratis`
                         : `Activar ${NIVELES[nivel].nombre}`}
             </button>
 
             <p className="mt-3 text-center text-[13px] leading-snug text-texto-2">
-              {p.pruebaDias > 0 && !ofrecerPrueba && !plan.prueba ? `Gratis por ${p.pruebaDias} días; después ` : ''}
+              {p.pruebaDias > 0 && !ofrecerPrueba && !plan.prueba && !mp ? `Gratis por ${p.pruebaDias} días; después ` : ''}
               {periodo === 'anual' ? `${precioAnio} cada año` : `${precioMes} cada mes`}. Se renueva solo y puedes cancelar cuando quieras
               {enApp ? ' desde los ajustes de tu teléfono' : ''}. Las alertas oficiales, el SOS y la evacuación siguen gratis siempre.
             </p>

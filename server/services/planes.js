@@ -6,7 +6,8 @@
 // - «ZUMI Familia»: todo lo de ZUMI+ para hasta 5 familiares y avisos de 5 comunas.
 //
 // Cobro:
-// - Web: suscripción de Flow.cl (pesos chilenos, tarjetas, cobro automático). FLOW_API_KEY y FLOW_SECRET_KEY.
+// - Web: suscripción de Mercado Pago a nombre de Ecobrick Chile (MP_ACCESS_TOKEN), o de Flow.cl si no hay
+//   Mercado Pago (FLOW_API_KEY y FLOW_SECRET_KEY). Pesos chilenos, tarjetas, cobro automático.
 // - App de iPhone / Android: compras dentro de la app, unificadas por RevenueCat (webhook).
 // - Cortesía: el equipo regala el plan (pruebas, prensa).
 // - Bienvenida (apagada por defecto): con BIENVENIDA_DIAS > 0, cada persona tiene ZUMI Familia gratis esos
@@ -162,9 +163,10 @@ export async function asegurarPlanesFlow({ fetchFn = fetch } = {}) {
 /** Paso 1: cliente en Flow y enlace para registrar la tarjeta. Devuelve { url } para abrir. */
 export async function suscribirWeb(db, usuario, { plan = 'familia', periodo, correo }, { fetchFn = fetch } = {}) {
   plan = planValido(plan)
-  if (!cobroActivo() || !flowActivo()) throw new ErrorValidacion('Los pagos en la web aún no están disponibles.', 503)
+  if (!cobroActivo() || !proveedorWeb()) throw new ErrorValidacion('Los pagos en la web aún no están disponibles.', 503)
   if (periodo !== 'mensual' && periodo !== 'anual') throw new ErrorValidacion('Elige mensual o anual')
   if (!correoValido(correo)) throw new ErrorValidacion('Escribe un correo válido para el comprobante de pago')
+  if (proveedorWeb() === 'mercadopago') return suscribirMp(db, usuario, { plan, periodo, correo }, { fetchFn })
   await asegurarPlanesFlow({ fetchFn })
   const { rows } = await db.query('SELECT flow_cliente FROM usuarios WHERE id = $1', [usuario.id])
   let cliente = rows[0]?.flow_cliente
@@ -252,13 +254,160 @@ export async function avisoFlow(db, { token }, { fetchFn = fetch } = {}) {
 }
 
 export async function cancelarWeb(db, usuario, { fetchFn = fetch } = {}) {
+  let canceladasMp = 0
+  if (mpActivo()) {
+    const { rows: mps } = await db.query(`SELECT externo_id FROM suscripciones WHERE usuario_id = $1 AND origen = 'mercadopago' AND estado IN ('pendiente', 'activa', 'problema_pago')`, [usuario.id])
+    for (const r of mps) {
+      // Mercado Pago no cobra más; el plan sigue hasta la fecha del próximo cobro (lo ya pagado)
+      await guardarMp(db, await mp(`/preapproval/${encodeURIComponent(r.externo_id)}`, { metodo: 'PUT', cuerpo: { status: 'cancelled' }, fetchFn }))
+      canceladasMp++
+    }
+  }
+  if (!flowActivo()) return { canceladas: canceladasMp }
   const { rows } = await db.query(`SELECT externo_id FROM suscripciones WHERE usuario_id = $1 AND origen = 'flow' AND estado IN ('prueba', 'activa', 'problema_pago', 'pendiente')`, [usuario.id])
   for (const r of rows) {
     // Al final del periodo: sigue teniendo el plan hasta la fecha que ya pagó.
     const s = await flow('/subscription/cancel', { subscriptionId: r.externo_id, at_period_end: 1 }, { fetchFn })
     await guardarFlow(db, usuario.id, s)
   }
-  return { canceladas: rows.length }
+  return { canceladas: rows.length + canceladasMp }
+}
+
+// ---------------- Mercado Pago (web, Chile) ----------------
+// Suscripción sin plan asociado («preapproval» pendiente): ZUMI la crea con el monto y la frecuencia, y la persona
+// la autoriza en la página de Mercado Pago (init_point). Mercado Pago cobra solo cada mes o año y avisa a
+// /api/pagos/mp; todo aviso se verifica consultando la suscripción a Mercado Pago (nunca se cree el cuerpo).
+// Credenciales: MP_ACCESS_TOKEN (Mercado Pago → Tus integraciones → Credenciales de producción) y, opcional,
+// MP_WEBHOOK_SECRET (la clave secreta de los avisos) para rechazar avisos falsos antes de consultar.
+// Ojo: Mercado Pago exige que el correo que la persona escribe sea el mismo de su cuenta de Mercado Pago.
+export const mpActivo = () => Boolean(process.env.MP_ACCESS_TOKEN)
+/** Proveedor de pagos en la web: Mercado Pago si está configurado, si no Flow, si no ninguno. */
+export const proveedorWeb = () => (mpActivo() ? 'mercadopago' : flowActivo() ? 'flow' : null)
+const MP_API = 'https://api.mercadopago.com'
+
+async function mp(ruta, { metodo = 'GET', cuerpo, fetchFn = fetch } = {}) {
+  let r
+  try {
+    r = await fetchFn(`${MP_API}${ruta}`, {
+      method: metodo,
+      headers: { authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`, 'content-type': 'application/json' },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      signal: AbortSignal.timeout(20000),
+    })
+  } catch (err) {
+    console.error('Mercado Pago sin respuesta:', err.cause?.code ?? err.message)
+    throw new ErrorValidacion('No pudimos conectar con el sistema de pago. Inténtalo en un momento.', 502)
+  }
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) {
+    const e = new ErrorValidacion('No pudimos conectar con el sistema de pago. Inténtalo en un momento.', 502)
+    e.motivo = String(d.message ?? r.status).slice(0, 160)
+    console.error('Mercado Pago', ruta, r.status, e.motivo)
+    throw e
+  }
+  return d
+}
+
+/** Referencia que viaja con la suscripción: «u:<usuario>:<plan>:<periodo>». */
+export const referenciaMp = (usuarioId, plan, periodo) => `u:${usuarioId}:${planValido(plan)}:${periodo === 'anual' ? 'anual' : 'mensual'}`
+export function leerReferenciaMp(ref) {
+  const m = /^u:(\d+):(zumi|familia):(mensual|anual)$/.exec(String(ref ?? ''))
+  return m ? { usuarioId: Number(m[1]), plan: m[2], periodo: m[3] } : null
+}
+
+/** Estado de Mercado Pago → estado propio. authorized = activa; paused = cobro con problema; cancelled = cancelada. */
+export function estadoMp(s) {
+  const st = String(s.status ?? '')
+  const estado = st === 'authorized' ? 'activa' : st === 'paused' ? 'problema_pago' : st === 'cancelled' ? 'cancelada' : 'pendiente'
+  const prox = s.next_payment_date ? new Date(s.next_payment_date) : null
+  // activa: hasta el próximo cobro + 3 días de margen; cancelada: lo ya pagado (hasta el próximo cobro que no se hará)
+  const venceEn = estado === 'activa' || estado === 'problema_pago'
+    ? (prox ? new Date(prox.getTime() + 3 * 86400e3) : null)
+    : estado === 'cancelada' ? (prox && prox > new Date() ? prox : new Date()) : null
+  return { estado, venceEn }
+}
+
+async function guardarMp(db, s) {
+  const ref = leerReferenciaMp(s.external_reference)
+  if (!ref) return null
+  const { estado, venceEn } = estadoMp(s)
+  const p = precios().planes[ref.plan]
+  await guardarSuscripcion(db, {
+    usuarioId: ref.usuarioId,
+    origen: 'mercadopago',
+    externoId: String(s.id),
+    plan: ref.plan,
+    periodo: ref.periodo,
+    estado,
+    montoClp: Math.round(Number(s.auto_recurring?.transaction_amount)) || p[ref.periodo],
+    venceEn,
+    detalle: { status: s.status },
+  })
+  return { ...ref, estado }
+}
+
+/** Crea la suscripción pendiente en Mercado Pago y devuelve { url } de su página para autorizarla. */
+async function suscribirMp(db, usuario, { plan, periodo, correo }, { fetchFn = fetch } = {}) {
+  const monto = precios().planes[plan][periodo]
+  const s = await mp('/preapproval', {
+    metodo: 'POST',
+    fetchFn,
+    cuerpo: {
+      reason: `${NOMBRE_PLAN[plan]} (${periodo})`,
+      external_reference: referenciaMp(usuario.id, plan, periodo),
+      payer_email: correo,
+      auto_recurring: { frequency: periodo === 'anual' ? 12 : 1, frequency_type: 'months', transaction_amount: monto, currency_id: 'CLP' },
+      back_url: `${apiUrl()}/api/pagos/mp/vuelta`,
+      status: 'pending',
+    },
+  })
+  await db.query('UPDATE usuarios SET correo_cobro = $2 WHERE id = $1', [usuario.id, correo])
+  await guardarMp(db, s)
+  if (!s.init_point) throw new ErrorValidacion('No pudimos abrir el pago. Inténtalo en un momento.', 502)
+  return { url: s.init_point }
+}
+
+/** Resincroniza con Mercado Pago las suscripciones de una persona. */
+export async function sincronizarMp(db, usuarioId, { fetchFn = fetch, soloViejas = false } = {}) {
+  if (!mpActivo()) return 0
+  const { rows } = await db.query(
+    `SELECT externo_id FROM suscripciones WHERE usuario_id = $1 AND origen = 'mercadopago' AND estado IN ('pendiente', 'activa', 'problema_pago', 'cancelada')
+     ${soloViejas ? "AND actualizada_en < now() - interval '6 hours'" : ''}`,
+    [usuarioId],
+  )
+  for (const r of rows) await guardarMp(db, await mp(`/preapproval/${encodeURIComponent(r.externo_id)}`, { fetchFn }))
+  return rows.length
+}
+
+/** Firma de un aviso de Mercado Pago (x-signature «ts=…,v1=…»), si hay MP_WEBHOOK_SECRET. Sin clave: se acepta y se verifica consultando. */
+export function firmaMpValida({ firma, idSolicitud, idDato }, secreto = process.env.MP_WEBHOOK_SECRET) {
+  if (!secreto) return true
+  const partes = Object.fromEntries(String(firma ?? '').split(',').map((x) => x.trim().split('=')))
+  if (!partes.ts || !partes.v1) return false
+  const manifiesto = `id:${String(idDato ?? '').toLowerCase()};request-id:${idSolicitud ?? ''};ts:${partes.ts};`
+  const esperada = createHmac('sha256', secreto).update(manifiesto).digest('hex')
+  const a = Buffer.from(esperada)
+  const b = Buffer.from(String(partes.v1))
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+/** Aviso de Mercado Pago: se consulta la suscripción (o el cobro y luego su suscripción) y se guarda su estado real. */
+export async function avisoMp(db, { tipo, id }, { fetchFn = fetch } = {}) {
+  if (!mpActivo() || !id) return { ignorado: true }
+  let preapprovalId = null
+  if (/preapproval$/.test(String(tipo))) preapprovalId = id
+  else if (/authorized_payment/.test(String(tipo))) preapprovalId = (await mp(`/authorized_payments/${encodeURIComponent(id)}`, { fetchFn })).preapproval_id
+  if (!preapprovalId) return { ignorado: true }
+  const r = await guardarMp(db, await mp(`/preapproval/${encodeURIComponent(preapprovalId)}`, { fetchFn }))
+  return r ?? { ignorado: true }
+}
+
+/** La persona vuelve de Mercado Pago: se confirma su suscripción y se le muestra el resultado. */
+export async function vueltaMp(db, { preapprovalId }, { fetchFn = fetch } = {}) {
+  if (!preapprovalId || !mpActivo()) return `${appUrl()}?plan=error`
+  const r = await guardarMp(db, await mp(`/preapproval/${encodeURIComponent(preapprovalId)}`, { fetchFn }))
+  if (!r) return `${appUrl()}?plan=error`
+  return `${appUrl()}?plan=${r.estado === 'activa' ? 'gracias' : r.estado === 'cancelada' ? 'cancelado' : 'pendiente'}`
 }
 
 // ---------------- RevenueCat (App Store y Google Play) ----------------

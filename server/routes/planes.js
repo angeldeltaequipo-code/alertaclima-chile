@@ -6,13 +6,17 @@ import {
   LIMITES,
   autorizacionRevenueCat,
   avisoFlow,
+  avisoMp,
+  firmaMpValida,
+  proveedorWeb,
+  sincronizarMp,
+  vueltaMp,
   cancelarWeb,
   cobroActivo,
   empezarPrueba,
   eventoRevenueCat,
   pruebaDisponible,
   limitesDe,
-  flowActivo,
   metricas,
   planDe,
   precios,
@@ -31,13 +35,14 @@ export function planesRouter() {
       cobroActivo: cobroActivo(),
       precios: precios(),
       limites: LIMITES,
-      pagos: { web: cobroActivo() && flowActivo(), app: cobroActivo() },
+      pagos: { web: cobroActivo() && Boolean(proveedorWeb()), proveedorWeb: proveedorWeb(), app: cobroActivo() },
     })
   })
   r.get('/yo', exigirCuenta(pool), async (req, res, next) => {
     try {
       // Si pagó en la web, se confirma con Flow de vez en cuando (por si se perdió un aviso).
       await sincronizarFlow(pool, req.usuario.id, { soloViejas: true }).catch((e) => console.error('Sincronizar Flow:', e.message))
+      await sincronizarMp(pool, req.usuario.id, { soloViejas: true }).catch((e) => console.error('Sincronizar Mercado Pago:', e.message))
       const p = await planDe(pool, req.usuario.id)
       const prueba = await pruebaDisponible(pool, req.usuario.id, req.get('x-zumi-instalacion')).catch(() => false)
       res.set('Cache-Control', 'no-store').json({ ...p, limites: limitesDe(p.plan), cobroActivo: cobroActivo(), pruebaDisponible: prueba })
@@ -102,6 +107,29 @@ export function pagosRouter() {
     } catch (e) {
       console.error('Aviso Flow:', e.message)
       return res.status(500).json({ ok: false }) // Flow reintenta
+    }
+    res.json({ ok: true })
+  })
+  // Mercado Pago: la persona vuelve con ?preapproval_id=… y los avisos llegan como JSON o por la URL
+  r.get('/mp/vuelta', async (req, res) => {
+    let destino
+    try {
+      destino = await vueltaMp(pool, { preapprovalId: req.query.preapproval_id })
+    } catch (e) {
+      console.error('Vuelta Mercado Pago:', e.message)
+      destino = `${process.env.APP_URL ?? 'https://zumichile.com/app/'}?plan=error`
+    }
+    res.redirect(303, destino)
+  })
+  r.post('/mp', express.json({ limit: '20kb' }), async (req, res) => {
+    const tipo = req.body?.type ?? req.query.type ?? req.query.topic
+    const id = req.body?.data?.id ?? req.query['data.id'] ?? req.query.id
+    if (!firmaMpValida({ firma: req.get('x-signature'), idSolicitud: req.get('x-request-id'), idDato: req.query['data.id'] ?? id })) return res.status(401).json({ ok: false })
+    try {
+      await avisoMp(pool, { tipo, id })
+    } catch (e) {
+      console.error('Aviso Mercado Pago:', e.message)
+      return res.status(500).json({ ok: false }) // Mercado Pago reintenta
     }
     res.json({ ok: true })
   })

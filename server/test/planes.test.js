@@ -206,3 +206,97 @@ test('sincronizar con RevenueCat (respaldo del webhook): guarda lo que la tienda
   delete process.env.REVENUECAT_API_KEY
   assert.deepEqual(await sincronizarRevenueCat(db, 7, { fetchFn }), { sincronizadas: 0 })
 })
+
+// ---------------- Mercado Pago ----------------
+import { avisoMp, estadoMp, firmaMpValida, leerReferenciaMp, proveedorWeb, referenciaMp, vueltaMp } from '../services/planes.js'
+
+function mpFalso(respuestas) {
+  const llamadas = []
+  const f = async (url, o = {}) => {
+    const u = new URL(url)
+    llamadas.push({ ruta: u.pathname, metodo: o.method ?? 'GET', cuerpo: o.body ? JSON.parse(o.body) : null, auth: o.headers?.authorization })
+    const r = respuestas[`${o.method ?? 'GET'} ${u.pathname}`]
+    return { ok: Boolean(r), status: r ? 200 : 404, json: async () => r ?? { message: 'no' } }
+  }
+  f.llamadas = llamadas
+  return f
+}
+
+test('Mercado Pago va primero en la web si tiene credencial', () => {
+  delete process.env.MP_ACCESS_TOKEN
+  delete process.env.FLOW_API_KEY
+  delete process.env.FLOW_SECRET_KEY
+  assert.equal(proveedorWeb(), null)
+  process.env.FLOW_API_KEY = 'k'
+  process.env.FLOW_SECRET_KEY = 's'
+  assert.equal(proveedorWeb(), 'flow')
+  process.env.MP_ACCESS_TOKEN = 'APP_USR-x'
+  assert.equal(proveedorWeb(), 'mercadopago')
+  delete process.env.FLOW_API_KEY
+  delete process.env.FLOW_SECRET_KEY
+})
+
+test('referencia de Mercado Pago: ida y vuelta, y rechaza basura', () => {
+  assert.deepEqual(leerReferenciaMp(referenciaMp(42, 'zumi', 'anual')), { usuarioId: 42, plan: 'zumi', periodo: 'anual' })
+  assert.equal(leerReferenciaMp('u:1;DROP'), null)
+})
+
+test('estados de Mercado Pago', () => {
+  const prox = '2027-01-20T10:00:00.000-03:00'
+  assert.equal(estadoMp({ status: 'authorized', next_payment_date: prox }).estado, 'activa')
+  assert.ok(estadoMp({ status: 'authorized', next_payment_date: prox }).venceEn > new Date(prox))
+  assert.equal(estadoMp({ status: 'pending' }).estado, 'pendiente')
+  assert.equal(estadoMp({ status: 'paused', next_payment_date: prox }).estado, 'problema_pago')
+  assert.equal(estadoMp({ status: 'cancelled' }).estado, 'cancelada')
+})
+
+test('suscribirse en la web con Mercado Pago crea la suscripción pendiente y devuelve su página', async () => {
+  process.env.COBRO_ACTIVO = 'true'
+  process.env.MP_ACCESS_TOKEN = 'APP_USR-x'
+  const db = dbFalsa()
+  const f = mpFalso({ 'POST /preapproval': { id: 'pre1', status: 'pending', external_reference: 'u:5:zumi:mensual', init_point: 'https://www.mercadopago.cl/subscriptions/checkout?preapproval_id=pre1', auto_recurring: { transaction_amount: 3990 } } })
+  const r = await suscribirWeb(db, { id: 5, nombre: 'Ana' }, { plan: 'zumi', periodo: 'mensual', correo: 'ana@correo.cl' }, { fetchFn: f })
+  assert.match(r.url, /preapproval_id=pre1/)
+  const c = f.llamadas[0].cuerpo
+  assert.equal(c.payer_email, 'ana@correo.cl')
+  assert.equal(c.external_reference, 'u:5:zumi:mensual')
+  assert.deepEqual(c.auto_recurring, { frequency: 1, frequency_type: 'months', transaction_amount: 3990, currency_id: 'CLP' })
+  assert.equal(f.llamadas[0].auth, 'Bearer APP_USR-x')
+  const ins = db.q.find((x) => /INSERT INTO suscripciones/.test(x.sql))
+  assert.deepEqual(ins.p.slice(0, 5), [5, 'mercadopago', 'pre1', 'mensual', 'pendiente'])
+})
+
+test('el plan anual de Mercado Pago cobra cada 12 meses', async () => {
+  const f = mpFalso({ 'POST /preapproval': { id: 'pre2', status: 'pending', external_reference: 'u:5:familia:anual', init_point: 'https://x' } })
+  await suscribirWeb(dbFalsa(), { id: 5 }, { plan: 'familia', periodo: 'anual', correo: 'ana@correo.cl' }, { fetchFn: f })
+  assert.equal(f.llamadas[0].cuerpo.auto_recurring.frequency, 12)
+  assert.equal(f.llamadas[0].cuerpo.auto_recurring.transaction_amount, 49990)
+})
+
+test('un aviso de Mercado Pago se verifica consultando la suscripción', async () => {
+  const db = dbFalsa()
+  const f = mpFalso({
+    'GET /authorized_payments/pay9': { preapproval_id: 'pre1' },
+    'GET /preapproval/pre1': { id: 'pre1', status: 'authorized', external_reference: 'u:5:zumi:mensual', next_payment_date: '2027-01-20T10:00:00.000-03:00', auto_recurring: { transaction_amount: 3990 } },
+  })
+  const r = await avisoMp(db, { tipo: 'subscription_authorized_payment', id: 'pay9' }, { fetchFn: f })
+  assert.equal(r.estado, 'activa')
+  assert.deepEqual(f.llamadas.map((x) => x.ruta), ['/authorized_payments/pay9', '/preapproval/pre1'])
+  assert.equal((await avisoMp(db, { tipo: 'payment', id: 'x' }, { fetchFn: f })).ignorado, true)
+})
+
+test('al volver de Mercado Pago se muestra el resultado real', async () => {
+  const f = mpFalso({ 'GET /preapproval/pre1': { id: 'pre1', status: 'authorized', external_reference: 'u:5:zumi:mensual' } })
+  assert.match(await vueltaMp(dbFalsa(), { preapprovalId: 'pre1' }, { fetchFn: f }), /plan=gracias$/)
+  assert.match(await vueltaMp(dbFalsa(), { preapprovalId: null }, { fetchFn: f }), /plan=error$/)
+})
+
+test('firma de los avisos de Mercado Pago', () => {
+  const secreto = 'sec'
+  const v1 = createHmac('sha256', secreto).update('id:abc123;request-id:req-1;ts:1700000000;').digest('hex')
+  assert.equal(firmaMpValida({ firma: `ts=1700000000,v1=${v1}`, idSolicitud: 'req-1', idDato: 'ABC123' }, secreto), true)
+  assert.equal(firmaMpValida({ firma: `ts=1700000000,v1=${'0'.repeat(64)}`, idSolicitud: 'req-1', idDato: 'abc123' }, secreto), false)
+  assert.equal(firmaMpValida({ firma: null }, ''), true) // sin clave: se acepta y se verifica consultando
+  delete process.env.MP_ACCESS_TOKEN
+  delete process.env.COBRO_ACTIVO
+})
