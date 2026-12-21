@@ -47,10 +47,30 @@ test('misiones semanales y de una vez', () => {
   assert.equal(disponible(e, mochila, t0 + 7 * 24 * H), true)
   e = cumplir(e, 'familia', t0).estado
   assert.equal(disponible(e, MISIONES.find((m) => m.id === 'familia'), t0 + 100 * 24 * H), false)
-  assert.equal(pendientesHoy(estadoInicial(t0), t0), MISIONES.length)
+  assert.equal(pendientesHoy(estadoInicial(t0), t0), MISIONES.filter((m) => !m.clima).length)
 })
 
 test('la pregunta del día cambia de un día a otro y es la misma durante el día', () => {
   assert.equal(preguntaDelDia(t0), preguntaDelDia(t0 + 5 * H))
   assert.notEqual(preguntaDelDia(t0).p, preguntaDelDia(t0 + 24 * H).p)
+})
+
+import { abrirCofre, climaDelDia, cofre, misionesDeHoy } from '../src/services/cuidado.js'
+
+test('las misiones del clima aparecen solo cuando el pronóstico las pide', () => {
+  const c = climaDelDia({ ahora: { temperatura: 12 }, horas: [{ temperatura: 10, lluvia: 2 }] })
+  assert.equal(c.lluvia, true)
+  assert.ok(misionesDeHoy(c).some((m) => m.id === 'lluvia'))
+  assert.ok(!misionesDeHoy({}).some((m) => m.id === 'lluvia' || m.id === 'frio'))
+  assert.equal(climaDelDia({ ahora: { temperatura: 31 }, horas: [] }).calor, true)
+})
+
+test('el cofre se abre al cumplir todas las diarias, una vez al día', () => {
+  let e = estadoInicial(t0)
+  assert.equal(cofre(e, t0).listo, false)
+  for (const id of ['saludar', 'simulacro', 'quiz', 'agua']) e = cumplir(e, id, t0).estado
+  assert.equal(cofre(e, t0).listo, true)
+  const r = abrirCofre(e, t0)
+  assert.ok(r.ganado.xp >= 30)
+  assert.equal(abrirCofre(r.estado, t0), null)
 })

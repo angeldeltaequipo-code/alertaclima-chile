@@ -35,7 +35,22 @@ export const MISIONES = [
   { id: 'mochila', titulo: 'Revisa la mochila de emergencia', sub: 'Marca lo que ya tienes en casa', xp: 45, energia: 10, animo: 20, cada: 'semana', clip: 'explorador-dato', frase: '¡Mochila revisada! Si pasa algo, tú y tu familia están listos.' },
   { id: 'encuentro', titulo: 'Elige tu punto de encuentro', sub: 'Dónde se juntan si la familia se separa', xp: 40, energia: 5, animo: 20, cada: 'una', clip: 'natural-celebra', frase: 'Perfecto. Cuéntale a tu familia cuál es el punto de encuentro.' },
   { id: 'familia', titulo: 'Invita a tu familia', sub: 'Que vean en el mapa que estás bien', xp: 50, energia: 5, animo: 25, cada: 'una', clip: 'natural-celebra', frase: '¡Familia unida! Ahora se cuidan entre todos.' },
+  // Misiones del clima: aparecen solo cuando el pronóstico de tu comuna lo pide
+  { id: 'lluvia', titulo: 'Se viene lluvia: prepárate', sub: 'Limpia canaletas y desagües, y entra lo que pueda volarse', xp: 25, energia: 10, animo: 10, cada: 'dia', clima: 'lluvia', clip: 'urbano-lluvia', frase: '¡Bien hecho! Con canaletas limpias el agua corre y no se inunda.' },
+  { id: 'frio', titulo: 'Noche helada: abrígate', sub: 'Si usas estufa, ventila un poco: el monóxido no se siente', xp: 25, energia: 10, animo: 10, cada: 'dia', clima: 'frio', clip: 'bufanda-escucha', frase: 'Abrigado y con la pieza ventilada. Así se pasa el frío seguro.' },
 ]
+
+/** Lo que pide el clima de hoy en tu comuna: calor (agua vale doble), lluvia que viene o una noche helada. */
+export function climaDelDia({ ahora, horas } = {}) {
+  const prox = (horas ?? []).slice(0, 12)
+  const max = Math.max(ahora?.temperatura ?? -99, ...prox.map((h) => h.temperatura ?? -99))
+  const min = Math.min(ahora?.temperatura ?? 99, ...prox.map((h) => h.temperatura ?? 99))
+  const lluvia = prox.reduce((a, h) => a + (h.lluvia ?? 0), 0)
+  return { calor: max >= 28, lluvia: lluvia >= 1, frio: min <= 3, max, min }
+}
+
+/** Misiones que se muestran hoy (las del clima solo si el clima las pide). */
+export const misionesDeHoy = (c = {}) => MISIONES.filter((m) => !m.clima || c[m.clima])
 
 /** Lo que va en la mochila de emergencia (SENAPRED recomienda tenerla lista en casa). */
 export const MOCHILA = [
@@ -121,7 +136,27 @@ export function textoEspera(e, m, ahora = Date.now()) {
   return `En ${dias} ${dias === 1 ? 'día' : 'días'}`
 }
 
-export const pendientesHoy = (e, ahora = Date.now()) => MISIONES.filter((m) => disponible(e, m, ahora)).length
+export const pendientesHoy = (e, ahora = Date.now(), c = {}) => misionesDeHoy(c).filter((m) => disponible(e, m, ahora)).length
+
+/** El cofre del día se abre al cumplir todas las misiones diarias de hoy. */
+export function cofre(e, ahora = Date.now(), c = {}) {
+  const diarias = misionesDeHoy(c).filter((m) => m.cada === 'dia')
+  const hechas = diarias.filter((m) => !disponible(e, m, ahora)).length
+  const abierto = e.cofre === diaDe(ahora)
+  return { hechas, total: diarias.length, listo: hechas === diarias.length && !abierto, abierto }
+}
+
+/** Abre el cofre: XP extra y quizás una medalla. */
+export function abrirCofre(e, ahora = Date.now(), c = {}) {
+  if (!cofre(e, ahora, c).listo) return null
+  const antes = nivelDe(e.xp)
+  const xp = 30 + Math.min(30, 5 * (e.racha ?? 0)) // la racha hace el cofre más grande
+  const n = { ...e, xp: e.xp + xp, cofre: diaDe(ahora), cofres: (e.cofres ?? 0) + 1, medallas: [...e.medallas] }
+  const nuevas = []
+  if (!n.medallas.includes('cofre')) (n.medallas.push('cofre'), nuevas.push('cofre'))
+  const despues = nivelDe(n.xp)
+  return { estado: n, ganado: { xp, subioNivel: despues.numero > antes.numero, nivel: despues, medallas: nuevas, mision: { clip: 'natural-celebra', frase: `¡Cofre del día! Ganaste ${xp} puntos extra.` } } }
+}
 
 const MEDALLAS = {
   'primer-simulacro': { titulo: 'Primer simulacro', icono: '🛡️' },
@@ -130,6 +165,7 @@ const MEDALLAS = {
   'racha-3': { titulo: '3 días seguidos', icono: '🔥' },
   'racha-7': { titulo: '7 días seguidos', icono: '🏆' },
   sabelotodo: { titulo: '5 preguntas bien', icono: '🧠' },
+  cofre: { titulo: 'Primer cofre', icono: '🎁' },
 }
 export const medalla = (id) => MEDALLAS[id]
 export const TODAS_LAS_MEDALLAS = Object.keys(MEDALLAS)

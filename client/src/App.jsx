@@ -993,7 +993,7 @@ export default function App() {
           )}
           {cuidar && (
             <Suspense fallback={null}>
-              <CuidaZumi onCerrar={() => setCuidar(false)} />
+              <CuidaZumi onCerrar={() => setCuidar(false)} ahora={condicionesActuales(clima.datos?.ahora, obs)} horas={clima.datos?.horas} />
             </Suspense>
           )}
           {cine && (

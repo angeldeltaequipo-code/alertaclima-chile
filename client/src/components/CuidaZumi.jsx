@@ -6,6 +6,10 @@ import { createPortal } from 'react-dom'
 import {
   MISIONES,
   MOCHILA,
+  abrirCofre,
+  climaDelDia,
+  cofre,
+  misionesDeHoy,
   TODAS_LAS_MEDALLAS,
   animoDeZumi,
   cargar,
@@ -22,8 +26,51 @@ import { esDeDia } from '../services/momento'
 
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/videos/`
 // clips que tienen versión de día (cielo de día en la ventana)
-const CON_DIA = new Set(['casual-respira', 'casual-rie', 'deportivo-hola', 'deportivo-agua', 'elegante-sismo', 'urbano-asiente'])
-const ICONO = { saludar: '👋', simulacro: '🛡️', quiz: '🧠', agua: '💧', mochila: '🎒', encuentro: '📍', familia: '❤️' }
+const CON_DIA = new Set(['casual-respira', 'casual-rie', 'deportivo-hola', 'deportivo-agua', 'elegante-sismo', 'urbano-asiente', 'urbano-lluvia', 'bufanda-escucha'])
+const ICONO = { saludar: '👋', simulacro: '🛡️', quiz: '🧠', agua: '💧', mochila: '🎒', encuentro: '📍', familia: '❤️', lluvia: '🌧️', frio: '🧣' }
+const vibrar = (p) => {
+  try {
+    navigator.vibrate?.(p)
+  } catch {
+    /* sin vibración */
+  }
+}
+
+/** Ruido grave de temblor mientras dura el simulacro (se apaga solo). */
+function retumbar(seg = 8) {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext
+    const ctx = (ding.ctx ??= new C())
+    const largo = ctx.sampleRate * seg
+    const b = ctx.createBuffer(1, largo, ctx.sampleRate)
+    const d = b.getChannelData(0)
+    let ult = 0
+    for (let i = 0; i < largo; i++) {
+      ult = (ult + 0.02 * (Math.random() * 2 - 1)) / 1.02 // ruido café: grave, como un retumbo
+      d[i] = ult * 3.5
+    }
+    const f = ctx.createBufferSource()
+    f.buffer = b
+    const filtro = ctx.createBiquadFilter()
+    filtro.type = 'lowpass'
+    filtro.frequency.value = 160
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, ctx.currentTime)
+    g.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 0.4)
+    f.connect(filtro).connect(g).connect(ctx.destination)
+    f.start()
+    return () => {
+      try {
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4)
+        f.stop(ctx.currentTime + 0.45)
+      } catch {
+        /* ya terminó */
+      }
+    }
+  } catch {
+    return () => {}
+  }
+}
 
 /** Un «ding» corto al ganar XP (sin archivos de sonido). */
 function ding(subida = false) {
@@ -76,9 +123,18 @@ function Simulacro({ onListo }) {
   useEffect(() => {
     hablar(['¡Está temblando! Toca en orden: agáchate, cúbrete y afírmate.'], { prioridad: 'respuesta' }).catch(() => {})
     const t = setInterval(() => setRestan((r) => Math.max(0, r - 1)), 1000)
-    return () => clearInterval(t)
+    parar.current = retumbar(8)
+    vibrar([300, 120, 400, 120, 300, 120, 500])
+    return () => {
+      clearInterval(t)
+      parar.current?.()
+    }
   }, [])
+  const parar = useRef(null)
   const fuera = restan === 0 && hechos < 3
+  useEffect(() => {
+    if (fuera) parar.current?.()
+  }, [fuera])
   const tocar = (p) => {
     if (fuera || hechos >= 3) return
     if (p !== PASOS[hechos]) {
@@ -88,7 +144,10 @@ function Simulacro({ onListo }) {
     setError(false)
     const n = hechos + 1
     setHechos(n)
+    vibrar(30)
     if (n === 3) {
+      parar.current?.()
+      vibrar(0)
       const seg = (Date.now() - inicio.current) / 1000
       setTimeout(() => onListo({ bonoXp: seg < 4 ? 10 : 0, rapido: seg < 4 }), 500)
     }
@@ -98,6 +157,8 @@ function Simulacro({ onListo }) {
     setError(false)
     setRestan(8)
     inicio.current = Date.now()
+    parar.current = retumbar(8)
+    vibrar([300, 120, 400, 120, 300])
   }
   return (
     <div className={`text-center ${hechos < 3 && !fuera ? 'juego-tiembla' : ''}`}>
@@ -214,7 +275,49 @@ function Encuentro({ valor, onListo }) {
   )
 }
 
-export default function CuidaZumi({ onCerrar }) {
+/** Celebración grande al subir de nivel: ZUMI festejando a pantalla completa. */
+function SubidaDeNivel({ nivel, onSeguir, onCompartir }) {
+  return (
+    <div className="fixed inset-0 z-20 grid place-items-center bg-black/85 p-6 backdrop-blur" onClick={onSeguir}>
+      <div className="juego-subida w-full max-w-sm text-center" onClick={(ev) => ev.stopPropagation()}>
+        <video src={`${RUTA}natural-celebra.mp4`} autoPlay muted playsInline loop className="mx-auto aspect-[4/5] w-full rounded-[28px] object-cover" />
+        <p className="mt-4 text-[15px] font-bold tracking-wide text-[#ffd23f]">¡SUBISTE DE NIVEL!</p>
+        <p className="mt-1 text-[40px] leading-none font-black">Nivel {nivel.numero}</p>
+        <p className="mt-1 text-[22px] font-bold">{nivel.titulo}</p>
+        <div className="mt-5 grid gap-2.5">
+          <button type="button" onClick={onCompartir} className="min-h-13 rounded-full bg-[#ffd23f] text-[17px] font-bold text-black">
+            Compartir mi nivel
+          </button>
+          <button type="button" onClick={onSeguir} className="min-h-12 rounded-full bg-white/10 text-[16px] font-semibold">
+            Seguir jugando
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Compartir el nivel: así más familias llegan a ZUMI. */
+async function compartirNivel(nivel) {
+  const texto = `Soy ${nivel.titulo} (nivel ${nivel.numero}) en ZUMI: me preparo para emergencias jugando con un panda rojo. ¿Me alcanzas?`
+  const url = 'https://zumichile.com/'
+  try {
+    if (navigator.share) return void (await navigator.share({ title: 'ZUMI', text: texto, url }))
+  } catch {
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(`${texto} ${url}`)
+    return 'copiado'
+  } catch {
+    return null
+  }
+}
+
+export default function CuidaZumi({ onCerrar, ahora: climaAhora, horas }) {
+  const clima = useMemo(() => climaDelDia({ ahora: climaAhora, horas }), [climaAhora, horas])
+  const [subida, setSubida] = useState(null)
+  const [aviso, setAviso] = useState(null)
   const [e, setE] = useState(() => cargar())
   const [juego, setJuego] = useState(null) // id de la misión abierta (mini juego)
   const [clip, setClip] = useState(null) // gesto de ZUMI que se está viendo (si no, el de espera)
@@ -242,10 +345,7 @@ export default function CuidaZumi({ onCerrar }) {
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const terminar = (id, extra = {}) => {
-    const r = cumplir(e, id, Date.now(), extra)
-    setJuego(null)
-    if (!r) return
+  const celebrar = (r, extra = {}) => {
     const n = { ...r.estado }
     if (extra.encuentro) n.encuentro = extra.encuentro
     if (extra.items) n.mochila = extra.items
@@ -253,17 +353,39 @@ export default function CuidaZumi({ onCerrar }) {
     setClip(r.ganado.mision.clip)
     setPremio(r.ganado)
     ding(r.ganado.subioNivel)
+    vibrar(r.ganado.subioNivel ? [60, 40, 60, 40, 120] : 40)
     const frases = [r.ganado.mision.frase]
     if (extra.rapido) frases.push('¡Y súper rápido!')
     if (r.ganado.subioNivel) frases.push(`¡Subiste a nivel ${r.ganado.nivel.numero}! Ahora eres ${r.ganado.nivel.titulo}.`)
     for (const m of r.ganado.medallas) frases.push(`Ganaste la medalla ${medalla(m).titulo}.`)
     hablar(frases, { prioridad: 'respuesta' }).catch(() => {})
-    setTimeout(() => setPremio(null), r.ganado.subioNivel ? 4200 : 2600)
+    setTimeout(() => setPremio(null), 2600)
+    if (r.ganado.subioNivel) setTimeout(() => setSubida(r.ganado.nivel), 1400)
+  }
+
+  const terminar = (id, extra = {}) => {
+    if (id === 'agua' && clima.calor) extra = { ...extra, bonoXp: 10 } // con calor, el agua vale doble
+    const r = cumplir(e, id, Date.now(), extra)
+    setJuego(null)
+    if (!r) return
+    celebrar(r, extra)
+  }
+  const caja = cofre(e, Date.now(), clima)
+  const abrirElCofre = () => {
+    const r = abrirCofre(e, Date.now(), clima)
+    if (r) celebrar(r)
+  }
+  const compartir = async (nv) => {
+    const r = await compartirNivel(nv)
+    if (r === 'copiado') {
+      setAviso('Copiado: pégalo en WhatsApp o donde quieras.')
+      setTimeout(() => setAviso(null), 3000)
+    }
   }
 
   const abrir = (m) => {
     if (!disponible(e, m)) return
-    if (m.id === 'saludar' || m.id === 'agua') return terminar(m.id)
+    if (['saludar', 'agua', 'lluvia', 'frio'].includes(m.id)) return terminar(m.id)
     if (m.id === 'familia') {
       terminar('familia')
       setTimeout(() => {
@@ -346,20 +468,42 @@ export default function CuidaZumi({ onCerrar }) {
           <Barra icono="😊" nombre="Ánimo" valor={e.animo} color="#ff6fb1" />
         </div>
 
+        {/* Cofre del día: se abre al cumplir todas las misiones diarias */}
+        <button
+          type="button"
+          onClick={abrirElCofre}
+          disabled={!caja.listo}
+          className={`mt-5 flex w-full items-center gap-3 rounded-2xl p-3.5 text-left ${caja.listo ? 'juego-cofre-listo' : 'bg-white/6'}`}
+        >
+          <span className={`grid size-12 shrink-0 place-items-center rounded-xl text-[26px] ${caja.listo ? 'juego-cofre-salta' : ''}`}>{caja.abierto ? '✨' : '🎁'}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] leading-tight font-bold">{caja.abierto ? 'Cofre abierto hoy' : caja.listo ? '¡Abre el cofre del día!' : 'Cofre del día'}</span>
+            <span className="mt-0.5 block text-[14px] text-white/65">
+              {caja.abierto ? 'Mañana hay otro. Tu racha lo hace más grande.' : caja.listo ? 'Toca para abrirlo' : `Cumple las misiones diarias: ${caja.hechas} de ${caja.total}`}
+            </span>
+            {!caja.abierto && (
+              <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-white/10">
+                <span className="block h-full rounded-full bg-[#ffd23f] transition-[width] duration-700" style={{ width: `${(caja.hechas / Math.max(1, caja.total)) * 100}%` }} />
+              </span>
+            )}
+          </span>
+        </button>
+
         {/* Misiones */}
         <h2 className="mt-6 text-[19px] font-bold">Misiones</h2>
         <ul className="mt-2.5 space-y-2.5">
-          {MISIONES.map((m) => {
+          {misionesDeHoy(clima).map((m) => {
             const libre = disponible(e, m)
+            const doble = m.id === 'agua' && clima.calor
             return (
               <li key={m.id}>
                 <button type="button" onClick={() => abrir(m)} disabled={!libre} className={`juego-mision flex min-h-[4.5rem] w-full items-center gap-3 rounded-2xl p-3.5 text-left ${libre ? '' : 'opacity-60'}`}>
                   <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white/10 text-[24px]">{ICONO[m.id]}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[17px] leading-tight font-bold">{m.titulo}</span>
-                    <span className="mt-0.5 block text-[14px] leading-snug text-white/65">{m.id === 'encuentro' && e.encuentro ? e.encuentro : m.sub}</span>
+                    <span className="mt-0.5 block text-[14px] leading-snug text-white/65">{m.id === 'encuentro' && e.encuentro ? e.encuentro : doble ? `Hoy hace calor (${Math.round(clima.max)}°): vale doble` : m.sub}</span>
                   </span>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold ${libre ? 'bg-[#ffd23f] text-black' : 'bg-white/10 text-white/70'}`}>{libre ? `+${m.xp} XP` : `✓ ${textoEspera(e, m)}`}</span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold ${libre ? 'bg-[#ffd23f] text-black' : 'bg-white/10 text-white/70'}`}>{libre ? `+${doble ? m.xp * 2 : m.xp} XP${doble ? ' ×2' : ''}` : `✓ ${textoEspera(e, m)}`}</span>
                 </button>
               </li>
             )
@@ -379,8 +523,14 @@ export default function CuidaZumi({ onCerrar }) {
             )
           })}
         </ul>
+        <button type="button" onClick={() => compartir(nivel)} className="mt-5 min-h-13 w-full rounded-full bg-white/10 text-[16px] font-bold active:bg-white/20">
+          Compartir mi nivel: {nivel.titulo}
+        </button>
+        {aviso && <p className="mt-2 text-center text-[14px] text-[#7dffb4]">{aviso}</p>}
         <p className="mt-5 text-center text-[13px] leading-snug text-white/50">ZUMI nunca se enferma. Si no vienes por unos días, solo le da sueño. Las alertas y el SOS funcionan siempre, juegues o no.</p>
       </div>
+
+      {subida && <SubidaDeNivel nivel={subida} onSeguir={() => setSubida(null)} onCompartir={() => compartir(subida)} />}
 
       {/* Mini juego */}
       {juego && (
