@@ -6,6 +6,22 @@ import { useBocaDeVideo } from '../hooks/useBocaDeVideo'
 import { prepararVoz } from '../services/narrador'
 import ZumiCaraViva from './ZumiCaraViva'
 import { esDeDia } from '../services/momento'
+import VOCES from '../data/vocesClips.json'
+
+// Doblaje: lo que ZUMI dice en cada clip (src/data/vocesClips.json), con su voz ya grabada y calzada con
+// su boca (public/zumi/looks/voces, hecho por scripts/voces-clips.py). `desde` es el instante del video
+// en que abre la boca; ahí entra la voz.
+const BASE_VOCES = `${import.meta.env.BASE_URL}zumi/looks/voces/`
+function linea(clave) {
+  const v = VOCES[clave]
+  if (!v) return { clip: clave }
+  return {
+    clip: v.clip ?? clave,
+    frase: v.partes.map((p) => p.t).join(' '),
+    desde: Math.round(v.partes[0].ini * 1000),
+    audio: `${BASE_VOCES}${clave.replace('@', '--')}.mp3`,
+  }
+}
 
 // videos: momentos en que ZUMI se mueve (cada tanto, solo); toque: lo que hace cuando lo tocas.
 // De día y de noche pueden ser distintos (la ventana de la sala cambia).
@@ -22,7 +38,7 @@ export const LOOKS = [
     },
     nombre: 'Mezclilla',
     fotoDia: 'mezclilla-dia',
-    saludo: { noche: { clip: 'mezclilla-buenas-noches', frase: '¡Hola! Buenas noches.', desde: 900 } },
+    saludo: { dia: linea('mezclilla-dia-habla'), noche: linea('mezclilla-buenas-noches') },
   },
   // Clips «respira» y «asiente»: ZUMI respira, parpadea y mira a la cámara (4 s); empiezan y terminan en
   // la misma pose que la foto del look, así el cambio no se nota. Estos looks tienen una sola foto (la de
@@ -41,16 +57,14 @@ export const LOOKS = [
     id: 'elegante',
     fotoDia: 'elegante-dia',
     nombre: 'Elegante',
-    videos: { dia: ['elegante-respira'], noche: ['elegante-respira', 'elegante-respira', 'elegante-bosteza'] },
+    videos: { dia: ['elegante-respira'], noche: ['elegante-respira'] },
+    dichosNoche: [linea('elegante-bosteza')],
     // habla con boca de verdad: el tramo hablando de su clip, sincronizado con su voz (cualquier frase)
     habla: { clip: 'elegante-hola', desde: 1.5, hasta: 3.4 },
     // se presenta con el clip de Angel (horizontal: la foto se acomoda al encuadre del video)
-    saludo: {
-      dia: { clip: 'elegante-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 760 },
-      noche: { clip: 'elegante-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 760 },
-    },
+    saludo: { dia: linea('elegante-hola'), noche: linea('elegante-hola') },
     // solo con un sismo de verdad cerca (lo avisa la app), nunca al azar
-    especiales: { sismo: { clip: 'elegante-sismo', frase: '¿Qué está pasando? ¡Es una alerta de sismo!', desde: 430 } },
+    especiales: { sismo: linea('elegante-sismo') },
   },
   {
     id: 'urbano',
@@ -59,7 +73,7 @@ export const LOOKS = [
     nombre: 'Urbano',
     videos: { dia: ['urbano-asiente'], noche: ['urbano-asiente'] },
     // cuando el pronóstico trae lluvia pronto
-    especiales: { lluvia: { clip: 'urbano-lluvia', frase: '¡Que pare la lluvia que viene!', desde: 1610 } },
+    especiales: { lluvia: linea('urbano-lluvia') },
   },
   {
     id: 'campamento',
@@ -73,50 +87,21 @@ export const LOOKS = [
       { clip: 'campamento-fuego-piedras', desde: 0.3, hasta: 7.6 },
       { clip: 'campamento-hola', desde: 1.6, hasta: 3.6 },
     ],
-    saludo: {
-      dia: { clip: 'campamento-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 1100 },
-      noche: { clip: 'campamento-hola', frase: '¡Hola! ¿Cómo te sientes en este momento?', desde: 1100 },
-    },
-    dichos: [
-      {
-        clip: 'campamento-apaga-fuego',
-        frase: 'Si haces fuego en la montaña, debes asegurarte de apagarlo por completo, y es preferible no hacerlo.',
-        desde: 770,
-      },
-      {
-        clip: 'campamento-fuego-piedras',
-        frase:
-          'Hola, te daré un consejo. Para hacer fuego con dos piedras, golpéalas fuerte una contra otra sobre hojas secas, y sopla. ¡Solo donde esté permitido!',
-        desde: 580,
-      },
-    ],
-    especiales: { adios: { clip: 'campamento-adios' } },
+    saludo: { dia: linea('campamento-hola'), noche: linea('campamento-hola') },
+    dichos: [linea('campamento-apaga-fuego'), linea('campamento-fuego-piedras')],
+    especiales: { adios: linea('campamento-adios') },
   },
   {
     id: 'explorador',
     habla: { clip: 'explorador-dato', desde: 0.3, hasta: 4.0 },
     nombre: 'Explorador',
-    dichos: [
-      {
-        clip: 'explorador-dato',
-        frase:
-          '¿Sabías un dato curioso sobre Chile? En el norte está el desierto de Atacama, uno de los lugares más secos del planeta. ¡En algunas zonas casi nunca ha llovido!',
-        desde: 310,
-      },
-    ],
+    dichos: [linea('explorador-dato')],
   },
   {
     id: 'montana',
     habla: { clip: 'montana-universo', desde: 0.1, hasta: 2.8 },
     nombre: 'Montaña',
-    dichos: [
-      {
-        clip: 'montana-universo',
-        frase:
-          '¿Te gusta el universo? Mira el cielo aquí: las tormentas solares, las estrellas, los telescopios y mucho más.',
-        desde: 180,
-      },
-    ],
+    dichos: [linea('montana-universo')],
   },
   // Looks nuevos: su foto es el primer cuadro de su clip, así el video empalma sin salto
   {
@@ -124,18 +109,15 @@ export const LOOKS = [
     habla: { clip: 'natural-habla', desde: 1.1, hasta: 7.0 },
     nombre: 'Natural',
     toque: 'natural-celebra',
-    saludo: {
-      dia: { clip: 'natural-habla', frase: '¡Hola! Soy ZUMI, tu amigo panda rojo. ¿Qué hacemos hoy?', desde: 400 },
-      noche: { clip: 'natural-habla', frase: '¡Hola! Soy ZUMI, tu amigo panda rojo. ¿Qué hacemos hoy?', desde: 400 },
-    },
+    saludo: { dia: linea('natural-habla'), noche: linea('natural-habla') },
   },
   {
     id: 'bufanda',
     fotoDia: 'bufanda-dia',
     habla: { clip: 'bufanda-escucha', desde: 1.2, hasta: 6.4 },
     nombre: 'Bufanda',
-    dichos: [{ clip: 'bufanda-escucha', frase: 'Ajá… mmm… sí, entiendo. ¡Ok!', desde: 1490 }],
-    especiales: { escucha: { clip: 'bufanda-escucha' } },
+    dichos: [linea('bufanda-escucha')],
+    // mientras te escucha (micrófono abierto) no corre este clip: murmura «ajá» y su voz taparía la tuya
   },
   { id: 'impermeable', nombre: 'Impermeable', videos: { dia: ['impermeable-lluvia'], noche: ['impermeable-lluvia'] } },
   {
@@ -144,25 +126,10 @@ export const LOOKS = [
     nombre: 'Deportivo',
     habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     // se presenta al elegirlo (clip de Angel, 15-dic: dice «Hola, vamos a conocernos. Yo soy ZUMI»)
-    saludo: {
-      dia: { clip: 'deportivo-hola', frase: '¡Hola! Vamos a conocernos. Yo soy ZUMI.', desde: 600 },
-      noche: { clip: 'deportivo-hola', frase: '¡Hola! Vamos a conocernos. Yo soy ZUMI.', desde: 600 },
-    },
+    saludo: { dia: linea('deportivo-hola'), noche: linea('deportivo-hola') },
     // te recuerda tomar agua: al tocarlo o de vez en cuando, y siempre que hace calor
-    dichos: [
-      {
-        clip: 'deportivo-agua',
-        frase: 'Recuerda que debes tomar agua todos los días. Mantente hidratado y cuídate mucho.',
-        desde: 1210,
-      },
-    ],
-    especiales: {
-      calor: {
-        clip: 'deportivo-agua',
-        frase: '¡Uf, qué calor! Recuerda tomar agua todo el día. Mantente hidratado y cuídate mucho.',
-        desde: 1210,
-      },
-    },
+    dichos: [linea('deportivo-agua')],
+    especiales: { calor: linea('deportivo-agua@calor') },
   },
 ]
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
@@ -262,12 +229,24 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   const clipsDe = (x) => x.videos?.[dia ? 'dia' : 'noche'] ?? []
   const reproducir = (nombre) => {
     if (!nombre) return
+    // si en ese clip ZUMI abre la boca (ríe, celebra, habla), va con su voz; sin voz lista, un gesto mudo
+    if (VOCES[nombre]) {
+      decirConClip(linea(nombre)).then((ok) => {
+        const mudos = clipsDe(lk).filter((n) => !VOCES[n])
+        if (!ok && mudos.length && !hablandoRef.current) {
+          clipConVoz.current = false
+          setClip(`${mudos[Math.floor(Math.random() * mudos.length)]}:${Date.now()}`)
+        }
+      })
+      return
+    }
     clipConVoz.current = false
     setClip(`${nombre}:${Date.now()}`)
   }
   // Clip donde ZUMI habla: primero se deja lista su voz (si no llega, no se muestra el clip: nunca una boca
   // moviéndose sin voz); después corre el clip y la frase entra justo cuando abre la boca (`desde`).
   const tDecir = useRef(null)
+  const porDecir = useRef(null)
   const ocupadoClip = useRef(false)
   const solos = useRef(0) // gestos sueltos seguidos sin que nadie interactúe
   if (hablando) solos.current = 0
@@ -280,19 +259,20 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     }
     if (!onDecir) return false
     ocupadoClip.current = true
-    const lista = await prepararVoz(d.frase)
+    const lista = await prepararVoz(d.frase, 12000, d.audio)
     ocupadoClip.current = false
     if (!lista || hablandoRef.current || document.hidden) return false
     clipConVoz.current = true
+    // la frase entra cuando el VIDEO llega al momento en que abre la boca (no por reloj: si el clip tarda
+    // en partir, la voz lo espera). Ver el efecto que reproduce el clip.
+    porDecir.current = d
     setClip(`${d.clip}:${Date.now()}`)
-    clearTimeout(tDecir.current)
-    tDecir.current = setTimeout(() => onDecir(d.frase), d.desde ?? 0)
     return true
   }
   useEffect(() => () => clearTimeout(tDecir.current), [])
   // Dichos: cada uno una vez por sesión, para que no repita lo mismo
   const dichoNuevo = (x) =>
-    (x.dichos ?? []).find((d) => {
+    [...(x.dichos ?? []), ...(dia ? [] : (x.dichosNoche ?? []))].find((d) => {
       try {
         return sessionStorage.getItem(`ac:dicho:${d.clip}`) !== '1'
       } catch {
@@ -367,7 +347,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     setClip(null)
     const lista = clipsDe(lk)
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
-    if ((!lista.length && !lk.dichos?.length) || calma) return
+    if ((!lista.length && !lk.dichos?.length && !lk.dichosNoche?.length) || calma) return
     const extra = [
       lk.toque,
       ...(Array.isArray(lk.habla) ? lk.habla : lk.habla?.clip ? [lk.habla] : Object.values(lk.habla ?? {})).map(
@@ -433,6 +413,20 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     if (!v || !clip) return
     v.currentTime = 0
     v.play().catch(() => setClip(null))
+    const d = porDecir.current
+    porDecir.current = null
+    if (!d?.frase) return
+    // 70 ms antes: lo que tarda el audio en empezar a sonar desde que se pide
+    const cuando = (d.desde ?? 0) / 1000 - 0.07
+    let raf = 0
+    const mirar = () => {
+      if (v.currentTime >= cuando && !v.paused) return onDecir?.(d.frase)
+      if (v.ended) return
+      raf = requestAnimationFrame(mirar)
+    }
+    raf = requestAnimationFrame(mirar)
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clip])
   // Hablando con boca de verdad: si el look tiene un clip hablando, mientras suena su voz se ve ese clip
   // (sin su audio) y la boca sigue a la voz. Sigue un momento entre frase y frase para no parpadear.
@@ -455,7 +449,11 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     if (h.clip) return [h]
     return [h[dia ? 'dia' : 'noche'] ?? h.noche ?? h.dia].filter(Boolean)
   })()
-  const toma = conToma && !clip && tomas.length ? tomas[Math.floor(eleccion * tomas.length)] : null
+  // Las tomas «hablando» ya no se usan para cualquier frase: la boca del clip decía otra cosa y se notaba.
+  // Para frases libres habla la cara viva (su boca sigue la voz de verdad); los clips solo dicen su frase.
+  const TOMAS_LIBRES = false
+  const toma =
+    TOMAS_LIBRES && conToma && !clip && tomas.length ? tomas[Math.floor(eleccion * tomas.length)] : null
   const videoHabla = useRef(null)
   const [bocas, setBocas] = useState(null)
   useEffect(() => {
@@ -540,9 +538,15 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
             muted
             playsInline
             preload="auto"
-            onEnded={() => {
-              clipConVoz.current = false
-              setClip(null)
+            onEnded={(e) => {
+              // funde de vuelta a la foto (no corta de golpe): el clip se desvanece y recién ahí se quita
+              const v = e.currentTarget
+              v.classList.add('zumi-look-sale')
+              const este = clip
+              setTimeout(() => {
+                clipConVoz.current = false
+                setClip((c) => (c === este ? null : c))
+              }, 340)
             }}
             onError={() => {
               clipConVoz.current = false

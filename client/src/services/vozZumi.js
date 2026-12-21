@@ -179,6 +179,20 @@ export async function precargarFrases(textos, max = 3) {
 
 // Frases que ZUMI tiene que decir al instante (mientras piensa): se piden una vez y quedan en memoria.
 const enMemoria = new Map()
+/** ¿Esta frase ya está lista para sonar al instante? */
+export const frasEnMemoria = (t) => enMemoria.has(t)
+/** Guarda un audio fijo (archivo de la app) como la voz de esa frase: suena al instante y sin servidor. */
+export async function guardarAudioFijo(texto, url) {
+  if (enMemoria.has(texto)) return true
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) })
+    if (!r.ok || !(r.headers.get('content-type') ?? '').includes('audio')) return false
+    enMemoria.set(texto, { buf: await r.arrayBuffer(), tipo: 'audio/mpeg', env: null })
+    return true
+  } catch {
+    return false
+  }
+}
 export async function guardarEnMemoria(textos) {
   if (!(await vozPropiaDisponible()) || descansa) return
   for (const t of textos) {

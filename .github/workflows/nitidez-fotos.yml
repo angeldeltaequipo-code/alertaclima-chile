@@ -1,0 +1,27 @@
+name: Fotos de ZUMI nítidas
+# Sube al doble la resolución de las fotos de los looks (Real-ESRGAN) y las deja en la rama «nitidez»
+# para revisarlas antes de publicarlas.
+on:
+  workflow_dispatch:
+    inputs:
+      patron:
+        description: Qué fotos (patrón desde client/)
+        default: 'public/zumi/looks/*.webp'
+permissions:
+  contents: write
+jobs:
+  nitidez:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q spandrel pillow numpy
+      - run: cd client && python3 scripts/nitidez-fotos.py "${{ inputs.patron }}"
+      - name: Guardar en la rama nitidez
+        run: |
+          git config user.name "zumi-bot"
+          git config user.email "zumi-bot@users.noreply.github.com"
+          git checkout -B nitidez
+          git add client/public/zumi/looks
+          git commit -m "Fotos de los looks al doble de resolución" || exit 0
+          git push -f origin nitidez

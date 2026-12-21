@@ -239,7 +239,10 @@ export class CaraViva {
     this.canvas.width = img.naturalWidth
     this.canvas.height = img.naturalHeight
     gl.viewport(0, 0, img.naturalWidth, img.naturalHeight)
-    const P = puntos
+    // Los puntos de la cara están medidos sobre la foto de 720 px de ancho; si la foto viene a más
+    // resolución (nítida ×2), se llevan a su escala.
+    const k = img.naturalWidth / 720
+    const P = Object.fromEntries(Object.entries(puntos).map(([n, v]) => [n, [v[0] * k, v[1] * k]]))
     const dx = P.ojoD[0] - P.ojoI[0]
     const dy = P.ojoD[1] - P.ojoI[1]
     const d = Math.hypot(dx, dy)

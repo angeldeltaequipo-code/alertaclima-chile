@@ -1843,6 +1843,8 @@ button, a, [role='button'], input, select, textarea, label { touch-action: manip
 /* Looks con vida: el video aparece suave sobre la foto y vuelve a ella al terminar */
 .zumi-look-video { animation: look-entra 0.35s ease-out both; }
 @keyframes look-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes look-sale { from { opacity: 1; } to { opacity: 0; } }
+.zumi-looks .zumi-look-video.zumi-look-sale, .zumi-looks.cara-viva .zumi-look-video.zumi-look-sale { animation: look-sale 0.34s ease-in both; }
 
 /* Paseo: ZUMI vuela con jetpack */
 .zumi-jetpack { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; will-change: transform; }
@@ -2072,4 +2074,19 @@ button:active .nav-centro { transform: scale(0.94); }
 .juego-subida { animation: juego-subida 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   .cuida-zumi .juego-cofre-salta, .juego-subida { animation: none; }
+}
+
+/* Acabado de cine sobre la escena de ZUMI: viñeta suave (lleva la mirada a él y da profundidad al cuarto
+   de día) y grano fino, que disimula las bandas de compresión en las paredes claras. */
+.zumi-looks::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 85% 70% at 50% 42%, transparent 52%, rgb(20 10 4 / 0.34) 100%);
+  background-blend-mode: normal;
+  mix-blend-mode: soft-light;
+  opacity: 0.75;
 }

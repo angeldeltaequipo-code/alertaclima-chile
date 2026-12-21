@@ -16,6 +16,8 @@ import {
   guardarEnMemoria,
   guardarPendiente,
   pedirFrase,
+  frasEnMemoria,
+  guardarAudioFijo,
   vozDescansa,
   vozPropiaDisponible,
 } from './vozZumi'
@@ -89,8 +91,10 @@ export function cuandoHayVoces() {
 
 // Pronunciación: los números y símbolos se escriben como se dicen.
 /** Deja lista la voz de una frase (queda guardada en el teléfono): para calzarla con un clip de ZUMI. */
-export async function prepararVoz(texto, ms = 12000) {
+export async function prepararVoz(texto, ms = 12000, audio = null) {
   try {
+    // doblaje fijo del clip (archivo de la app): no depende del servidor y siempre dura lo mismo
+    if (audio && (await guardarAudioFijo(paraVoz(texto), audio))) return true
     if (!API_URL || !(await vozPropiaDisponible())) return false
     const r = await pedirFrase(paraVoz(texto), { signal: AbortSignal.timeout(ms) })
     URL.revokeObjectURL(r.url)
@@ -286,7 +290,8 @@ async function decir(frases, silencio) {
   estado = { hablando: true, frase: 0, frases }
   avisar()
   // Voz propia de ZUMI (servidor); si no está o falla, la voz del teléfono.
-  const propia = !silencio && (await vozPropiaDisponible())
+  // una frase con doblaje fijo ya guardado suena aunque el servidor de voz no esté
+  const propia = !silencio && (frasEnMemoria(paraVoz(textoDe(frases[0]))) || (await vozPropiaDisponible()))
   if (s) await cuandoHayVoces()
   const voz = s ? elegirVoz() : null
   const pedidos = []

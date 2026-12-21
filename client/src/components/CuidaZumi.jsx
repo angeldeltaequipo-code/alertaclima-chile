@@ -23,12 +23,11 @@ import {
   preguntaDelDia,
   textoEspera,
 } from '../services/cuidado'
-import { hablar, callar, nombrePreferido } from '../services/narrador'
+import { hablar, callar, nombrePreferido, alCambiarNarrador, vozSilenciada } from '../services/narrador'
+import ZumiCaraViva from './ZumiCaraViva'
 import { esDeDia } from '../services/momento'
 
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/videos/`
-// clips que tienen versión de día (cielo de día en la ventana)
-const CON_DIA = new Set(['casual-respira', 'casual-rie', 'deportivo-hola', 'deportivo-agua', 'elegante-sismo', 'urbano-asiente', 'urbano-lluvia', 'bufanda-escucha'])
 const ICONO = { saludar: '👋', simulacro: '🛡️', quiz: '🧠', agua: '💧', mochila: '🎒', encuentro: '📍', familia: '❤️', lluvia: '🌧️', frio: '🧣' }
 const vibrar = (p) => {
   try {
@@ -279,10 +278,20 @@ function Encuentro({ valor, onListo }) {
 
 /** Celebración grande al subir de nivel: ZUMI festejando a pantalla completa. */
 function SubidaDeNivel({ nivel, onSeguir, onCompartir }) {
+  // ZUMI celebra con su voz justo cuando abre la boca en el clip (1,15 s)
+  useEffect(() => {
+    if (vozSilenciada()) return
+    const a = new Audio(`${import.meta.env.BASE_URL}zumi/looks/voces/natural-celebra.mp3`)
+    const t = setTimeout(() => a.play().catch(() => {}), 1080)
+    return () => {
+      clearTimeout(t)
+      a.pause()
+    }
+  }, [])
   return (
     <div className="fixed inset-0 z-20 grid place-items-center bg-black/85 p-6 backdrop-blur" onClick={onSeguir}>
       <div className="juego-subida w-full max-w-sm text-center" onClick={(ev) => ev.stopPropagation()}>
-        <video src={`${RUTA}natural-celebra.mp4`} autoPlay muted playsInline loop className="mx-auto aspect-[4/5] w-full rounded-[28px] object-cover" />
+        <video src={`${RUTA}natural-celebra.mp4`} autoPlay muted playsInline className="mx-auto aspect-[4/5] w-full rounded-[28px] object-cover" />
         <p className="mt-4 text-[15px] font-bold tracking-wide text-[#ffd23f]">¡SUBISTE DE NIVEL!</p>
         <p className="mt-1 text-[40px] leading-none font-black">Nivel {nivel.numero}</p>
         <p className="mt-1 text-[22px] font-bold">{nivel.titulo}</p>
@@ -322,14 +331,16 @@ export default function CuidaZumi({ onCerrar, ahora: climaAhora, horas }) {
   const [aviso, setAviso] = useState(null)
   const [e, setE] = useState(() => cargar())
   const [juego, setJuego] = useState(null) // id de la misión abierta (mini juego)
-  const [clip, setClip] = useState(null) // gesto de ZUMI que se está viendo (si no, el de espera)
   const [premio, setPremio] = useState(null) // { xp, subioNivel, nivel, medallas }
   const [dia] = useState(() => esDeDia())
   const nivel = nivelDe(e.xp)
   const espera = animoDeZumi(e)
   const nombre = nombrePreferido()
-  const verClip = clip ?? espera.clip
-  const src = `${RUTA}${dia && CON_DIA.has(verClip) ? `${verClip}-dia` : verClip}.mp4`
+  // En el juego ZUMI habla con su cara viva (la boca sigue su voz de verdad). Antes se veía un clip donde
+  // decía otra cosa mientras sonaba la frase del premio, y la boca no calzaba.
+  const [suena, setSuena] = useState(false)
+  useEffect(() => alCambiarNarrador((n) => setSuena(Boolean(n.sonando))), [])
+  const foto = dia ? 'casual-dia' : 'casual'
 
   useEffect(() => {
     guardarEstado(e)
@@ -352,7 +363,6 @@ export default function CuidaZumi({ onCerrar, ahora: climaAhora, horas }) {
     if (extra.encuentro) n.encuentro = extra.encuentro
     if (extra.items) n.mochila = extra.items
     setE(n)
-    setClip(r.ganado.mision.clip)
     setPremio(r.ganado)
     ding(r.ganado.subioNivel)
     vibrar(r.ganado.subioNivel ? [60, 40, 60, 40, 120] : 40)
@@ -429,21 +439,18 @@ export default function CuidaZumi({ onCerrar, ahora: climaAhora, horas }) {
 
         {/* ZUMI */}
         <div className="relative mt-4 aspect-[4/5] overflow-hidden rounded-[28px] bg-black">
-          <video
-            key={src}
-            src={src}
-            className="h-full w-full object-cover"
-            autoPlay
-            muted
-            playsInline
-            loop={!clip}
-            onEnded={() => setClip(null)}
-            onError={() => setClip(null)}
+          <img
+            src={`${import.meta.env.BASE_URL}zumi/looks/${foto}.webp`}
+            alt="ZUMI"
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{ objectPosition: '50% 30%' }}
+            draggable={false}
           />
+          <ZumiCaraViva foto={foto} hablando={suena} style={{ objectPosition: '50% 30%' }} />
           <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-between p-3">
             <span className="rounded-full bg-black/50 px-3 py-1 text-[14px] font-semibold backdrop-blur">ZUMI está {espera.texto.toLowerCase()}</span>
           </div>
-          {!clip && disponible(e, MISIONES[0]) && (
+          {disponible(e, MISIONES[0]) && (
             <button type="button" onClick={() => abrir(MISIONES[0])} className="absolute inset-0" aria-label="Saludar a ZUMI" />
           )}
           {premio && (
