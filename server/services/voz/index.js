@@ -166,13 +166,34 @@ const cache = new Map()
 // con IA, y sobrevive a los reinicios del servidor). Se guardan como máximo VOZ_CACHE_MAX frases (las más usadas).
 let base = null
 export const usarBaseDeVoz = (db) => (base = db)
+// La voz nunca espera a la base: cada consulta tiene 1,5 s; si falla o tarda, la caché de la base se deja de
+// usar por 10 minutos y ZUMI habla igual (genera la frase o la toma de la memoria). Antes, con la base de Neon
+// sin cuota, cada frase se quedaba esperando y ZUMI no hablaba.
+let baseCaidaHasta = 0
+const baseUsable = () => base && Date.now() >= baseCaidaHasta
+export const _reiniciarBaseVoz = () => (baseCaidaHasta = 0)
+async function consultaBase(sql, params, ms = 1500) {
+  if (!baseUsable()) throw new Error('base de la voz en pausa')
+  let reloj
+  try {
+    return await Promise.race([
+      base.query(sql, params),
+      new Promise((_, no) => (reloj = setTimeout(() => no(new Error('la base de la voz tardó demasiado')), ms))),
+    ])
+  } catch (e) {
+    baseCaidaHasta = Date.now() + 10 * 60e3
+    throw e
+  } finally {
+    clearTimeout(reloj)
+  }
+}
 // Las frases WAV guardadas también sirven para el MP3 (se convierten sin gastar cupo): no se borran.
 const CACHE_WAV_MAX = () => Number(process.env.VOZ_CACHE_WAV_MAX ?? 8000)
 const CACHE_MP3_MAX = () => Number(process.env.VOZ_CACHE_MAX ?? 8000)
 async function deBase(k) {
-  if (!base) return null
+  if (!baseUsable()) return null
   try {
-    const { rows } = await base.query(
+    const { rows } = await consultaBase(
       'UPDATE voz_cache SET usos = usos + 1, usado_en = now() WHERE clave = $1 RETURNING wav',
       [k],
     )
@@ -182,9 +203,8 @@ async function deBase(k) {
   }
 }
 function aBase(k, wav) {
-  if (!base) return
-  base
-    .query('INSERT INTO voz_cache (clave, wav) VALUES ($1, $2) ON CONFLICT (clave) DO NOTHING', [k, wav])
+  if (!baseUsable()) return
+  consultaBase('INSERT INTO voz_cache (clave, wav) VALUES ($1, $2) ON CONFLICT (clave) DO NOTHING', [k, wav], 8000)
     .then(() =>
       // poda de vez en cuando: quedan las frases WAV usadas más recientemente (las nuevas van en MP3)
       Math.random() < 0.05
@@ -345,9 +365,9 @@ const claveMp3 = (texto, { matiz = 'canchero', voz } = {}) =>
 /** ¿Ya está lista en MP3? (sin contarla como uso: para precalentar) */
 export async function tieneMp3(texto) {
   const k = claveMp3(texto)
-  if (cacheMp3.has(k) || !base) return cacheMp3.has(k)
+  if (cacheMp3.has(k) || !baseUsable()) return cacheMp3.has(k)
   try {
-    const { rows } = await base.query('SELECT 1 FROM voz_cache WHERE clave = $1', [k])
+    const { rows } = await consultaBase('SELECT 1 FROM voz_cache WHERE clave = $1', [k])
     return rows.length > 0
   } catch {
     return false
@@ -358,9 +378,9 @@ export async function tieneMp3(texto) {
 export async function sintetizarMp3(texto, opciones = {}) {
   const k = claveMp3(texto, opciones)
   if (cacheMp3.has(k)) return cacheMp3.get(k)
-  if (base) {
+  if (baseUsable()) {
     try {
-      const { rows } = await base.query(
+      const { rows } = await consultaBase(
         'UPDATE voz_cache SET usos = usos + 1, usado_en = now() WHERE clave = $1 RETURNING wav, env',
         [k],
       )
@@ -377,12 +397,12 @@ export async function sintetizarMp3(texto, opciones = {}) {
   const r = wavAMp3(wav)
   if (!r) throw new Error('No se pudo convertir la voz a MP3')
   recordarMp3(k, r)
-  if (base)
-    base
-      .query(
-        "INSERT INTO voz_cache (clave, wav, env, formato) VALUES ($1, $2, $3, 'mp3') ON CONFLICT (clave) DO NOTHING",
-        [k, r.mp3, r.env],
-      )
+  if (baseUsable())
+    consultaBase(
+      "INSERT INTO voz_cache (clave, wav, env, formato) VALUES ($1, $2, $3, 'mp3') ON CONFLICT (clave) DO NOTHING",
+      [k, r.mp3, r.env],
+      8000,
+    )
       .then(() =>
         Math.random() < 0.02
           ? base.query(

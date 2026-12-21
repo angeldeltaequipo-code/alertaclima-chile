@@ -14,6 +14,9 @@ export const pool = new pg.Pool({
   max: Number(process.env.DB_POOL_MAX ?? 10),
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 8_000, // si la base no responde, se falla rápido (no se cuelgan las peticiones)
+  // Y si conecta pero no contesta (Neon con la cuota agotada acepta la conexión y nunca responde), cada
+  // consulta se corta a los 10 s: así nada se queda colgado esperando a la base.
+  query_timeout: 10_000,
 })
 
 // Una conexión caída (base suspendida, reinicio de la base) no debe tumbar el servidor.
