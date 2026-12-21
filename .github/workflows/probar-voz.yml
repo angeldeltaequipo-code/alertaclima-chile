@@ -1,0 +1,11 @@
+name: Probar la voz de ZUMI
+on: workflow_dispatch
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          for t in "Hola, soy ZUMI" "Prueba de voz $(date +%s)"; do
+            curl -s -m 60 -G --data-urlencode "t=$t" -d f=mp3 -d v=autonoe-canchero -o voz.mp3 -w "«$t»: HTTP %{http_code}, %{size_download} bytes, %{time_total} s\n" https://alertaclima-api.onrender.com/api/voz || echo "«$t»: sin respuesta en 60 s"
+          done
