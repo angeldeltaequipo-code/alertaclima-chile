@@ -505,7 +505,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     >
       <div
         ref={mundo}
-        className="zumi-look-mundo absolute inset-0 will-change-transform"
+        className="zumi-look-mundo absolute inset-0"
         style={{ transformOrigin: '50% 50%' }}
       >
         {/* Fotos y boca en una misma capa: lo que respira y asiente es la capa, así la boca nunca se despega */}

@@ -1,12 +1,14 @@
 // Jugar con la dimensión: la escena de ZUMI responde al dedo como si tuviera volumen.
 // - Un dedo (sin zoom): la escena se inclina hacia donde está el dedo y se acerca un poco (paralaje);
 //   al soltar, vuelve sola con un resorte. Si fue un deslizamiento largo y rápido, se avisa (cambio de look).
-// - Dos dedos: zoom (1× a 2,6×) alrededor del punto del pellizco.
+// - Dos dedos: zoom (1× a 1,7×) alrededor del punto del pellizco. Los clips son de 720 px: más allá
+//   de 1,7× se ven pixelados, así que el zoom se detiene ahí.
 // - Un dedo con zoom: mueve la escena. Doble toque: vuelve a 1×.
 // Todo se aplica con `transform` directo al elemento (sin pasar por React), para que vaya a 60 fps.
 import { useEffect, useRef } from 'react'
 
 const lim = (v, a, b) => Math.min(b, Math.max(a, v))
+const ZOOM_MAX = 1.7
 
 export function useMundoTactil(caja, mundo, { onDeslizar, onTocar, activo = true } = {}) {
   const cb = useRef({ onDeslizar, onTocar })
@@ -30,11 +32,22 @@ export function useMundoTactil(caja, mundo, { onDeslizar, onTocar, activo = true
     let ultimoToque = 0
     let raf = 0
 
+    // Mientras se mueve, la capa va en la GPU (will-change) para ir fluida; al quedar quieta se suelta,
+    // así el navegador vuelve a dibujar la escena a su tamaño real y no queda borrosa ni pixelada.
+    let quieto = 0
     const pintar = (suave = false) => {
       cancelAnimationFrame(raf)
+      clearTimeout(quieto)
       raf = requestAnimationFrame(() => {
+        const plano = Math.abs(st.rx) < 0.05 && Math.abs(st.ry) < 0.05
+        m.style.willChange = 'transform'
         m.style.transition = suave ? 'transform 560ms cubic-bezier(.22,1.2,.36,1)' : 'none'
-        m.style.transform = `translate3d(${st.tx}px, ${st.ty}px, 0) scale(${st.esc}) rotateX(${st.rx}deg) rotateY(${st.ry}deg)`
+        m.style.transform = plano
+          ? `translate(${st.tx}px, ${st.ty}px) scale(${st.esc})`
+          : `translate3d(${st.tx}px, ${st.ty}px, 0) scale(${st.esc}) rotateX(${st.rx}deg) rotateY(${st.ry}deg)`
+        quieto = setTimeout(() => {
+          if (!dedos.size) m.style.willChange = 'auto'
+        }, suave ? 700 : 250)
       })
     }
     const acotar = () => {
@@ -107,7 +120,7 @@ export function useMundoTactil(caja, mundo, { onDeslizar, onTocar, activo = true
       const r = c.getBoundingClientRect()
       if (dedos.size >= 2 && pellizco) {
         const { cx, cy, d } = centro()
-        const esc = lim((pellizco.esc0 * d) / Math.max(1, pellizco.d0), 1, 2.6)
+        const esc = lim((pellizco.esc0 * d) / Math.max(1, pellizco.d0), 1, ZOOM_MAX)
         zoom = esc
         // el punto bajo los dedos se queda bajo los dedos
         const ox = pellizco.cx - r.left - r.width / 2
@@ -192,6 +205,7 @@ export function useMundoTactil(caja, mundo, { onDeslizar, onTocar, activo = true
     c.addEventListener('pointercancel', cancela)
     return () => {
       cancelAnimationFrame(raf)
+      clearTimeout(quieto)
       window.removeEventListener('deviceorientation', giro)
       c.removeEventListener('pointerdown', abajo)
       c.removeEventListener('pointermove', mueve)
@@ -199,6 +213,7 @@ export function useMundoTactil(caja, mundo, { onDeslizar, onTocar, activo = true
       c.removeEventListener('pointercancel', cancela)
       m.style.transform = ''
       m.style.transition = ''
+      m.style.willChange = ''
     }
   }, [caja, mundo, activo])
 }
