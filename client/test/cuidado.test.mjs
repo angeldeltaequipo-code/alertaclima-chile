@@ -74,3 +74,22 @@ test('el cofre se abre al cumplir todas las diarias, una vez al día', () => {
   assert.ok(r.ganado.xp >= 30)
   assert.equal(abrirCofre(r.estado, t0), null)
 })
+
+import { desafio, desafioDe, reclamarDesafio, semanaDe } from '../src/services/cuidado.js'
+
+test('el desafío de la semana suma con su misión y se reclama una vez', () => {
+  // busca un día cuya semana tenga el desafío de simulacros
+  let t = t0
+  while (desafioDe(t).id !== 'simulacros') t += 7 * 24 * H
+  const lunes = t - ((new Date(t).getDay() + 6) % 7) * 24 * H
+  let e = estadoInicial(lunes)
+  for (let d = 0; d < 3; d++) e = cumplir(e, 'simulacro', lunes + d * 24 * H).estado
+  assert.equal(desafio(e, lunes + 2 * 24 * H).listo, true)
+  const r = reclamarDesafio(e, lunes + 2 * 24 * H)
+  assert.equal(r.ganado.xp, 80)
+  assert.ok(r.estado.medallas.includes('semanal'))
+  assert.equal(reclamarDesafio(r.estado, lunes + 2 * 24 * H), null)
+  // la semana siguiente parte de cero
+  assert.equal(desafio(r.estado, lunes + 7 * 24 * H).cuenta, 0)
+  assert.equal(semanaDe(lunes) + 1, semanaDe(lunes + 7 * 24 * H))
+})

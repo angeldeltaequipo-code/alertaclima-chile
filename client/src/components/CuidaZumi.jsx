@@ -9,6 +9,8 @@ import {
   abrirCofre,
   climaDelDia,
   cofre,
+  desafio,
+  reclamarDesafio,
   misionesDeHoy,
   TODAS_LAS_MEDALLAS,
   animoDeZumi,
@@ -371,6 +373,11 @@ export default function CuidaZumi({ onCerrar, ahora: climaAhora, horas }) {
     celebrar(r, extra)
   }
   const caja = cofre(e, Date.now(), clima)
+  const reto = desafio(e)
+  const reclamar = () => {
+    const r = reclamarDesafio(e)
+    if (r) celebrar(r)
+  }
   const abrirElCofre = () => {
     const r = abrirCofre(e, Date.now(), clima)
     if (r) celebrar(r)
@@ -487,6 +494,24 @@ export default function CuidaZumi({ onCerrar, ahora: climaAhora, horas }) {
               </span>
             )}
           </span>
+        </button>
+
+        {/* Desafío de la semana */}
+        <button type="button" onClick={reclamar} disabled={!reto.listo} className={`mt-2.5 flex w-full items-center gap-3 rounded-2xl p-3.5 text-left ${reto.listo ? 'juego-cofre-listo' : 'bg-white/6'}`}>
+          <span className={`grid size-12 shrink-0 place-items-center rounded-xl text-[26px] ${reto.listo ? 'juego-cofre-salta' : ''}`}>{reto.reclamado ? '✅' : '⭐'}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12.5px] font-bold tracking-wide text-[#ffd23f]">DESAFÍO DE LA SEMANA</span>
+            <span className="block text-[17px] leading-tight font-bold">{reto.titulo}</span>
+            <span className="mt-0.5 block text-[14px] text-white/65">
+              {reto.reclamado ? `¡Cumplido! El lunes llega un desafío nuevo.` : reto.listo ? `¡Lo lograste! Toca para ganar ${reto.xp} XP` : `${reto.sub} · ${reto.cuenta} de ${reto.meta}`}
+            </span>
+            {!reto.reclamado && (
+              <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-white/10">
+                <span className="block h-full rounded-full bg-[#b9a4ff] transition-[width] duration-700" style={{ width: `${(reto.cuenta / reto.meta) * 100}%` }} />
+              </span>
+            )}
+          </span>
+          {!reto.reclamado && !reto.listo && <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[13px] font-bold">+{reto.xp} XP</span>}
         </button>
 
         {/* Misiones */}

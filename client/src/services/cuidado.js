@@ -166,6 +166,7 @@ const MEDALLAS = {
   'racha-7': { titulo: '7 días seguidos', icono: '🏆' },
   sabelotodo: { titulo: '5 preguntas bien', icono: '🧠' },
   cofre: { titulo: 'Primer cofre', icono: '🎁' },
+  semanal: { titulo: 'Desafío de la semana', icono: '⭐' },
 }
 export const medalla = (id) => MEDALLAS[id]
 export const TODAS_LAS_MEDALLAS = Object.keys(MEDALLAS)
@@ -191,6 +192,7 @@ export function cumplir(e, id, ahora = Date.now(), extra = {}) {
     n.ultimoDiaJugado = hoy
   }
   if (id === 'quiz' && extra.acerto) n.quizBien = (e.quizBien ?? 0) + 1
+  sumarDesafio(n, id, ahora)
   const nuevas = []
   const dar = (k, cond) => cond && !n.medallas.includes(k) && (n.medallas.push(k), nuevas.push(k))
   dar('primer-simulacro', id === 'simulacro')
@@ -215,4 +217,42 @@ export function animoDeZumi(e) {
   if (p >= 85) return { texto: 'Feliz', clip: 'casual-rie' }
   if (p >= 60) return { texto: 'Contento', clip: 'casual-respira' }
   return { texto: 'Con sueño', clip: 'elegante-bosteza' }
+}
+
+// ---------------- Desafío de la semana ----------------
+// Cada semana (de lunes a domingo) un reto distinto, que se repite en ciclo. Cumplirlo da un premio grande.
+export const DESAFIOS = [
+  { id: 'simulacros', titulo: 'Semana del simulacro', sub: 'Haz 3 simulacros de sismo esta semana', mision: 'simulacro', meta: 3, xp: 80 },
+  { id: 'agua', titulo: 'Semana del agua', sub: 'Toma agua con ZUMI 5 días esta semana', mision: 'agua', meta: 5, xp: 70 },
+  { id: 'saber', titulo: 'Semana del saber', sub: 'Responde 5 preguntas del día esta semana', mision: 'quiz', meta: 5, xp: 80 },
+  { id: 'compania', titulo: 'Semana de la compañía', sub: 'Saluda a ZUMI 5 días esta semana', mision: 'saludar', meta: 5, xp: 70 },
+]
+/** Número de la semana (empieza el lunes). */
+export const semanaDe = (t) => Math.floor((diaDe(t) + 3) / 7)
+export const desafioDe = (t = Date.now()) => DESAFIOS[((semanaDe(t) % DESAFIOS.length) + DESAFIOS.length) % DESAFIOS.length]
+
+/** Cómo va el desafío de esta semana. */
+export function desafio(e, ahora = Date.now()) {
+  const d = desafioDe(ahora)
+  const s = e.semana?.num === semanaDe(ahora) ? e.semana : { num: semanaDe(ahora), cuenta: 0, reclamado: false }
+  return { ...d, cuenta: Math.min(d.meta, s.cuenta), listo: s.cuenta >= d.meta && !s.reclamado, reclamado: s.reclamado }
+}
+
+/** Suma al desafío si la misión cumplida es la de esta semana (se llama dentro de cumplir). */
+function sumarDesafio(n, id, ahora) {
+  const d = desafioDe(ahora)
+  if (d.mision !== id) return
+  const s = n.semana?.num === semanaDe(ahora) ? n.semana : { num: semanaDe(ahora), cuenta: 0, reclamado: false }
+  n.semana = { ...s, cuenta: s.cuenta + 1 }
+}
+
+export function reclamarDesafio(e, ahora = Date.now()) {
+  const d = desafio(e, ahora)
+  if (!d.listo) return null
+  const antes = nivelDe(e.xp)
+  const n = { ...e, xp: e.xp + d.xp, semana: { ...e.semana, reclamado: true }, medallas: [...e.medallas] }
+  const nuevas = []
+  if (!n.medallas.includes('semanal')) (n.medallas.push('semanal'), nuevas.push('semanal'))
+  const despues = nivelDe(n.xp)
+  return { estado: n, ganado: { xp: d.xp, subioNivel: despues.numero > antes.numero, nivel: despues, medallas: nuevas, mision: { clip: 'natural-celebra', frase: `¡Cumpliste el desafío ${d.titulo}! Ganaste ${d.xp} puntos.` } } }
 }
