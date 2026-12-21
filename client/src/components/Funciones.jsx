@@ -4,10 +4,32 @@ import { useEffect, useState, Suspense } from 'react'
 import Hoja from './Hoja'
 import { leerGrupo } from '../services/familiaGPS'
 import { hablar } from '../services/narrador'
+import { cargar, nivelDe, pendientesHoy } from '../services/cuidado'
+
+/** «Nivel 3 · Explorador · 2 misiones hoy», o nada si todavía no ha jugado. */
+function f_juego() {
+  try {
+    const e = cargar()
+    if (!e.xp) return null
+    const n = nivelDe(e.xp)
+    const p = pendientesHoy(e)
+    return `Nivel ${n.numero} · ${n.titulo} · ${p ? `${p} ${p === 1 ? 'misión' : 'misiones'} por hacer` : 'todo listo por hoy'}`
+  } catch {
+    return null
+  }
+}
 
 // Cada servicio dice para qué sirve en una frase simple, y ZUMI lo explica en voz alta si tocas 🔊.
 // Pensado para que cualquier persona, de cualquier edad, entienda qué hace cada cosa antes de abrirla.
 const FUNCIONES = [
+  // El juego: cuidar a ZUMI es prepararse para una emergencia (misiones, niveles y medallas)
+  {
+    id: 'cuidar',
+    titulo: 'Cuida a ZUMI',
+    sub: 'Misiones para prepararte: sube de nivel y gana medallas.',
+    voz: 'Este es nuestro juego. Cumple misiones como un simulacro de sismo o revisar tu mochila de emergencia, y subimos de nivel juntos.',
+    acento: 'cuidar',
+  },
   {
     id: 'familia',
     titulo: 'Mi familia',
@@ -48,6 +70,12 @@ const FUNCIONES = [
 
 // Íconos de línea, del mismo trazo que la barra inferior.
 const ICONO = {
+  cuidar: (
+    <>
+      <path d="M6 11h12a3 3 0 0 1 3 3v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-1a3 3 0 0 1 3-3z" />
+      <path d="M8 15h3M9.5 13.5v3M15.5 14.2v.1M17.5 16.2v.1M12 11V7a2 2 0 0 1 2-2h1" />
+    </>
+  ),
   paseo: (
     <>
       <circle cx="13" cy="4.5" r="1.8" />
@@ -99,9 +127,10 @@ export default function Funciones({ familia, reportes, nReportes = 0, aire, ciel
     window.addEventListener('ac:abrir-funcion', f)
     return () => window.removeEventListener('ac:abrir-funcion', f)
   }, [])
-  const contenido = { familia, vecinos: reportes, aire, cielo, paseo: true }
-  const actual = FUNCIONES.find((f) => f.id === abierta && f.id !== 'paseo')
-  const sub = (f) => (f.id === 'vecinos' && nReportes ? `Hay ${nReportes} ${nReportes === 1 ? 'aviso' : 'avisos'} cerca de ti. Toca para verlos.` : f.id === 'familia' && grupo ? 'Toca para ver dónde está cada uno.' : f.sub)
+  const contenido = { familia, vecinos: reportes, aire, cielo, paseo: true, cuidar: true }
+  const actual = FUNCIONES.find((f) => f.id === abierta && f.id !== 'paseo' && f.id !== 'cuidar')
+  const juego = f_juego()
+  const sub = (f) => (f.id === 'cuidar' && juego ? juego : f.id === 'vecinos' && nReportes ? `Hay ${nReportes} ${nReportes === 1 ? 'aviso' : 'avisos'} cerca de ti. Toca para verlos.` : f.id === 'familia' && grupo ? 'Toca para ver dónde está cada uno.' : f.sub)
 
   return (
     <section aria-label="Más cosas que hace ZUMI" className="pt-1">
@@ -110,7 +139,7 @@ export default function Funciones({ familia, reportes, nReportes = 0, aire, ciel
         {/* Mi familia ya tiene su tarjeta arriba (con quién está en vivo); aquí no se repite */}
         {FUNCIONES.filter((f) => contenido[f.id] && f.id !== 'familia').map((f, i) => (
           <li key={f.id} className={`funcion acento-${f.acento} entrar flex items-stretch overflow-hidden`} style={{ animationDelay: `${80 + i * 60}ms` }}>
-            <button type="button" onClick={() => (f.id === 'paseo' ? window.dispatchEvent(new CustomEvent('ac:paseo')) : setAbierta(f.id))} className="flex min-h-[5.5rem] min-w-0 flex-1 items-center gap-3 p-4 text-left">
+            <button type="button" onClick={() => (f.id === 'paseo' ? window.dispatchEvent(new CustomEvent('ac:paseo')) : f.id === 'cuidar' ? window.dispatchEvent(new CustomEvent('ac:cuidar')) : setAbierta(f.id))} className="flex min-h-[5.5rem] min-w-0 flex-1 items-center gap-3 p-4 text-left">
               <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="funcion-icono shrink-0" aria-hidden="true">
                 {ICONO[f.id]}
               </svg>

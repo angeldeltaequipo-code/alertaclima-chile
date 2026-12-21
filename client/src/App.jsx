@@ -40,6 +40,7 @@ const PanelEvacuacion = lazySeguro(() => import('./components/PanelEvacuacion'))
 const ControlesMapa = lazySeguro(() => import('./components/ControlesMapa'))
 const ViajeZumi = lazySeguro(() => import('./components/ViajeZumi'))
 const ViajeCine = lazySeguro(() => import('./components/ViajeCine'))
+const CuidaZumi = lazySeguro(() => import('./components/CuidaZumi'))
 const GPSFamiliar = lazySeguro(() => import('./components/GPSFamiliar'))
 import { fijarAmbiente } from './services/musica'
 import { usePlan } from './hooks/usePlan'
@@ -253,11 +254,14 @@ export default function App() {
   const abrirViajeRef = useRef(abrirViaje)
   abrirViajeRef.current = abrirViaje
   const [paseo, setPaseo] = useState(null)
+  const [cuidar, setCuidar] = useState(false)
   const [calle, setCalle] = useState(null)
   useEffect(() => {
     // La ciudad 3D de bloques se reemplazó por el viaje documental por Chile
     const f = () => abrirViajeRef.current(null)
     window.addEventListener('ac:paseo', f)
+    const cu = () => setCuidar(true)
+    window.addEventListener('ac:cuidar', cu)
     const pel = (e) => e.detail && setZumi(e.detail)
     window.addEventListener('ac:pelicula', pel)
     const z = (e) => setZumi(e.detail ?? true)
@@ -274,6 +278,7 @@ export default function App() {
     window.addEventListener('ac:ruta', ru)
     return () => {
       window.removeEventListener('ac:paseo', f)
+      window.removeEventListener('ac:cuidar', cu)
       window.removeEventListener('ac:pelicula', pel)
       window.removeEventListener('ac:zumi', z)
       window.removeEventListener('ac:calle', c)
@@ -984,6 +989,11 @@ export default function App() {
           {paseo && (
             <Suspense fallback={null}>
               <PaseoZumi lugar={paseo === true ? undefined : paseo} comuna={comuna} onCerrar={() => setPaseo(null)} />
+            </Suspense>
+          )}
+          {cuidar && (
+            <Suspense fallback={null}>
+              <CuidaZumi onCerrar={() => setCuidar(false)} />
             </Suspense>
           )}
           {cine && (
