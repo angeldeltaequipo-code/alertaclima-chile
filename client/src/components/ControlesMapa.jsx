@@ -1,25 +1,56 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { LUGARES, leerPasaporte } from '../services/viajes'
-import { callar, hablar } from '../services/narrador'
+import { alCambiarNarrador, callar, hablar, prepararVoz } from '../services/narrador'
+import FIJAS from '../data/vocesFijas.json'
 
-// Lo que ZUMI explica en voz (🔊) para que se entienda qué hay en cada botón
-const EXPLICA_VIAJE =
-  'Con «Viajar», te llevo volando por el mapa a lugares famosos de Chile, como Rapa Nui o Torres del Paine. Allí te cuento el clima de ese momento y un dato curioso, y te hago una pregunta. Si aciertas, ganas un sello en tu pasaporte.'
-const EXPLICA_QUE_VER =
-  'En «Qué ver» eliges qué aparece sobre el mapa: temblores, volcanes, nubes, zonas seguras para evacuar, cámaras en vivo y ríos cercanos. También puedes cambiar a foto satelital o ver las montañas en 3D.'
+// Lo que ZUMI explica en voz (🔊) para que se entienda qué hay en cada botón. Son frases fijas: su voz ya
+// viene grabada con la app (public/zumi/voces), así suena al instante al tocar el parlante.
+const EXPLICA_VIAJE = FIJAS['explica-viajar']
+const EXPLICA_QUE_VER = FIJAS['explica-que-ver']
+const CLAVE = { [EXPLICA_VIAJE]: 'explica-viajar', [EXPLICA_QUE_VER]: 'explica-que-ver' }
 
 function Parlante({ texto, etiqueta, claro = false, chico = false }) {
+  // estado del botón: 'carga' mientras se prepara la voz, 'suena' mientras habla (se ve un anillo latiendo)
+  const [estado, setEstado] = useState(null)
+  const mio = useRef(false)
+  useEffect(
+    () =>
+      alCambiarNarrador((n) => {
+        if (!mio.current) return
+        if (!n.hablando) {
+          mio.current = false
+          setEstado(null)
+        } else setEstado(n.sonando ? 'suena' : 'carga')
+      }),
+    [],
+  )
   return (
     <button
       type="button"
-      onClick={(e) => {
+      onClick={async (e) => {
         e.stopPropagation()
+        if (mio.current) {
+          // segundo toque: se calla
+          mio.current = false
+          setEstado(null)
+          return callar()
+        }
         callar()
-        hablar([texto], { prioridad: 'respuesta' }).catch(() => {})
+        setEstado('carga')
+        const clave = CLAVE[texto]
+        if (clave) await prepararVoz(texto, 8000, `${import.meta.env.BASE_URL}zumi/voces/${clave}.mp3`)
+        mio.current = true
+        hablar([texto], { prioridad: 'respuesta' })
+          .catch(() => {})
+          .finally(() => {
+            mio.current = false
+            setEstado(null)
+          })
       }}
-      aria-label={etiqueta}
-      className={`grid ${chico ? 'size-10' : 'size-11'} shrink-0 place-items-center rounded-full active:scale-95 ${claro ? 'bg-black/10 text-black' : 'bg-white/15 text-current'}`}
+      aria-label={estado ? 'Detener' : etiqueta}
+      aria-pressed={Boolean(estado)}
+      className={`grid ${chico ? 'size-10' : 'size-11'} shrink-0 place-items-center rounded-full active:scale-95 ${claro ? 'bg-black/10 text-black' : 'bg-white/15 text-current'} ${estado ? 'parlante-anillo' : ''} ${estado === 'carga' ? 'opacity-60' : ''}`}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />

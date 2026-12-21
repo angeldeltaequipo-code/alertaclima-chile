@@ -13,6 +13,8 @@ datos = json.load(open('src/data/vocesClips.json'))
 sello_ruta = f'{SAL}/sellos.json'
 sellos = json.load(open(sello_ruta)) if os.path.exists(sello_ruta) else {}
 
+TEXTO_VOZ = lambda t: t.replace('«', '').replace('»', '').replace('"', '')
+
 def run(*a):
     return subprocess.run(a, capture_output=True, text=True)
 
@@ -65,5 +67,16 @@ for clave, d in datos.items():
         print(clave, 'ERROR', r.stderr[-300:]); mal += 1; continue
     sellos[clave] = sello
     print(clave, 'listo', f'{dur(final):.2f}s')
+# Frases fijas (explicaciones de botones): tal cual, sin ajustar a ninguna boca
+os.makedirs('public/zumi/voces', exist_ok=True)
+for clave, texto in json.load(open('src/data/vocesFijas.json')).items():
+    sello = hashlib.sha1(texto.encode()).hexdigest()[:12]
+    final = f'public/zumi/voces/{clave}.mp3'
+    if sellos.get('fija:' + clave) == sello and os.path.exists(final):
+        print(clave, 'ya estaba'); continue
+    if pedir(TEXTO_VOZ(texto), final):
+        sellos['fija:' + clave] = sello; print(clave, 'listo', f'{dur(final):.2f}s')
+    else:
+        print(clave, 'SIN VOZ'); mal += 1
 json.dump(sellos, open(sello_ruta, 'w'), indent=1, sort_keys=True)
 sys.exit(1 if mal > 3 else 0)

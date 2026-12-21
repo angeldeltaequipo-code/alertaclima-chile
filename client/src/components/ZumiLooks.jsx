@@ -39,6 +39,12 @@ export const LOOKS = [
     nombre: 'Mezclilla',
     // de noche, cada tanto se le ve cocinando ramen (toma ancha: la cámara lo sigue, ver PANEOS)
     videos: { noche: ['mezclilla-ramen'] },
+    // de noche pregunta qué vas a comer… y un rato después se le ve cocinando su ramen (SIGUE)
+    // …y otras noches está de asado con sus amigos en la cancha
+    // de día sale a caminar por el campo
+    dichosDia: [linea('mezclilla-campo')],
+    // (una noche cocina, la otra hace asado: no las dos el mismo día)
+    dichosNoche: [linea(new Date().getDate() % 2 ? 'mezclilla-comer' : 'mezclilla-asado')],
     fotoDia: 'mezclilla-dia',
     saludo: { dia: linea('mezclilla-dia-habla'), noche: linea('mezclilla-buenas-noches') },
   },
@@ -117,6 +123,8 @@ export const LOOKS = [
     id: 'deportivo',
     fotoDia: 'deportivo-dia',
     nombre: 'Deportivo',
+    // de noche, cada tanto se le ve comiendo humitas (sin hablar: está comiendo)
+    videos: { noche: ['deportivo-humitas'] },
     habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     // se presenta al elegirlo (clip de Angel, 15-dic: dice «Hola, vamos a conocernos. Yo soy ZUMI»)
     saludo: { dia: linea('deportivo-hola'), noche: linea('deportivo-hola') },
@@ -150,7 +158,18 @@ const DE_CERCA = {
 }
 // Tomas anchas (1280×720) vistas en pantalla vertical: solo cabe una franja, así que la cámara hace un
 // paneo siguiendo la acción. Cada punto: [avance del clip 0-1, posición horizontal del encuadre en %].
+// Continuidad: después de un clip viene otro que cuenta lo que sigue (pregunta qué vas a comer → cocina).
+const SIGUE = { 'mezclilla-comer': 'mezclilla-ramen' }
 const PANEOS = {
+  'mezclilla-asado': [
+    [0, 22], // parte mostrando a los amigos en la cancha
+    [0.45, 48], // llega a ZUMI y la parrilla
+    [1, 50],
+  ],
+  'mezclilla-campo': [
+    [0, 47], // lo sigue mientras camina hacia la cámara
+    [1, 56],
+  ],
   'mezclilla-ramen': [
     [0, 44], // parte en la olla y los fideos
     [0.4, 59], // sigue a ZUMI hasta su plato
@@ -229,6 +248,8 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   const caja = useRef(null)
   const mundo = useRef(null)
   const lk = LOOKS[i]
+  const lkRef = useRef(lk)
+  lkRef.current = lk
   const clipsDe = (x) => x.videos?.[dia ? 'dia' : 'noche'] ?? []
   const reproducir = (nombre) => {
     if (!nombre) return
@@ -275,7 +296,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   useEffect(() => () => clearTimeout(tDecir.current), [])
   // Dichos: cada uno una vez por sesión, para que no repita lo mismo
   const dichoNuevo = (x) =>
-    [...(x.dichos ?? []), ...(dia ? [] : (x.dichosNoche ?? []))].find((d) => {
+    [...(x.dichos ?? []), ...((dia ? x.dichosDia : x.dichosNoche) ?? [])].find((d) => {
       try {
         return sessionStorage.getItem(`ac:dicho:${d.clip}`) !== '1'
       } catch {
@@ -350,7 +371,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     setClip(null)
     const lista = clipsDe(lk)
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
-    if ((!lista.length && !lk.dichos?.length && !lk.dichosNoche?.length) || calma) return
+    if ((!lista.length && !lk.dichos?.length && !lk.dichosNoche?.length && !lk.dichosDia?.length) || calma) return
     const extra = [
       lk.toque,
       ...(Array.isArray(lk.habla) ? lk.habla : lk.habla?.clip ? [lk.habla] : Object.values(lk.habla ?? {})).map(
@@ -558,6 +579,13 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
                 clipConVoz.current = false
                 setClip((c) => (c === este ? null : c))
               }, 340)
+              const luego = SIGUE[este?.split(':')[0]]
+              const lookDe = lk.id
+              if (luego)
+                setTimeout(() => {
+                  if (lkRef.current.id === lookDe && !hablandoRef.current && !ocupadoClip.current && !document.hidden)
+                    reproducir(luego)
+                }, 3200)
             }}
             onError={() => {
               clipConVoz.current = false
