@@ -1,6 +1,6 @@
 import express, { Router } from 'express'
 import { avisarComunaReporte } from '../services/avisos-vecinos.js'
-import { pool } from '../db/pool.js'
+import { pool, sinConexion } from '../db/pool.js'
 import { hashReportante, hashVotante } from '../services/privacidad.js'
 import { crearReporte, ErrorValidacion, listarReportes, reportePorId, votar } from '../services/reportes.js'
 import { exigirCuentaSiActiva } from '../services/cuentas.js'
@@ -19,6 +19,8 @@ export function reportesRouter({ emitir = () => {} } = {}) {
       const reportes = await listarReportes(pool, req.query.comuna)
       res.set('Cache-Control', 'no-store').json({ reportes, hora: new Date().toISOString() })
     } catch (e) {
+      // Sin base (p. ej. Neon sin cuota) la lista queda vacía en vez de un error: la app sigue normal.
+      if (sinConexion(e)) return res.set('Cache-Control', 'no-store').json({ reportes: [], sinBase: true, hora: new Date().toISOString() })
       next(e)
     }
   })
