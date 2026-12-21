@@ -2,7 +2,7 @@ name: Verificar que todo funcione
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 */3 * * *' # cada 3 horas: cada revisión despierta la base de Neon unos minutos
 jobs:
   verificar:
     runs-on: ubuntu-latest

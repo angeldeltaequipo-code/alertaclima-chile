@@ -6,8 +6,22 @@ import { dbDisponible, urlBase } from '../db/pool.js'
 // y, más adelante, la página pública de estado.
 export const saludRouter = Router()
 
+// El estado de la base se revisa como mucho cada 30 minutos. Render llama a esta ruta muy seguido (chequeo de
+// salud) y el «Despertar servidor» cada 10 minutos: con una consulta en cada llamada, la base de Neon nunca se
+// dormía y gastó las 100 horas gratis del mes en 18 días (y quedó apagada). Con la clave de administración se
+// revisa en el momento.
+const CADA_MS = 30 * 60e3
+let ultima = null
+export async function estadoBase({ fresco = false, ahora = Date.now(), revisar = dbDisponible } = {}) {
+  if (!fresco && ultima && ahora - ultima.en < CADA_MS) return ultima.db
+  ultima = { en: ahora, db: await revisar() }
+  return ultima.db
+}
+export const _olvidarEstado = () => (ultima = null)
+
 saludRouter.get('/', async (req, res) => {
-  const db = await dbDisponible()
+  const admin = esAdmin(req)
+  const db = await estadoBase({ fresco: admin })
   // 200 aunque la base no responda: el servidor está vivo y atiende clima, alertas y ZUMI.
   // (Render usa esta ruta para decidir si el despliegue funciona.)
   res.status(200).json({
@@ -15,7 +29,7 @@ saludRouter.get('/', async (req, res) => {
     estado: db.ok ? 'ok' : 'degradado',
     // Los detalles de diagnóstico (servidor de la base, saltos de proxy, PostGIS) solo con la clave de administración:
     // a cualquiera le basta saber que estamos vivos.
-    ...(esAdmin(req) ? { baseDeDatos: db, hostBase: hostBase(), red: diagnosticoRed(req) } : {}),
+    ...(admin ? { baseDeDatos: db, hostBase: hostBase(), red: diagnosticoRed(req) } : {}),
     hora: new Date().toISOString(),
   })
 })

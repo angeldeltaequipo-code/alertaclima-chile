@@ -1,6 +1,7 @@
-import { test } from 'node:test'
+import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { avisarSismos, mensajeSismo, radioKm } from '../services/avisos-sismos.js'
+import { _olvidarRevisados, avisarSismos, mensajeSismo, radioKm } from '../services/avisos-sismos.js'
+beforeEach(() => _olvidarRevisados())
 
 import webpush from 'web-push'
 

@@ -35,19 +35,29 @@ export function mensajeSismo(s, urlApp) {
   }
 }
 
+// Sismos ya revisados en este proceso: el mismo sismo no vuelve a consultar la base cada 2 minutos durante 45
+// (así la base de Neon puede dormirse entre un sismo fuerte y otro).
+const revisados = new Set()
+export const _olvidarRevisados = () => revisados.clear()
+
 export async function avisarSismos(pool, { ahora = Date.now(), lista, enviar = enviarUniversal, urlApp } = {}) {
   const todos = lista ?? (await sismosUSGS())
   const app = urlApp ?? process.env.APP_URL ?? 'https://zumichile.com/app/'
   const resumen = []
   for (const s of todos ?? []) {
     if (!s?.id || !(s.magnitud >= MAGNITUD_MINIMA) || !Number.isFinite(s.hora) || ahora - s.hora > MAX_EDAD_MS) continue
+    if (revisados.has(s.id)) continue
+    if (revisados.size > 2000) revisados.clear()
     // mismo sismo ya avisado (por su id, o por otra fuente con otro id: CSN y USGS lo publican por separado)
     const { rows: ya } = await pool.query(
       `SELECT 1 FROM sismos_avisados WHERE id = $1
           OR (hora BETWEEN $2::timestamptz - interval '3 minutes' AND $2::timestamptz + interval '3 minutes' AND abs(magnitud - $3) < 1.2)`,
       [s.id, new Date(s.hora), s.magnitud],
     )
-    if (ya.length) continue
+    if (ya.length) {
+      revisados.add(s.id) // solo cuando la base respondió: si estaba caída, se vuelve a intentar
+      continue
+    }
     // se marca ANTES de enviar: si algo se cae a la mitad, nadie recibe el aviso dos veces
     await pool.query('INSERT INTO sismos_avisados (id, magnitud, lugar, hora) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING', [
       s.id,
@@ -70,6 +80,7 @@ export async function avisarSismos(pool, { ahora = Date.now(), lista, enviar = e
     const latencia = Math.round((Date.now() - s.hora) / 1000)
     await pool.query('UPDATE sismos_avisados SET enviadas = $2, latencia_s = $3 WHERE id = $1', [s.id, r.enviadas, latencia])
     resumen.push({ id: s.id, magnitud: s.magnitud, enviadas: r.enviadas, latencia })
+    revisados.add(s.id)
   }
   return resumen
 }

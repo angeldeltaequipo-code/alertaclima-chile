@@ -1,6 +1,7 @@
-import { test } from 'node:test'
+import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { avisarSenapred } from '../services/avisos-senapred.js'
+import { _olvidarRevisadas, avisarSenapred } from '../services/avisos-senapred.js'
+beforeEach(() => _olvidarRevisadas())
 
 // Base falsa con lo justo para senapred_avisados
 function base() {
@@ -40,4 +41,16 @@ test('las alertas viejas (más de 12 h) no se avisan', async () => {
   let n = 0
   await avisarSenapred(db, [alerta({ vigente_desde: '2026-11-24T01:00:00Z' })], { ahora, notificar: async () => (n++, {}) })
   assert.equal(n, 0)
+})
+
+test('una alerta que sigue igual no vuelve a consultar la base (deja dormir a Neon)', async () => {
+  const db = base()
+  let consultas = 0
+  const contada = { query: (...a) => (consultas++, db.query(...a)) }
+  const notificar = async () => ({ enviadas: 1 })
+  await avisarSenapred(contada, [alerta()], { ahora, notificar })
+  const tras = consultas
+  await avisarSenapred(contada, [alerta()], { ahora, notificar })
+  await avisarSenapred(contada, [alerta()], { ahora, notificar })
+  assert.equal(consultas, tras)
 })
