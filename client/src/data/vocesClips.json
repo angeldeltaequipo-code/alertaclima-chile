@@ -1,0 +1,23 @@
+{
+  "deportivo-hola": { "partes": [{ "t": "¡Hola! Vamos a conocernos. Yo soy ZUMI.", "ini": 0.46, "fin": 3.21 }] },
+  "elegante-hola": { "partes": [{ "t": "¡Hola!", "ini": 0.5, "fin": 1.08 }, { "t": "¿Cómo te sientes en este momento?", "ini": 1.58, "fin": 3.33 }] },
+  "campamento-hola": { "partes": [{ "t": "¡Hola!", "ini": 0.96, "fin": 1.46 }, { "t": "¿Cómo te sientes en este momento?", "ini": 1.88, "fin": 3.42 }] },
+  "natural-habla": { "partes": [{ "t": "¡Hola! Soy ZUMI, tu amigo panda rojo.", "ini": 1.12, "fin": 4.88 }, { "t": "¿Qué hacemos hoy?", "ini": 5.21, "fin": 6.58 }] },
+  "explorador-dato": { "partes": [{ "t": "¿Sabías un dato curioso? En el norte de Chile está Atacama, uno de los desiertos más secos del planeta.", "ini": 0.42, "fin": 7.38 }] },
+  "montana-universo": { "partes": [{ "t": "¿Te gusta el universo? Mira el cielo aquí: las tormentas solares, las estrellas, los telescopios y mucho más.", "ini": 0.08, "fin": 7.54 }] },
+  "urbano-lluvia": { "partes": [{ "t": "¡Que pare la lluvia que viene!", "ini": 1.38, "fin": 3.25 }] },
+  "bufanda-escucha": { "partes": [{ "t": "Ajá…", "ini": 1.25, "fin": 1.96 }, { "t": "Mmm… sí, entiendo.", "ini": 3.54, "fin": 5.21 }, { "t": "¡Ok!", "ini": 5.71, "fin": 6.33 }] },
+  "campamento-fuego-piedras": { "partes": [{ "t": "Un consejo: para hacer fuego con dos piedras, golpéalas sobre hojas secas y sopla. ¡Solo donde esté permitido!", "ini": 0.29, "fin": 7.42 }] },
+  "campamento-apaga-fuego": { "partes": [{ "t": "Si haces fuego en la montaña, asegúrate de apagarlo por completo. Y es preferible no hacerlo.", "ini": 1.0, "fin": 7.2 }] },
+  "campamento-adios": { "partes": [{ "t": "¡Chao! ¡Nos vemos pronto! Cuídate mucho.", "ini": 0.4, "fin": 3.0 }] },
+  "campamento-rie": { "partes": [{ "t": "¡Jajaja!", "ini": 0.0, "fin": 0.9 }] },
+  "mezclilla-buenas-noches": { "partes": [{ "t": "¡Hola! Buenas noches. ¿Cómo estuvo tu día?", "ini": 0.42, "fin": 3.38 }] },
+  "mezclilla-dia-habla": { "partes": [{ "t": "¡Hola! Qué bueno verte. ¿Cómo va tu día?", "ini": 0.29, "fin": 3.8 }] },
+  "deportivo-agua": { "partes": [{ "t": "Recuerda tomar agua todos los días. Mantente hidratado y cuídate mucho.", "ini": 2.8, "fin": 7.5 }] },
+  "deportivo-agua@calor": { "clip": "deportivo-agua", "partes": [{ "t": "¡Uf, qué calor! Recuerda tomar agua. Mantente hidratado y cuídate mucho.", "ini": 2.8, "fin": 7.5 }] },
+  "elegante-sismo": { "partes": [{ "t": "¿Qué está pasando?", "ini": 0.3, "fin": 1.2 }, { "t": "¡Es una alerta de sismo!", "ini": 2.2, "fin": 3.8 }] },
+  "elegante-bosteza": { "partes": [{ "t": "Uaaaah… qué sueño.", "ini": 1.4, "fin": 3.3 }] },
+  "casual-rie": { "partes": [{ "t": "¡Jijiji!", "ini": 0.2, "fin": 0.9 }, { "t": "¡Me haces cosquillas!", "ini": 2.3, "fin": 3.6 }] },
+  "casual-rie2": { "partes": [{ "t": "¡Jajaja!", "ini": 0.1, "fin": 0.9 }] },
+  "natural-celebra": { "partes": [{ "t": "¡Yupi!", "ini": 1.15, "fin": 2.3 }] }
+}

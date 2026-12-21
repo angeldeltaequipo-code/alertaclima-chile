@@ -1,0 +1,24 @@
+name: Doblaje de los clips de ZUMI
+# Genera con la voz de ZUMI lo que dice en cada video y lo deja calzado con su boca (archivos fijos:
+# suenan al instante y siempre en el mismo momento del clip). Se corre a mano cuando cambia una frase.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  doblaje:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Generar las voces
+        run: |
+          curl -s -m 90 https://alertaclima-api.onrender.com/api/salud > /dev/null || true
+          cd client && python3 scripts/voces-clips.py
+      - name: Guardar
+        if: always()
+        run: |
+          git config user.name "zumi-bot"
+          git config user.email "zumi-bot@users.noreply.github.com"
+          git add client/public/zumi/looks/voces
+          git commit -m "Doblaje de los clips de ZUMI" || exit 0
+          git pull --rebase -q && git push
