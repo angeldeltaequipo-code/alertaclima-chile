@@ -24,7 +24,8 @@ pool.on('error', (e) => console.error('Base de datos:', e.code ?? e.message))
 
 /** ¿El error es porque no se puede llegar a la base (no por un problema de los datos)? */
 export const sinConexion = (e) =>
-  ['ENOTFOUND', 'ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET', 'EAI_AGAIN', '57P03', '3D000', '28P01'].includes(e?.code) || /terminated|timeout|connect/i.test(String(e?.message))
+  ['ENOTFOUND', 'ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET', 'EAI_AGAIN', '57P03', '3D000', '28P01', '53000', '53300', 'XX000'].includes(e?.code) ||
+  /terminated|timeout|connect|quota|exceeded|suspended|compute time/i.test(String(e?.message))
 
 /** Conecta, o devuelve null si la base no está disponible (el servidor arranca igual, sin ella). */
 export async function conectarOAvisar(tarea) {
