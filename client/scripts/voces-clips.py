@@ -30,7 +30,7 @@ def pedir(texto, destino):
                 return True
         except Exception as e:
             print('  reintento', i + 1, e)
-        time.sleep(8)
+        time.sleep(25)
     return False
 
 mal = 0

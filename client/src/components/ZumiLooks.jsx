@@ -37,21 +37,14 @@ export const LOOKS = [
       noche: { clip: 'mezclilla-buenas-noches', desde: 0.3, hasta: 3.5 },
     },
     nombre: 'Mezclilla',
+    // de noche, cada tanto se le ve cocinando ramen (toma ancha: la cámara lo sigue, ver PANEOS)
+    videos: { noche: ['mezclilla-ramen'] },
     fotoDia: 'mezclilla-dia',
     saludo: { dia: linea('mezclilla-dia-habla'), noche: linea('mezclilla-buenas-noches') },
   },
   // Clips «respira» y «asiente»: ZUMI respira, parpadea y mira a la cámara (4 s); empiezan y terminan en
   // la misma pose que la foto del look, así el cambio no se nota. Estos looks tienen una sola foto (la de
   // la sala de noche), por eso sus clips valen de día y de noche.
-  {
-    id: 'casual',
-    fotoDia: 'casual-dia',
-    // misma ropa y sala que Deportivo: usa su clip hablando
-    habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
-    nombre: 'Casual',
-    videos: { dia: ['casual-respira'], noche: ['casual-respira'] },
-    toque: ['casual-rie', 'casual-rie2'],
-  },
   { id: 'lector', nombre: 'Lector', fotoDia: 'lector-dia' },
   {
     id: 'elegante',
@@ -155,6 +148,15 @@ const DE_CERCA = {
   'elegante-hola': { s: 0.96, dx: 292, dy: -220 },
   'campamento-hola': { s: 0.96, dx: 296, dy: -251 },
 }
+// Tomas anchas (1280×720) vistas en pantalla vertical: solo cabe una franja, así que la cámara hace un
+// paneo siguiendo la acción. Cada punto: [avance del clip 0-1, posición horizontal del encuadre en %].
+const PANEOS = {
+  'mezclilla-ramen': [
+    [0, 44], // parte en la olla y los fideos
+    [0.4, 59], // sigue a ZUMI hasta su plato
+    [1, 59],
+  ],
+}
 const FOTO = [720, 1291]
 const VIDEO_ANCHO = [1280, 720]
 // transformación de la capa de la foto para calzar con el video (object-cover, posición 50% 38% en ambos)
@@ -184,7 +186,8 @@ export function lookGuardado() {
 export default function ZumiLooks({ onTocar, hablando = false, modo = null, lookId = null, onCambiar, onDecir }) {
   const [i, setI] = useState(() => {
     try {
-      const v = localStorage.getItem(K)
+      const g = localStorage.getItem(K)
+      const v = g === 'casual' ? 'deportivo' : g // Casual era el mismo look que Deportivo: quedó uno solo
       return Math.max(
         0,
         LOOKS.findIndex((l) => l.id === v),
@@ -413,6 +416,14 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     if (!v || !clip) return
     v.currentTime = 0
     v.play().catch(() => setClip(null))
+    const paneo = PANEOS[clip.split(':')[0]]
+    if (paneo && v.animate) {
+      const dur = (Number.isFinite(v.duration) && v.duration ? v.duration : 4) * 1000
+      v.animate(
+        paneo.map(([offset, x]) => ({ offset, objectPosition: `${x}% 38%` })),
+        { duration: dur, easing: 'ease-in-out', fill: 'both' },
+      )
+    }
     const d = porDecir.current
     porDecir.current = null
     if (!d?.frase) return

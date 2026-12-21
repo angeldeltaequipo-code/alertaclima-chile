@@ -340,7 +340,7 @@ export default function CuidaZumi({ onCerrar, ahora: climaAhora, horas }) {
   // decía otra cosa mientras sonaba la frase del premio, y la boca no calzaba.
   const [suena, setSuena] = useState(false)
   useEffect(() => alCambiarNarrador((n) => setSuena(Boolean(n.sonando))), [])
-  const foto = dia ? 'casual-dia' : 'casual'
+  const foto = dia ? 'deportivo-dia' : 'deportivo'
 
   useEffect(() => {
     guardarEstado(e)
