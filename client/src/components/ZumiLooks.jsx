@@ -121,22 +121,7 @@ export const LOOKS = [
     nombre: 'Montaña',
     dichos: [linea('montana-universo')],
   },
-  // Looks nuevos: su foto es el primer cuadro de su clip, así el video empalma sin salto
-  {
-    id: 'natural',
-    habla: { clip: 'natural-habla', desde: 1.1, hasta: 7.0 },
-    nombre: 'Natural',
-    toque: 'natural-celebra',
-    saludo: { dia: linea('natural-habla'), noche: linea('natural-habla') },
-  },
-  {
-    id: 'bufanda',
-    fotoDia: 'bufanda-dia',
-    habla: { clip: 'bufanda-escucha', desde: 1.2, hasta: 6.4 },
-    nombre: 'Bufanda',
-    dichos: [linea('bufanda-escucha')],
-    // mientras te escucha (micrófono abierto) no corre este clip: murmura «ajá» y su voz taparía la tuya
-  },
+  // (Los looks «Natural» y «Bufanda», donde ZUMI salía sin ropa, se quitaron a pedido de Angel.)
   { id: 'impermeable', nombre: 'Impermeable', videos: { dia: ['impermeable-lluvia'], noche: ['impermeable-lluvia'] } },
   {
     id: 'deportivo',

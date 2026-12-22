@@ -278,10 +278,10 @@ function Encuentro({ valor, onListo }) {
 
 /** Celebración grande al subir de nivel: ZUMI festejando a pantalla completa. */
 function SubidaDeNivel({ nivel, onSeguir, onCompartir }) {
-  // ZUMI celebra con su voz justo cuando abre la boca en el clip (1,15 s)
+  // ZUMI celebra con su voz justo cuando abre la boca en el clip (2,0 s)
   useEffect(() => {
     if (vozSilenciada()) return
-    const a = new Audio(`${import.meta.env.BASE_URL}zumi/looks/voces/natural-celebra.mp3`)
+    const a = new Audio(`${import.meta.env.BASE_URL}zumi/looks/voces/deportivo-celebra.mp3`)
     const t = setTimeout(() => a.play().catch(() => {}), 1080)
     return () => {
       clearTimeout(t)
@@ -291,7 +291,7 @@ function SubidaDeNivel({ nivel, onSeguir, onCompartir }) {
   return (
     <div className="fixed inset-0 z-20 grid place-items-center bg-black/85 p-6 backdrop-blur" onClick={onSeguir}>
       <div className="juego-subida w-full max-w-sm text-center" onClick={(ev) => ev.stopPropagation()}>
-        <video src={`${RUTA}natural-celebra.mp4`} autoPlay muted playsInline className="mx-auto aspect-[4/5] w-full rounded-[28px] object-cover" />
+        <video src={`${RUTA}deportivo-celebra.mp4`} autoPlay muted playsInline className="mx-auto aspect-[4/5] w-full rounded-[28px] object-cover" />
         <p className="mt-4 text-[15px] font-bold tracking-wide text-[#ffd23f]">¡SUBISTE DE NIVEL!</p>
         <p className="mt-1 text-[40px] leading-none font-black">Nivel {nivel.numero}</p>
         <p className="mt-1 text-[22px] font-bold">{nivel.titulo}</p>

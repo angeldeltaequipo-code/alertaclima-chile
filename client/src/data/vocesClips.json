@@ -36,20 +36,6 @@
    }
   ]
  },
- "natural-habla": {
-  "partes": [
-   {
-    "t": "¡Hola! Soy ZUMI, tu amigo panda rojo.",
-    "ini": 1.12,
-    "fin": 4.88
-   },
-   {
-    "t": "¿Qué hacemos hoy?",
-    "ini": 5.21,
-    "fin": 6.58
-   }
-  ]
- },
  "explorador-dato": {
   "partes": [
    {
@@ -74,25 +60,6 @@
     "t": "¡Que pare la lluvia que viene!",
     "ini": 1.38,
     "fin": 3.25
-   }
-  ]
- },
- "bufanda-escucha": {
-  "partes": [
-   {
-    "t": "Ajá…",
-    "ini": 1.25,
-    "fin": 1.96
-   },
-   {
-    "t": "Mmm… sí, entiendo.",
-    "ini": 3.54,
-    "fin": 5.21
-   },
-   {
-    "t": "¡Ok!",
-    "ini": 5.71,
-    "fin": 6.33
    }
   ]
  },
@@ -212,15 +179,6 @@
     "t": "¡Jajaja!",
     "ini": 0.1,
     "fin": 0.9
-   }
-  ]
- },
- "natural-celebra": {
-  "partes": [
-   {
-    "t": "¡Yupi!",
-    "ini": 1.15,
-    "fin": 2.3
    }
   ]
  },
