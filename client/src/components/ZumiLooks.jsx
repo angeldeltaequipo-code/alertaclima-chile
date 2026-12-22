@@ -20,6 +20,8 @@ const SALUDOS_NOMBRE = {
   daniela: ['deportivo-hola-daniela', 1300],
   juanita: ['deportivo-hola-juanita', 800],
   carlos: ['deportivo-hola-carlos', 800],
+  karla: ['deportivo-hola-karla', 1300],
+  carla: ['deportivo-hola-karla', 1300],
   // en esta sigue conversando después del saludo: lleva una frase más
   juan: ['deportivo-hola-juan', 1300, ' ¿Cómo estás? Qué bueno verte.'],
 }
