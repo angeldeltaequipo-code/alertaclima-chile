@@ -255,5 +255,23 @@
     "fin": 1.0
    }
   ]
+ },
+ "deportivo-consejo": {
+  "partes": [
+   {
+    "t": "Un consejo: ten siempre a mano una linterna, agua y tu teléfono cargado. Nunca se sabe cuándo los vas a necesitar.",
+    "ini": 0.3,
+    "fin": 6.0
+   }
+  ]
+ },
+ "deportivo-sismo": {
+  "partes": [
+   {
+    "t": "Agáchate, cúbrete y afírmate.",
+    "ini": 4.3,
+    "fin": 7.3
+   }
+  ]
  }
 }

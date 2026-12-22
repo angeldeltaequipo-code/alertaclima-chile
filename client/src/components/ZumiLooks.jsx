@@ -160,7 +160,10 @@ export const LOOKS = [
     },
     // te recuerda tomar agua: al tocarlo o de vez en cuando, y siempre que hace calor
     dichos: [linea('deportivo-agua')],
-    especiales: { calor: linea('deportivo-agua@calor') },
+    // de noche, a veces da un consejo mirando a cámara
+    dichosNoche: [linea('deportivo-consejo')],
+    // sismo: solo con un sismo de verdad cerca (lo avisa la app). Se mete bajo la mesa y lo dice.
+    especiales: { calor: linea('deportivo-agua@calor'), sismo: linea('deportivo-sismo') },
   },
 ]
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
@@ -209,6 +212,12 @@ const PANEOS = {
     [0, 41], // recorre la casa hasta la chimenea
     [0.5, 38],
     [1, 46],
+  ],
+  'deportivo-sismo': [
+    [0, 57], // de pie cuando empieza a temblar
+    [0.35, 43], // lo sigue mientras gatea hacia la mesa
+    [0.5, 50], // bajo la mesa, de frente
+    [1, 50],
   ],
   'mezclilla-ramen': [
     [0, 44], // parte en la olla y los fideos
