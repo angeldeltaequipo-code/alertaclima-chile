@@ -612,6 +612,9 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       E.z = 3
       empezar(0)
     },
+    /** Solo para probar el juego (zumichile.com/app/?prueba): lleva a ZUMI a un punto. */
+    _ir: (x, z) => ((E.x = x), (E.z = z)),
+    _estado: () => ({ mision: E.mision, fase: E.fase, x: E.x, z: E.z, y: altura(E.x, E.z), tiempo: E.tiempo, estrellas: E.estrellas }),
     /** Para el minimapa: dónde está ZUMI y hacia dónde hay que ir. */
     mapa() {
       const metas =

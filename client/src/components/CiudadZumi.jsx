@@ -243,6 +243,7 @@ export default function CiudadZumi({ onCerrar }) {
     }
     try {
       juego.current = crearCiudad(lienzo.current, { noche: !esDeDia(), guardado: leer(), onEvento: alEvento })
+      if (location.search.includes('prueba')) window.__ciudad = juego.current
     } catch {
       setSinWebgl(true)
       return
