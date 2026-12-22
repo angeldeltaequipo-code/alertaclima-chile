@@ -379,10 +379,13 @@ export default function EscenarioZumi({
   // «En vivo» (3D) y «Dibujo» quedan en el código pero ocultos.
   const [presencia, setPresencia] = useState(() => {
     try {
-      const v = localStorage.getItem('ac:presencia-ahora') ?? 'cine'
-      return v === 'looks' ? 'looks' : 'cine' // solo dos opciones: ZUMI (video) o Vestir
+      // ZUMI siempre aparece vestido, con uno de sus looks (22-dic, a pedido de Angel: fuera las tomas sin
+      // ropa). El modo «cine» —el ZUMI original, solo con su bufanda— queda en el código pero ya no se ofrece;
+      // quien lo tenía guardado pasa a los looks.
+      if (localStorage.getItem('ac:presencia-ahora') !== 'looks') localStorage.setItem('ac:presencia-ahora', 'looks')
+      return 'looks'
     } catch {
-      return 'cine'
+      return 'looks'
     }
   })
   const charm = presencia === 'charm'

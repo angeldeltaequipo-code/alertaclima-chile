@@ -14,7 +14,8 @@ export default function Guardarropa({ actual, onElegir, hablando = false }) {
   const [hayMas, setHayMas] = useState(false)
   const fila = useRef(null)
   const raiz = useRef(null)
-  const opciones = [{ id: 'cine', nombre: 'ZUMI', cara: ORIGINAL }, ...LOOKS.map((l) => ({ id: l.id, nombre: l.nombre, cara: `${RUTA}${l.id}.webp` }))]
+  // solo sus looks: el ZUMI original (sin ropa) ya no se ofrece
+  const opciones = LOOKS.map((l) => ({ id: l.id, nombre: l.nombre, cara: `${RUTA}${l.id}.webp` }))
   const act = opciones.find((o) => o.id === actual) ?? opciones[0]
 
   // al abrir: el look actual queda a la vista y se calcula si hay más abajo
