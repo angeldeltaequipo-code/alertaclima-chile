@@ -155,7 +155,7 @@ export const LOOKS = [
     nombre: 'Deportivo',
     // de noche, cada tanto se le ve comiendo humitas (sin hablar: está comiendo)
     // …o caminando por la casa hacia ti (la cámara lo sigue)
-    videos: { noche: ['deportivo-humitas', 'deportivo-camina', 'deportivo-camina2', 'deportivo-mochila'] },
+    videos: { noche: ['deportivo-humitas', 'deportivo-camina', 'deportivo-mochila'] },
     // al tocarlo, celebra con confeti
     toque: 'deportivo-celebra',
     habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
@@ -184,9 +184,6 @@ const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
 // Clips de la sala con versión de día (la ventana con cielo de día en vez de la luna): de día se usan esos,
 // así ZUMI no aparece de noche a las 3 de la tarde.
 const CLIPS_DIA = new Set([
-  'casual-respira',
-  'casual-rie',
-  'casual-rie2',
   'deportivo-hola',
   'deportivo-agua',
   'elegante-respira',
@@ -194,7 +191,6 @@ const CLIPS_DIA = new Set([
   'elegante-hola',
   'urbano-asiente',
   'urbano-lluvia',
-  'bufanda-escucha',
 ])
 // Clips grabados en horizontal (1280×720): ZUMI sale del mismo tamaño que en su foto, pero en otro encuadre.
 // Medido con la foto: punto del video = punto de la foto × s + (dx, dy). Al empezar el clip, la foto se mueve
@@ -225,11 +221,6 @@ const PANEOS = {
     [0, 15], // parte al fondo de la sala, a la izquierda
     [0.5, 38],
     [1, 50], // termina de frente, cerca de la cámara
-  ],
-  'deportivo-camina2': [
-    [0, 41], // recorre la casa hasta la chimenea
-    [0.5, 38],
-    [1, 46],
   ],
   'deportivo-sismo': [
     [0, 57], // de pie cuando empieza a temblar
@@ -360,6 +351,14 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   // terminar el clip que se está viendo (mostrar las respuestas después de la pregunta).
   const [historia, setHistoria] = useState(null)
   const trasClip = useRef(null)
+  const historiaRef = useRef(null)
+  historiaRef.current = historia
+  // si nadie responde en 40 s, las respuestas se retiran solas (no quedan pegadas sobre ZUMI)
+  useEffect(() => {
+    if (!historia) return
+    const t = setTimeout(() => setHistoria(null), 40_000)
+    return () => clearTimeout(t)
+  }, [historia])
   const audioPropio = useRef(false) // el próximo clip suena con su audio original
   const fraseEscrita = useRef(false) // el clip corre sin voz, con su frase escrita: se borra al terminar
   const historiaDe = (x) => HISTORIAS[x.id]?.[dia ? 'dia' : 'noche'] ?? null
@@ -536,7 +535,8 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
           !hablandoRef.current &&
           !clipConVoz.current &&
           !ocupadoClip.current &&
-          solos.current < 3
+          solos.current < 3 &&
+          !historiaRef.current
         ) {
           // de vez en cuando (máx. uno cada 2 min) cuenta algo con su voz; si no, se mueve en silencio
           const d = onDecir && Date.now() - ultimoDicho > 120e3 && Math.random() < 0.3 ? dichoNuevo(lk) : null
@@ -577,16 +577,27 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       v.play().catch(() => setClip(null))
     })
     const paneo = PANEOS[clip.split(':')[0]]
-    if (paneo && v.animate) {
-      const dur = (Number.isFinite(v.duration) && v.duration ? v.duration : 4) * 1000
-      v.animate(
+    let anim = null
+    const panear = () => {
+      if (!paneo || !v.animate || anim || !Number.isFinite(v.duration) || !v.duration) return
+      // el paneo dura lo mismo que el clip (antes, si el video aún no había cargado, se asumían 4 s y la
+      // cámara llegaba al final a mitad de un clip de 8 s)
+      anim = v.animate(
         paneo.map(([offset, x]) => ({ offset, objectPosition: `${x}% 38%` })),
-        { duration: dur, easing: 'ease-in-out', fill: 'both' },
+        { duration: v.duration * 1000, easing: 'ease-in-out', fill: 'both' },
       )
+      anim.currentTime = v.currentTime * 1000
+    }
+    if (paneo) v.style.objectPosition = `${paneo[0][1]}% 38%`
+    panear()
+    v.addEventListener('loadedmetadata', panear)
+    const soltar = () => {
+      v.removeEventListener('loadedmetadata', panear)
+      anim?.cancel()
     }
     const d = porDecir.current
     porDecir.current = null
-    if (!d?.frase) return
+    if (!d?.frase) return soltar
     // 70 ms antes: lo que tarda el audio en empezar a sonar desde que se pide
     const cuando = (d.desde ?? 0) / 1000 - 0.07
     let raf = 0
@@ -596,7 +607,10 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       raf = requestAnimationFrame(mirar)
     }
     raf = requestAnimationFrame(mirar)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      soltar()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clip])
   // Hablando con boca de verdad: si el look tiene un clip hablando, mientras suena su voz se ve ese clip
@@ -662,6 +676,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       const lista = clipsDe(lk)
       // al tocarlo: a veces te cuenta algo (si el look tiene dichos), si no, su reacción
       // si el look tiene una conversación, tocarlo la empieza (una vez sí, una no: entre medio, sus escenas)
+      if (historia) return // está esperando tu respuesta: tocarlo no la interrumpe
       if (historiaDe(lk) && !historia && turnoEscena.current % 2 === 0) {
         turnoEscena.current += 1
         empezarHistoria(lk)
@@ -750,6 +765,11 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
             }}
             onError={() => {
               clipConVoz.current = false
+              trasClip.current = null
+              if (fraseEscrita.current) {
+                fraseEscrita.current = false
+                setDicho(null)
+              }
               setClip(null)
             }}
             className="zumi-look-video pointer-events-none absolute inset-0 h-full w-full object-cover"
