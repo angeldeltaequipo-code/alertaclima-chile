@@ -311,6 +311,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   // moviéndose sin voz); después corre el clip y la frase entra justo cuando abre la boca (`desde`).
   const tDecir = useRef(null)
   const porDecir = useRef(null)
+  const turnoEscena = useRef(0)
   const ocupadoClip = useRef(false)
   const solos = useRef(0) // gestos sueltos seguidos sin que nadie interactúe
   if (hablando) solos.current = 0
@@ -563,8 +564,14 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       const lista = clipsDe(lk)
       // al tocarlo: a veces te cuenta algo (si el look tiene dichos), si no, su reacción
       const d = onDecir && Math.random() < 0.5 ? dichoNuevo(lk) : null
-      if (d) decirConClip(d).then((ok) => ok && marcarDicho(d))
-      else reproducir(toqueDe(lk) ?? lista[Math.floor(Math.random() * lista.length)])
+      // sus escenas van en orden, una por toque (así se ven todas y no se repite la misma)
+      const escena = () => {
+        const opciones = [...new Set([toqueDe(lk), ...lista].filter(Boolean))]
+        if (opciones.length) reproducir(opciones[turnoEscena.current++ % opciones.length])
+      }
+      // si su voz no está disponible, en vez de quedarse quieto muestra una escena sin diálogo
+      if (d) decirConClip(d).then((ok) => (ok ? marcarDicho(d) : escena()))
+      else escena()
     },
   })
   return (
