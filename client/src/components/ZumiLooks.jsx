@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMundoTactil } from '../hooks/useMundoTactil'
 import { useBocaDeVideo } from '../hooks/useBocaDeVideo'
-import { nombrePreferido, prepararVoz } from '../services/narrador'
+import { nombrePreferido, prepararVoz, vozSilenciada } from '../services/narrador'
 import ZumiCaraViva from './ZumiCaraViva'
 import { esDeDia } from '../services/momento'
 import VOCES from '../data/vocesClips.json'
@@ -348,6 +348,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   // terminar el clip que se está viendo (mostrar las respuestas después de la pregunta).
   const [historia, setHistoria] = useState(null)
   const trasClip = useRef(null)
+  const audioPropio = useRef(false) // el próximo clip suena con su audio original
   const fraseEscrita = useRef(false) // el clip corre sin voz, con su frase escrita: se borra al terminar
   const historiaDe = (x) => HISTORIAS[x.id]?.[dia ? 'dia' : 'noche'] ?? null
   const empezarHistoria = async (x = lk) => {
@@ -397,6 +398,8 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       clipConVoz.current = true
       porDecir.current = null
       fraseEscrita.current = true
+      // sin la voz de ZUMI, el clip suena con su propio audio (mejor que mover la boca en silencio)
+      audioPropio.current = !vozSilenciada()
       setDicho(d.frase)
       setClip(`${d.clip}:${Date.now()}`)
       return true
@@ -554,7 +557,13 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     const v = video.current
     if (!v || !clip) return
     v.currentTime = 0
-    v.play().catch(() => setClip(null))
+    v.muted = !audioPropio.current
+    audioPropio.current = false
+    v.play().catch(() => {
+      // el navegador no deja sonar sin un toque previo: corre igual, en silencio
+      v.muted = true
+      v.play().catch(() => setClip(null))
+    })
     const paneo = PANEOS[clip.split(':')[0]]
     if (paneo && v.animate) {
       const dur = (Number.isFinite(v.duration) && v.duration ? v.duration : 4) * 1000
