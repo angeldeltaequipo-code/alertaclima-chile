@@ -2,7 +2,8 @@
 // te avisa del clima que viene en la ruta y te recuerda descansar. Todo dentro de ZUMI.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { calcularRuta, distanciaCorta, distanciaDicha, flecha, horaCL, prepararNavegacion, ubicarEnRuta } from '../services/ruta'
+import { calcularRuta, comunaCercana, distanciaCorta, distanciaDicha, flecha, horaCL, prepararNavegacion, ubicarEnRuta } from '../services/ruta'
+import { fraseNuevaRuta, hayDesvio, hitoDelViaje, nombreVia } from '../services/guiaRuta'
 import { callar, hablar, ocupar } from '../services/narrador'
 import { NARRADOR } from '../services/viajes'
 import { compartirViaje, leerGrupo } from '../services/familiaGPS'
@@ -19,14 +20,57 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
   const [aviso, setAviso] = useState(null) // mensaje de ZUMI en pantalla
   const [estado, setEstado] = useState('navegando') // navegando | recalculando | llegaste
   const [familia] = useState(() => Boolean(leerGrupo()?.compartir) && !simular)
-  const r = useRef({ dichos: new Set(), fuera: 0, inicio: Date.now(), descanso: Date.now(), ultimo: null, i: 0 })
+  const r = useRef({ dichos: new Set(), fuera: 0, dentro: 0, inicio: Date.now(), descanso: Date.now(), ultimo: null, i: 0, avance: 0, hastaVoz: 0, hitos: new Set(), comuna: null, tComuna: 0, tResumen: Date.now(), kPrev: null, recalc: null, tRecalc: 0, tVel: 0 })
   const mudoRef = useRef(mudo)
   mudoRef.current = mudo
 
   const decir = (texto, { mostrar = true } = {}) => {
     if (mostrar) setAviso(texto)
+    r.current.hastaVoz = Date.now() + Math.max(2500, texto.length * 70) // cuánto tarda en decirlo, aprox.
     if (!mudoRef.current) hablar([texto]).catch(() => {})
   }
+  // Comentarios del camino (no urgentes): solo si ZUMI no está hablando; nunca pisan una indicación.
+  const comentar = (texto) => {
+    if (Date.now() < r.current.hastaVoz + 1500) return false
+    decir(texto)
+    return true
+  }
+  const navRef = useRef(nav)
+  navRef.current = nav
+
+  // Desvío: avisa al tiro, busca la nueva ruta con apuro (6 s por intento, reintenta sola) y la explica.
+  const recalcular = () => {
+    const R = r.current
+    if (R.recalc) return
+    const turno = { vivo: true }
+    R.recalc = turno
+    R.tRecalc = Date.now()
+    R.dentro = 0
+    setEstado('recalculando')
+    decir('Te desviaste. Tranquilo, veamos una nueva ruta.')
+    const n0 = navRef.current
+    const restaAntes = n0.total ? ((n0.total - R.avance) / n0.total) * n0.segundos : 0
+    const intento = (n) =>
+      calcularRuta({ ...(R.ultimo ?? {}) }, destino, { signal: AbortSignal.timeout?.(6000) })
+        .then((nueva) => {
+          if (!turno.vivo) return
+          const lista = prepararNavegacion(nueva)
+          setNav(lista)
+          Object.assign(R, { dichos: new Set(), i: 0, avance: 0, kPrev: null, recalc: null, fuera: 0, tRecalc: Date.now() })
+          onNuevaRuta?.(nueva)
+          setEstado('navegando')
+          decir(fraseNuevaRuta(lista, nueva.segundos, restaAntes))
+        })
+        .catch(() => {
+          if (!turno.vivo) return
+          if (n === 1) decir('La nueva ruta está tardando. Sigo buscando; mientras, maneja con cuidado.')
+          setTimeout(() => turno.vivo && intento(n + 1), n === 0 ? 300 : 5000)
+        })
+    intento(0)
+  }
+  useEffect(() => () => {
+    if (r.current.recalc) r.current.recalc.vivo = false
+  }, [])
 
   // Pantalla siempre encendida y limpia mientras navegas.
   useEffect(() => {
@@ -105,38 +149,40 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
 
   // Cada nueva posición: avanzar en la ruta, anunciar maniobras, detectar desvíos, clima y descanso.
   useEffect(() => {
-    if (!pos || estado !== 'navegando') return
-    const u = ubicarEnRuta(nav, pos, r.current.i)
-    r.current.i = u.i
-    r.current.avance = u.avance
-    setProg(u)
-    // rumbo del mapa: el del GPS si te mueves; si no, el de la ruta
+    if (!pos || estado === 'llegaste') return
+    const R = r.current
+    const u = ubicarEnRuta(nav, pos, R.i)
+    // rumbo del mapa: el del GPS si te mueves; si no, el de la ruta. El mapa te sigue SIEMPRE, también
+    // mientras se busca la nueva ruta (antes se quedaba pegado donde te desviaste).
     const c = nav.coords
     const a = c[u.i]
     const b = c[Math.min(c.length - 1, u.i + 1)]
     const rumboRuta = ((Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI + 360) % 360
-    onSeguir({ lat: u.d < 30 ? u.lat : pos.lat, lng: u.d < 30 ? u.lng : pos.lng, rumbo: pos.vel > 5 && pos.rumbo != null ? pos.rumbo : rumboRuta })
+    const enRuta = u.d < 30 && !R.recalc
+    onSeguir({ lat: enRuta ? u.lat : pos.lat, lng: enRuta ? u.lng : pos.lng, rumbo: pos.vel > 5 && pos.rumbo != null ? pos.rumbo : rumboRuta })
 
-    // ¿te saliste?
-    const tolerancia = Math.max(45, (pos.precision ?? 20) * 1.5)
-    if (u.d > tolerancia) r.current.fuera += 1
-    else r.current.fuera = 0
-    if (r.current.fuera >= 3 && !simular) {
-      r.current.fuera = 0
-      setEstado('recalculando')
-      decir('Te saliste de la ruta. Tranquilo, recalculo el camino.')
-      calcularRuta({ ...pos }, destino)
-        .then((nueva) => {
-          setNav(prepararNavegacion(nueva))
-          r.current = { ...r.current, dichos: new Set(), i: 0 }
-          onNuevaRuta?.(nueva)
-          setEstado('navegando')
-          decir('Listo, tengo una nueva ruta.')
-        })
-        .catch(() => {
-          setEstado('navegando')
-          decir('No pude recalcular ahora. Sigo intentando.')
-        })
+    const tolerancia = Math.max(40, (pos.precision ?? 20) * 1.5)
+    if (R.recalc) {
+      // ¿volviste a la ruta antes de que llegara la nueva? Entonces se sigue con la que había.
+      R.dentro = u.d < tolerancia * 0.7 ? R.dentro + 1 : 0
+      if (R.dentro >= 3) {
+        R.recalc.vivo = false
+        R.recalc = null
+        R.fuera = 0
+        R.i = u.i
+        setEstado('navegando')
+        decir('Ya volviste a la ruta. Seguimos.')
+      }
+      return
+    }
+    R.i = u.i
+    R.avance = u.avance
+    setProg(u)
+
+    // ¿te saliste? Dos lecturas seguidas fuera (o una muy lejos) bastan; con GPS impreciso no se recalcula.
+    R.fuera = u.d > tolerancia ? R.fuera + 1 : 0
+    if (!simular && hayDesvio({ d: u.d, fuera: R.fuera, vel: pos.vel, precision: pos.precision, msDesdeUltimo: Date.now() - R.tRecalc })) {
+      recalcular()
       return
     }
 
@@ -164,10 +210,42 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
         // si ya se pasó un nivel más cercano, no repetir el lejano
         decir(texto)
       }
+      // dos maniobras muy seguidas se avisan juntas: «…y después, gira a la izquierda»
+      const sig = nav.pasos[k + 1]
+      const despues = sig && sig.metro - p.metro < 250 && sig.tipo !== 'arrive' ? ` Y justo después, ${minus(sig.texto)}.` : ''
       if (dist <= ya) anunciar('ya', `Ahora, ${minus(p.texto)}.`)
-      else if (dist <= cerca) (r.current.dichos.add(`${k}:lejos`), anunciar('cerca', `En ${distanciaDicha(dist)}, ${minus(p.texto)}.`))
+      else if (dist <= cerca) (r.current.dichos.add(`${k}:lejos`), anunciar('cerca', `En ${distanciaDicha(dist)}, ${minus(p.texto)}.${despues}`))
       else if (dist <= lejos && dist > cerca + 80) anunciar('lejos', `En ${distanciaDicha(dist)}, ${minus(p.texto)}.`)
     }
+
+    // Recién hiciste una maniobra y viene un tramo largo: ZUMI te cuenta cuánto y por dónde.
+    if (p && R.kPrev != null && k > R.kPrev) {
+      const tramo = p.metro - u.avance
+      if (tramo > 1200) comentar(`Bien. Ahora sigue ${distanciaDicha(tramo)}${nombreVia(nav.pasos[k - 1])}.`)
+    }
+    if (k >= 0) R.kPrev = k
+
+    // Cómo va el viaje: mitad de camino, lo que falta, resumen cada 15 minutos.
+    const resta = nav.total - u.avance
+    const segResta = nav.total ? (resta / nav.total) * nav.segundos : 0
+    const hito = hitoDelViaje({ total: nav.total, resta, hitos: R.hitos, destino: destino.nombre, llegada: horaCL(new Date(Date.now() + segResta * 1000)), msDesdeResumen: Date.now() - R.tResumen, segResta })
+    if (hito && comentar(hito.texto)) {
+      R.hitos.add(hito.id)
+      R.tResumen = Date.now()
+    }
+
+    // Por dónde vas pasando (cada 20 s se mira la comuna más cercana)
+    if (Date.now() - R.tComuna > 20_000 && (pos.vel ?? 0) > 20) {
+      R.tComuna = Date.now()
+      const cm = comunaCercana(pos)?.nombre
+      if (cm && cm !== R.comuna) {
+        if (R.comuna && cm !== destino.nombre) comentar(`Vamos pasando por ${cm}.`)
+        R.comuna = cm
+      }
+    }
+
+    // Velocidad: un recordatorio, máximo uno cada 10 minutos
+    if ((pos.vel ?? 0) > 125 && Date.now() - R.tVel > 10 * 60e3 && comentar('Vas sobre los 120. Baja un poco la velocidad, llegamos igual.')) R.tVel = Date.now()
 
     // el clima que viene (hasta 6 km adelante)
     for (const x of cond) {

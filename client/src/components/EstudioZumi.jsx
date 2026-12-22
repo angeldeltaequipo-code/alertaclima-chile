@@ -301,9 +301,9 @@ export default function EstudioZumi({
   // Si en la portada elegiste vestir a ZUMI (un look), en la llamada te habla ese mismo ZUMI.
   const [conLook] = useState(() => {
     try {
-      return localStorage.getItem('ac:presencia-ahora') === 'looks'
+      return true // ZUMI siempre vestido: en la llamada habla con su look (el original sin ropa ya no se usa)
     } catch {
-      return false
+      return true
     }
   })
   const [presencia, setPresencia] = useState(() => {

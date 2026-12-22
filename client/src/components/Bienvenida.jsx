@@ -12,7 +12,7 @@ import {
 } from '../services/notificaciones'
 import { crearFamilia, enlaceInvitacion, leerGrupo } from '../services/familiaGPS'
 import { rastro } from '../services/rastro'
-import ZumiCine from './ZumiCine'
+import ZumiLooks from './ZumiLooks'
 import Hoja from './Hoja'
 import { esDeDia } from '../services/momento'
 
@@ -297,7 +297,7 @@ export default function Bienvenida({ onElegir, onBuscar, onTerminar, cuenta, com
     >
       {/* ZUMI en su casa */}
       <div className="relative min-h-0 flex-1">
-        <ZumiCine escena={escena} estado={hablando ? 'hablando' : 'reposo'} gesto={gesto} posicion={[0.5, 0.22]} />
+        <ZumiLooks hablando={hablando} lookId="invierno" />
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black"
           aria-hidden="true"

@@ -7,7 +7,7 @@ import { esNativa, plataforma } from '../services/nativo'
 import { ocupar } from '../services/narrador'
 
 const BotonGoogle = lazySeguro(() => import('./BotonGoogle'))
-import ZumiCine from './ZumiCine'
+import ZumiLooks from './ZumiLooks'
 import { esDeDia } from '../services/momento'
 
 const URL_PLAY = import.meta.env.VITE_URL_PLAY || ''
@@ -43,7 +43,7 @@ export default function Porton({ cuenta, estado, onReintentar, invitacion = null
     <div ref={caja} tabIndex={-1} className="porton fixed inset-0 z-[1100] flex flex-col overflow-hidden bg-black text-white outline-none" role="dialog" aria-modal="true" aria-labelledby="t-porton">
       {/* ZUMI saluda arriba; el degradado deja legible lo de abajo */}
       <div className="relative min-h-0 flex-1">
-        <ZumiCine escena={escena} estado="reposo" gesto={gesto} posicion={[0.5, 0.3]} />
+        <ZumiLooks lookId="invierno" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black to-transparent" aria-hidden="true" />
         <div className="safe-top absolute top-0 left-0 flex items-center gap-2 p-3">
           <img src={`${import.meta.env.BASE_URL}zumi/zumi-portal-256.webp`} alt="" width="28" height="28" className="rounded-lg" />

@@ -21,7 +21,12 @@ export const PELICULAS = {
 export const frasePelicula = (id) => ({ texto: PELICULAS[id].texto, pelicula: id, audioPropio: Boolean(PELICULAS[id].audioPropio) })
 
 /** ¿La pregunta es de un tema que ZUMI explica con su película? */
+// Las películas («ZUMI te muestra») son tomas del ZUMI original, sin ropa: quedan apagadas (22-dic, a pedido
+// de Angel) hasta regrabarlas con ZUMI vestido. Con esta llave en false nunca se ofrecen ni se reproducen.
+export const PELICULAS_ACTIVAS = false
+
 export function peliculaPara(pregunta) {
+  if (!PELICULAS_ACTIVAS) return null
   const q = pregunta.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   // Solo «qué hacer» (no «¿hubo sismos?», que se responde con los datos)
   if (/tiembl|tembl|sismo|terremoto/.test(q) && /(que hago|que hacer|como actu|como me protejo|si tiembla|durante un)/.test(q)) return 'sismo'
@@ -55,6 +60,7 @@ export const vistaHoy = (id) => leerVisto(id) === hoy()
 
 /** El consejo que sirve para hoy según el clima (o null). */
 export function consejoDelDia({ ahora, horas, dias } = {}) {
+  if (!PELICULAS_ACTIVAS) return null
   if ((horas ?? []).slice(0, 12).some((h) => (h.lluvia ?? 0) >= 0.5)) return 'lluvia'
   if ((ahora?.temperatura ?? 0) >= 28 || (dias?.[0]?.max ?? 0) >= 30) return 'calor'
   return null
