@@ -30,6 +30,20 @@ function saludoConNombre(nombre) {
   const todos = Object.values(SALUDOS_NOMBRE)
   return SALUDOS_NOMBRE[k] ?? todos[Math.floor(Math.random() * todos.length)]
 }
+// Historias: conversaciones con ZUMI. Hace una pregunta (clip), la persona toca una respuesta y se
+// reproduce el clip que corresponde. Por look y momento del día (las tomas son de esa sala y esa luz).
+const HISTORIAS = {
+  invierno: {
+    noche: {
+      pregunta: 'historia1-pregunta',
+      opciones: [
+        { texto: 'Bien', clip: 'historia1-bien' },
+        { texto: 'Más o menos', clip: 'historia1-masomenos' },
+        { texto: 'Mal', clip: 'historia1-mal' },
+      ],
+    },
+  },
+}
 const BASE_VOCES = `${import.meta.env.BASE_URL}zumi/looks/voces/`
 function linea(clave) {
   const v = VOCES[clave]
@@ -330,10 +344,30 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   const tDecir = useRef(null)
   const porDecir = useRef(null)
   const turnoEscena = useRef(0)
+  // Historia en curso: `historia` son las respuestas a la vista (o null); `trasClip` es lo que pasa al
+  // terminar el clip que se está viendo (mostrar las respuestas después de la pregunta).
+  const [historia, setHistoria] = useState(null)
+  const trasClip = useRef(null)
+  const fraseEscrita = useRef(false) // el clip corre sin voz, con su frase escrita: se borra al terminar
+  const historiaDe = (x) => HISTORIAS[x.id]?.[dia ? 'dia' : 'noche'] ?? null
+  const empezarHistoria = async (x = lk) => {
+    const h = historiaDe(x)
+    if (!h) return false
+    setHistoria(null)
+    const ok = await decirConClip(linea(h.pregunta), true)
+    if (ok) trasClip.current = () => setHistoria(h)
+    return ok
+  }
+  const responder = (o) => {
+    setHistoria(null)
+    solos.current = 0
+    decirConClip(linea(o.clip), true)
+  }
   const ocupadoClip = useRef(false)
   const solos = useRef(0) // gestos sueltos seguidos sin que nadie interactúe
   if (hablando) solos.current = 0
-  const decirConClip = async (d) => {
+  // `igual`: si su voz no está disponible, el clip corre de todos modos con la frase escrita (historias)
+  const decirConClip = async (d, igual = false) => {
     if (!d?.clip || ocupadoClip.current || hablandoRef.current) return false
     if (!d.frase) {
       clipConVoz.current = true
@@ -344,7 +378,16 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     ocupadoClip.current = true
     const lista = await prepararVoz(d.frase, 12000, d.audio)
     ocupadoClip.current = false
-    if (!lista || hablandoRef.current || document.hidden) return false
+    if (hablandoRef.current || document.hidden) return false
+    if (!lista) {
+      if (!igual) return false
+      clipConVoz.current = true
+      porDecir.current = null
+      fraseEscrita.current = true
+      setDicho(d.frase)
+      setClip(`${d.clip}:${Date.now()}`)
+      return true
+    }
     clipConVoz.current = true
     // la frase entra cuando el VIDEO llega al momento en que abre la boca (no por reloj: si el clip tarda
     // en partir, la voz lo espera). Ver el efecto que reproduce el clip.
@@ -401,7 +444,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       /* sin almacenamiento */
     }
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
-    if (!s || ya || calma || !onDecir) return
+    if ((!s && !historiaDe(lk)) || ya || calma || !onDecir) return
     let t1
     let intentos = 0
     const probar = () => {
@@ -415,7 +458,8 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       } catch {
         /* sin almacenamiento */
       }
-      decirConClip(s)
+      if (historiaDe(lk)) empezarHistoria(lk)
+      else decirConClip(s)
     }
     t1 = setTimeout(probar, espera)
     return () => {
@@ -428,6 +472,8 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
   // primero, precalienta los clips del look en segundo plano, así el primer movimiento no espera la red.
   useEffect(() => {
     setClip(null)
+    setHistoria(null)
+    trasClip.current = null
     const lista = clipsDe(lk)
     const calma = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
     if ((!lista.length && !lk.dichos?.length && !lk.dichosNoche?.length && !lk.dichosDia?.length) || calma) return
@@ -581,6 +627,12 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       setDicho(onTocar?.() ?? null)
       const lista = clipsDe(lk)
       // al tocarlo: a veces te cuenta algo (si el look tiene dichos), si no, su reacción
+      // si el look tiene una conversación, tocarlo la empieza (una vez sí, una no: entre medio, sus escenas)
+      if (historiaDe(lk) && !historia && turnoEscena.current % 2 === 0) {
+        turnoEscena.current += 1
+        empezarHistoria(lk)
+        return
+      }
       const d = onDecir && Math.random() < 0.5 ? dichoNuevo(lk) : null
       // sus escenas van en orden, una por toque (así se ven todas y no se repite la misma)
       const escena = () => {
@@ -644,6 +696,16 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
                 clipConVoz.current = false
                 setClip((c) => (c === este ? null : c))
               }, 340)
+              if (fraseEscrita.current) {
+                fraseEscrita.current = false
+                setDicho(null)
+              }
+              const sigue = trasClip.current
+              trasClip.current = null
+              if (sigue) {
+                setDicho(null)
+                sigue()
+              }
               const luego = SIGUE[este?.split(':')[0]]
               const lookDe = lk.id
               if (luego)
@@ -676,6 +738,15 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
         )}
       </div>
       <div className="escenario-velo pointer-events-none absolute inset-0" aria-hidden="true" />
+      {historia && !clip && (
+        <div className="historia-opciones absolute right-3 bottom-[37%] left-3 z-10 flex flex-wrap justify-center gap-2" role="group" aria-label="Tu respuesta a ZUMI">
+          {historia.opciones.map((o) => (
+            <button key={o.clip} type="button" onClick={() => responder(o)} className="historia-opcion min-h-12 rounded-full px-5 text-[16px] font-bold active:scale-95">
+              {o.texto}
+            </button>
+          ))}
+        </div>
+      )}
       {dicho && (
         <p
           className="subtitulo-zumi absolute right-4 bottom-[36%] left-4 mx-auto max-w-sm rounded-2xl px-3 py-1.5 text-center text-[14px] leading-snug"

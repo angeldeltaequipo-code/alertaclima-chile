@@ -319,5 +319,61 @@
     "fin": 7.6
    }
   ]
+ },
+ "historia1-pregunta": {
+  "partes": [
+   {
+    "t": "¡Hola!",
+    "ini": 3.3,
+    "fin": 3.9
+   },
+   {
+    "t": "¿Cómo te sientes hoy?",
+    "ini": 4.3,
+    "fin": 5.5
+   }
+  ]
+ },
+ "historia1-bien": {
+  "partes": [
+   {
+    "t": "¡Qué bueno!",
+    "ini": 3.2,
+    "fin": 4.2
+   },
+   {
+    "t": "Me alegra mucho.",
+    "ini": 4.6,
+    "fin": 5.9
+   }
+  ]
+ },
+ "historia1-masomenos": {
+  "partes": [
+   {
+    "t": "Tranquilo,",
+    "ini": 4.5,
+    "fin": 5.2
+   },
+   {
+    "t": "aquí estoy contigo.",
+    "ini": 5.5,
+    "fin": 6.8
+   }
+  ]
+ },
+ "historia1-mal": {
+  "partes": [
+   {
+    "t": "Lo siento.",
+    "ini": 1.9,
+    "fin": 2.7
+   },
+   {
+    "t": "Respira hondo, vamos de a poco.",
+    "ini": 3.1,
+    "fin": 5.2
+   }
+  ]
  }
 }
