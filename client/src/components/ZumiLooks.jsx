@@ -11,6 +11,19 @@ import VOCES from '../data/vocesClips.json'
 // Doblaje: lo que ZUMI dice en cada clip (src/data/vocesClips.json), con su voz ya grabada y calzada con
 // su boca (public/zumi/looks/voces, hecho por scripts/voces-clips.py). `desde` es el instante del video
 // en que abre la boca; ahí entra la voz.
+// Saludos grabados diciendo un nombre: [clip, ms en que abre la boca]. Si te llamas así, ZUMI usa TU toma
+// (la boca dice exactamente tu nombre); con otro nombre usa una cualquiera, que calza parecido.
+const SALUDOS_NOMBRE = {
+  ignacia: ['deportivo-hola-ignacia', 3950],
+  ignacio: ['deportivo-hola-ignacio', 1150],
+  daniel: ['deportivo-hola-daniel', 1700],
+  daniela: ['deportivo-hola-daniela', 1300],
+}
+function saludoConNombre(nombre) {
+  const k = nombre.trim().split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const todos = Object.values(SALUDOS_NOMBRE)
+  return SALUDOS_NOMBRE[k] ?? todos[Math.floor(Math.random() * todos.length)]
+}
 const BASE_VOCES = `${import.meta.env.BASE_URL}zumi/looks/voces/`
 function linea(clave) {
   const v = VOCES[clave]
@@ -135,10 +148,8 @@ export const LOOKS = [
       get noche() {
         const n = nombrePreferido()
         if (!n) return linea('deportivo-hola')
-        // dos tomas: en una entra caminando y saluda al final; en la otra saluda de inmediato con la mano
-        return Math.random() < 0.5
-          ? { clip: 'deportivo-hola-nombre', frase: `¡Hola, ${n}!`, desde: 3950 }
-          : { clip: 'deportivo-hola-nombre2', frase: `¡Hola, ${n}!`, desde: 1150 }
+        const [clip, desde] = saludoConNombre(n)
+        return { clip, frase: `¡Hola, ${n}!`, desde }
       },
     },
     // te recuerda tomar agua: al tocarlo o de vez en cuando, y siempre que hace calor
