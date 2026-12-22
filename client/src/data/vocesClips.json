@@ -273,5 +273,14 @@
     "fin": 7.3
    }
   ]
+ },
+ "deportivo-sismo-despues": {
+  "partes": [
+   {
+    "t": "Ya pasó. Avisa a tu familia que estás bien.",
+    "ini": 4.3,
+    "fin": 7.4
+   }
+  ]
  }
 }

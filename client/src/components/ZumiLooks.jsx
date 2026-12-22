@@ -192,7 +192,11 @@ const DE_CERCA = {
 // Tomas anchas (1280×720) vistas en pantalla vertical: solo cabe una franja, así que la cámara hace un
 // paneo siguiendo la acción. Cada punto: [avance del clip 0-1, posición horizontal del encuadre en %].
 // Continuidad: después de un clip viene otro que cuenta lo que sigue (pregunta qué vas a comer → cocina).
-const SIGUE = { 'mezclilla-comer': 'mezclilla-ramen' }
+const SIGUE = {
+  'mezclilla-comer': 'mezclilla-ramen',
+  // después del sismo sale de la mesa y recuerda avisar a la familia
+  'deportivo-sismo': 'deportivo-sismo-despues',
+}
 const PANEOS = {
   'mezclilla-asado': [
     [0, 22], // parte mostrando a los amigos en la cancha
@@ -218,6 +222,14 @@ const PANEOS = {
     [0.35, 43], // lo sigue mientras gatea hacia la mesa
     [0.5, 50], // bajo la mesa, de frente
     [1, 50],
+  ],
+  'deportivo-sismo-despues': [
+    [0, 43], // sale de debajo de la mesa
+    [0.15, 65],
+    [0.25, 80], // se para junto a la ventana
+    [0.4, 68],
+    [0.6, 54], // de frente, con el teléfono
+    [1, 53],
   ],
   'mezclilla-ramen': [
     [0, 44], // parte en la olla y los fideos
