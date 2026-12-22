@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMundoTactil } from '../hooks/useMundoTactil'
 import { useBocaDeVideo } from '../hooks/useBocaDeVideo'
-import { prepararVoz } from '../services/narrador'
+import { nombrePreferido, prepararVoz } from '../services/narrador'
 import ZumiCaraViva from './ZumiCaraViva'
 import { esDeDia } from '../services/momento'
 import VOCES from '../data/vocesClips.json'
@@ -128,7 +128,19 @@ export const LOOKS = [
     videos: { noche: ['deportivo-humitas', 'deportivo-camina'] },
     habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     // se presenta al elegirlo (clip de Angel, 15-dic: dice «Hola, vamos a conocernos. Yo soy ZUMI»)
-    saludo: { dia: linea('deportivo-hola'), noche: linea('deportivo-hola') },
+    // De noche saluda por tu nombre: entra caminando, levanta la mano y dice «¡Hola, …!» (el clip se grabó
+    // diciendo «Hola, Ignacia»; con otro nombre la boca calza casi igual). Sin nombre guardado, el saludo de siempre.
+    saludo: {
+      dia: linea('deportivo-hola'),
+      get noche() {
+        const n = nombrePreferido()
+        if (!n) return linea('deportivo-hola')
+        // dos tomas: en una entra caminando y saluda al final; en la otra saluda de inmediato con la mano
+        return Math.random() < 0.5
+          ? { clip: 'deportivo-hola-nombre', frase: `¡Hola, ${n}!`, desde: 3950 }
+          : { clip: 'deportivo-hola-nombre2', frase: `¡Hola, ${n}!`, desde: 1150 }
+      },
+    },
     // te recuerda tomar agua: al tocarlo o de vez en cuando, y siempre que hace calor
     dichos: [linea('deportivo-agua')],
     especiales: { calor: linea('deportivo-agua@calor') },
