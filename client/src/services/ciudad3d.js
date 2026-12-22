@@ -226,7 +226,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     g.position.set(x, altura(x, z), z)
     escena.add(g)
   }
-  letrero(0, -3)
+  letrero(0, -4.5)
   letrero(MUNDO.cerro.x, MUNDO.cerro.z)
 
   // ---- Edificios (una sola malla instanciada) y sus cajas de choque
