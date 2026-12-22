@@ -288,6 +288,14 @@ export const MATICES = {
   canchero:
     ' Exagera como un personaje de dibujos animados, voz algo aguda y muy expresiva. Es súper extrovertido y canchero: el amigo bromista y seguro de sí mismo, con chispa y picardía, se ríe de sus propias tallas, exclama y cambia de tono con mucha actitud, rápido y con energía.',
   tierno: ' Tierno y dulce como un peluche, voz aguda de niño chico, cariñosa y risueña.',
+  // Propuesta de identidad (22-dic): un mismo carácter —cálido, cercano y despierto, chileno, joven, con
+  // chispa pero no payaso— en tres registros. Solo para comparar en zumichile.com/voces; ZUMI sigue en «canchero».
+  cercano:
+    ' Es un personaje animado joven, cálido y cercano, con chispa: habla como un buen amigo que sabe y te cuida, alegre y liviano, sonriendo al hablar, con ritmo ágil pero sin apuro. Expresivo sin exagerar ni chillar; no es un payaso.',
+  cuidado:
+    ' Es el mismo personaje animado, cálido y cercano, ahora hablando con ternura y calma a alguien que lo necesita: más lento y suave, voz baja y acogedora, con pausas, como quien acompaña. Sin bromas ni risas.',
+  alerta:
+    ' Es el mismo personaje animado, cálido y cercano, ahora dando una instrucción de seguridad: claro, firme y tranquilo, pronunciando cada palabra, sin apurarse y sin asustar. Serio, sin bromas ni risas, transmite confianza.',
 }
 
 export async function sintetizar(texto, { matiz, voz, guardar = true } = {}) {

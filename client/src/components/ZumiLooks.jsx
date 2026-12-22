@@ -35,11 +35,23 @@ function saludoConNombre(nombre) {
 const HISTORIAS = {
   invierno: {
     noche: {
+      alAbrir: true, // empieza sola al llegar al look (en vez del saludo)
       pregunta: 'historia1-pregunta',
       opciones: [
         { texto: 'Bien', clip: 'historia1-bien' },
         { texto: 'Más o menos', clip: 'historia1-masomenos' },
         { texto: 'Mal', clip: 'historia1-mal' },
+      ],
+    },
+  },
+  // Deportivo saluda primero (por tu nombre); su conversación empieza al tocarlo
+  deportivo: {
+    noche: {
+      pregunta: 'historia2-pregunta',
+      opciones: [
+        { texto: 'Sí', clip: 'historia2-si' },
+        { texto: 'No', clip: 'historia2-no' },
+        { texto: 'No sé', clip: 'historia2-nose' },
       ],
     },
   },
@@ -474,7 +486,7 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
       } catch {
         /* sin almacenamiento */
       }
-      if (historiaDe(lk)) empezarHistoria(lk)
+      if (historiaDe(lk)?.alAbrir || !s) empezarHistoria(lk)
       else decirConClip(s)
     }
     t1 = setTimeout(probar, espera)

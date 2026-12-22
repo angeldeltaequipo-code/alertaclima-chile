@@ -375,5 +375,41 @@
     "fin": 5.2
    }
   ]
+ },
+ "historia2-pregunta": {
+  "partes": [
+   {
+    "t": "¿Tienes lista tu mochila de emergencia?",
+    "ini": 2.5,
+    "fin": 5.6
+   }
+  ]
+ },
+ "historia2-si": {
+  "partes": [
+   {
+    "t": "¡Excelente! Revísala cada seis meses.",
+    "ini": 0.5,
+    "fin": 3.2
+   }
+  ]
+ },
+ "historia2-no": {
+  "partes": [
+   {
+    "t": "Partamos hoy: agua, linterna y botiquín.",
+    "ini": 1.8,
+    "fin": 5.2
+   }
+  ]
+ },
+ "historia2-nose": {
+  "partes": [
+   {
+    "t": "Te cuento qué lleva, es fácil.",
+    "ini": 1.5,
+    "fin": 4.2
+   }
+  ]
  }
 }

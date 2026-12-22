@@ -36,7 +36,7 @@ button[disabled]{background:#b9c3cc;cursor:wait}
 <body>
 <main class="envoltura">
   <div class="marca"><img src="/img/zumi-icono-64.png" alt="">ZUMI</div>
-  <h1>ZUMI en modo caricatura</h1>
+  <h1>La voz de ZUMI</h1>
   <p class="lead">Achird en cuatro estilos de dibujo animado, y otras voces animadas para comparar. Todas con acento chileno. Toca ▶ en cada una. La primera vez puede tardar unos segundos en empezar a sonar.</p>
   <p class="frase" id="frase"></p>
   <div class="lista" id="lista"></div>
@@ -46,6 +46,14 @@ button[disabled]{background:#b9c3cc;cursor:wait}
 const API = 'https://alertaclima-api.onrender.com'
 const FRASE = '¡Holaaa! Soy ZUMI, tu panda rojo. Oye, hoy en Linares va a estar soleado, así que el paraguas lo dejamos en la casa, ¿ya po? ¡Cuídate harto, nos vemos al tiro!'
 // [voz, modo, título, descripción]
+// Propuesta de identidad: un mismo carácter en tres registros (cada uno con una frase de su momento).
+// [voz, modo, título, descripción, frase propia]
+const IDENTIDAD = [
+  ['Autonoe', 'cercano', '1 · Día a día', 'Alegre y liviano, cercano. Para el clima, los saludos y los datos curiosos.', '¡Hola! Soy ZUMI. Hoy en Linares va a estar soleado, así que el paraguas se queda en la casa. ¡Que tengas un lindo día!'],
+  ['Autonoe', 'cuidado', '2 · Cuidado', 'Más lento y suave. Para cuando alguien está mal, o para las buenas noches.', 'Lo siento. Respira hondo, vamos de a poco. Aquí estoy contigo.'],
+  ['Autonoe', 'alerta', '3 · Alerta', 'Claro, firme y sin bromas. Para sismos, tsunami y cortes de luz.', 'Está temblando. Agáchate, cúbrete y afírmate. Cuando pase, avisa a tu familia que estás bien.'],
+  ['Autonoe', 'canchero', 'Como habla hoy · la misma frase de alerta', 'El estilo actual (caricatura bromista), para comparar con el registro 3.', 'Está temblando. Agáchate, cúbrete y afírmate. Cuando pase, avisa a tu familia que estás bien.'],
+]
 const VOCES = [
   ['Autonoe', 'canchero', 'Autonoe canchero', 'La elegida, más extrovertida y bromista: así hablará ZUMI'],
   ['Autonoe', 'caricatura', 'Autonoe caricatura', 'La que elegiste'],
@@ -66,14 +74,18 @@ const VOCES = [
 ]
 document.getElementById('frase').textContent = '«' + FRASE + '»'
 const lista = document.getElementById('lista')
-for (const [nombre, modo, titulo, desc] of VOCES) {
+const h = (t) => { const e = document.createElement('h2'); e.textContent = t; e.style.cssText = 'margin:26px 0 4px;font-size:22px'; lista.appendChild(e) }
+h('La identidad de ZUMI: un carácter, tres registros')
+for (const fila of [...IDENTIDAD, null, ...VOCES]) {
+  if (!fila) { h('Estilos de caricatura (los de antes)'); continue }
+  const [nombre, modo, titulo, desc, frase] = fila
   const art = document.createElement('article')
   art.className = 'voz'
   art.innerHTML = `<div class="datos"><h2></h2><p></p><audio controls preload="none"></audio></div>`
   art.querySelector('h2').textContent = titulo
-  art.querySelector('p').textContent = desc
+  art.querySelector('p').textContent = frase ? `${desc} «${frase}»` : desc
   const a = art.querySelector('audio')
-  a.src = `${API}/api/voz?t=${encodeURIComponent(FRASE)}&voz=${nombre}${modo ? `&matiz=${modo}` : ''}&f=mp3`
+  a.src = `${API}/api/voz?t=${encodeURIComponent(frase ?? FRASE)}&voz=${nombre}${modo ? `&matiz=${modo}` : ''}&f=mp3`
   a.addEventListener('play', () => document.querySelectorAll('audio').forEach((o) => o !== a && o.pause()))
   lista.appendChild(art)
 }
