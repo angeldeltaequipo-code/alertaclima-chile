@@ -40,7 +40,7 @@ const PanelEvacuacion = lazySeguro(() => import('./components/PanelEvacuacion'))
 const ControlesMapa = lazySeguro(() => import('./components/ControlesMapa'))
 const ViajeZumi = lazySeguro(() => import('./components/ViajeZumi'))
 const ViajeCine = lazySeguro(() => import('./components/ViajeCine'))
-const CuidaZumi = lazySeguro(() => import('./components/CuidaZumi'))
+const CiudadZumi = lazySeguro(() => import('./components/CiudadZumi'))
 const GPSFamiliar = lazySeguro(() => import('./components/GPSFamiliar'))
 import { fijarAmbiente } from './services/musica'
 import { usePlan } from './hooks/usePlan'
@@ -993,7 +993,7 @@ export default function App() {
           )}
           {cuidar && (
             <Suspense fallback={null}>
-              <CuidaZumi onCerrar={() => setCuidar(false)} ahora={condicionesActuales(clima.datos?.ahora, obs)} horas={clima.datos?.horas} />
+              <CiudadZumi onCerrar={() => setCuidar(false)} />
             </Suspense>
           )}
           {cine && (

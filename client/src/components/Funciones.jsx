@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from 'react'
 import Hoja from './Hoja'
 import { leerGrupo } from '../services/familiaGPS'
 import { hablar } from '../services/narrador'
-import { cargar, nivelDe, pendientesHoy } from '../services/cuidado'
+import { cargar, nivelDe } from '../services/cuidado'
 
 /** «Nivel 3 · Explorador · 2 misiones hoy», o nada si todavía no ha jugado. */
 function f_juego() {
@@ -12,8 +12,13 @@ function f_juego() {
     const e = cargar()
     if (!e.xp) return null
     const n = nivelDe(e.xp)
-    const p = pendientesHoy(e)
-    return `Nivel ${n.numero} · ${n.titulo} · ${p ? `${p} ${p === 1 ? 'misión' : 'misiones'} por hacer` : 'todo listo por hoy'}`
+    let m = 0
+    try {
+      m = JSON.parse(localStorage.getItem('ac:zumi:ciudad'))?.mision ?? 0
+    } catch {
+      /* sin partida */
+    }
+    return `Nivel ${n.numero} · ${n.titulo} · ${m >= 4 ? 'ciudad segura: junta las estrellas' : `vas en la misión ${m + 1} de 5`}`
   } catch {
     return null
   }
@@ -22,12 +27,12 @@ function f_juego() {
 // Cada servicio dice para qué sirve en una frase simple, y ZUMI lo explica en voz alta si tocas 🔊.
 // Pensado para que cualquier persona, de cualquier edad, entienda qué hace cada cosa antes de abrirla.
 const FUNCIONES = [
-  // El juego: cuidar a ZUMI es prepararse para una emergencia (misiones, niveles y medallas)
+  // El juego: «ZUMI: Ciudad Segura», un mundo 3D con misiones de emergencia (components/CiudadZumi.jsx)
   {
     id: 'cuidar',
-    titulo: 'Cuida a ZUMI',
-    sub: 'Misiones para prepararte: sube de nivel y gana medallas.',
-    voz: 'Este es nuestro juego. Cumple misiones como un simulacro de sismo o revisar tu mochila de emergencia, y subimos de nivel juntos.',
+    titulo: 'ZUMI: Ciudad Segura',
+    sub: 'El juego: recorre la ciudad en 3D y supera 5 misiones de emergencia.',
+    voz: 'Este es mi juego. Recorres mi ciudad a pie o en bicicleta y superas cinco misiones: armar la mochila, protegerte en un sismo, reunir a los vecinos y evacuar ante un tsunami.',
     acento: 'cuidar',
   },
   {

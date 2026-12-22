@@ -2097,3 +2097,13 @@ button:active .nav-centro { transform: scale(0.94); }
 .historia-opcion:nth-child(3) { animation-delay: 0.14s; }
 @keyframes historia-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .historia-opcion { animation: none; } }
+
+/* «ZUMI: Ciudad Segura» — HUD del juego */
+.ciudad-zumi .ciudad-panel { background: rgb(10 20 16 / 0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 4px 18px rgb(0 0 0 / 0.35); }
+.ciudad-zumi .ciudad-boton { color: #fff; box-shadow: 0 6px 0 rgb(0 0 0 / 0.35), 0 10px 22px rgb(0 0 0 / 0.4); transition: transform 0.08s; }
+.ciudad-zumi .ciudad-boton:active { transform: translateY(4px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.35); }
+.ciudad-zumi .ciudad-late { animation: ciudad-late 0.5s ease-in-out infinite alternate; }
+@keyframes ciudad-late { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.12); } }
+.ciudad-zumi .ciudad-cartel { animation: ciudad-cartel 0.4s cubic-bezier(.2,1.4,.4,1) both; box-shadow: 0 18px 50px rgb(0 0 0 / 0.5); }
+@keyframes ciudad-cartel { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ciudad-zumi .ciudad-late, .ciudad-zumi .ciudad-cartel { animation: none; } }
