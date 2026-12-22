@@ -257,10 +257,11 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.28, 1.4, 6), new THREE.MeshLambertMaterial({ color: 0x6b4a2b }), 40)
   for (let i = 0; i < 40; i++) {
     let x, z
-    if (i < 8) {
-      const a = (i / 8) * Math.PI * 2
-      x = Math.cos(a) * 8.2
-      z = Math.sin(a) * 8.2
+    if (i < 4) {
+      // cuatro árboles en las esquinas de la plaza (el centro queda despejado para ver a ZUMI)
+      const a = Math.PI / 4 + (i / 4) * Math.PI * 2
+      x = Math.cos(a) * 8.6
+      z = Math.sin(a) * 8.6
     } else {
       do {
         x = MUNDO.mar + 16 + r() * (MUNDO.max - MUNDO.mar - 24)
@@ -272,7 +273,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     copa.setMatrixAt(i, M)
     M.makeTranslation(x, y + 0.7, z)
     tronco.setMatrixAt(i, M)
-    if (i < 8) cajas.push({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.4, z1: z + 0.4 })
+    if (i < 4) cajas.push({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.4, z1: z + 0.4 })
   }
   escena.add(copa, tronco)
 
@@ -282,7 +283,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }))
   escena.add(sombra)
   const bici = crearBici()
-  const biciPos = { x: 6, z: 7 }
+  const biciPos = { x: 5.5, z: 0 }
   escena.add(bici)
   const marcador = (color) => {
     const g = new THREE.Group()
@@ -331,7 +332,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
 
   // ---- Estado del juego
   const E = {
-    x: 0, z: 6, dir: Math.PI, vel: 0, yaw: Math.PI, t: 0,
+    x: 0, z: 3, dir: Math.PI, vel: 0, yaw: Math.PI, t: 0,
     mando: { x: 0, y: 0 }, corre: false, enBici: false,
     mision: Math.min(4, guardado.mision ?? 0), fase: 'inicio', tiempo: 0, limite: 0,
     estrellas: 0, temblor: 0, olaX: MUNDO.mar - T / 2, aviso: 0, cercaDe: null, pausa: false,
@@ -403,7 +404,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     setTimeout(() => {
       if (muerto) return
       E.x = 0
-      E.z = 6
+      E.z = 3
       empezar(E.mision)
     }, 3600)
   }
@@ -477,7 +478,13 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       d = Math.atan2(Math.sin(d), Math.cos(d))
       E.yaw += d * Math.min(1, dt * 1.6)
     }
-    const lejosCam = E.enBici ? 11.5 : 9
+    // la cámara se acerca si quedaría dentro de un edificio (al doblar una esquina)
+    let lejosCam = E.enBici ? 11.5 : 9
+    for (; lejosCam > 3; lejosCam -= 1.5) {
+      const cx = E.x - Math.sin(E.yaw) * lejosCam
+      const cz = E.z - Math.cos(E.yaw) * lejosCam
+      if (!cajas.some((c) => cx > c.x0 - 0.6 && cx < c.x1 + 0.6 && cz > c.z0 - 0.6 && cz < c.z1 + 0.6)) break
+    }
     const tiembla = E.temblor ? (Math.sin(E.t * 47) + Math.sin(E.t * 31)) * 0.16 * E.temblor : 0
     camara.position.lerp(v3.set(E.x - Math.sin(E.yaw) * lejosCam + tiembla, y + 5.2 + Math.abs(tiembla), E.z - Math.cos(E.yaw) * lejosCam), Math.min(1, dt * 6))
     camara.lookAt(E.x, y + 1.6, E.z)
@@ -602,7 +609,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       E.estrellas = 0
       E.enBici = false
       E.x = 0
-      E.z = 6
+      E.z = 3
       empezar(0)
     },
     /** Para el minimapa: dónde está ZUMI y hacia dónde hay que ir. */
