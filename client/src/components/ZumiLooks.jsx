@@ -144,7 +144,9 @@ export const LOOKS = [
     nombre: 'Deportivo',
     // de noche, cada tanto se le ve comiendo humitas (sin hablar: está comiendo)
     // …o caminando por la casa hacia ti (la cámara lo sigue)
-    videos: { noche: ['deportivo-humitas', 'deportivo-camina', 'deportivo-camina2'] },
+    videos: { noche: ['deportivo-humitas', 'deportivo-camina', 'deportivo-camina2', 'deportivo-mochila'] },
+    // al tocarlo, celebra con confeti
+    toque: 'deportivo-celebra',
     habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     // se presenta al elegirlo (clip de Angel, 15-dic: dice «Hola, vamos a conocernos. Yo soy ZUMI»)
     // De noche saluda por tu nombre: entra caminando, levanta la mano y dice «¡Hola, …!» (el clip se grabó
@@ -153,7 +155,8 @@ export const LOOKS = [
       dia: linea('deportivo-hola'),
       get noche() {
         const n = nombrePreferido()
-        if (!n) return linea('deportivo-hola')
+        // sin nombre guardado: una de sus tres tomas saludando («¡Hola! ¿Cómo estás?»)
+        if (!n) return linea(`deportivo-hola-${'abc'[Math.floor(Math.random() * 3)]}`)
         const [clip, desde, mas = ''] = saludoConNombre(n)
         return { clip, frase: `¡Hola, ${n}!${mas}`, desde }
       },
@@ -161,7 +164,7 @@ export const LOOKS = [
     // te recuerda tomar agua: al tocarlo o de vez en cuando, y siempre que hace calor
     dichos: [linea('deportivo-agua')],
     // de noche, a veces da un consejo mirando a cámara
-    dichosNoche: [linea('deportivo-consejo')],
+    dichosNoche: [linea('deportivo-consejo'), linea('deportivo-escucha'), linea('deportivo-piensa')],
     // sismo: solo con un sismo de verdad cerca (lo avisa la app). Se mete bajo la mesa y lo dice.
     especiales: { calor: linea('deportivo-agua@calor'), sismo: linea('deportivo-sismo') },
   },
@@ -224,12 +227,21 @@ const PANEOS = {
     [1, 50],
   ],
   'deportivo-sismo-despues': [
-    [0, 43], // sale de debajo de la mesa
-    [0.15, 65],
-    [0.25, 80], // se para junto a la ventana
-    [0.4, 68],
-    [0.6, 54], // de frente, con el teléfono
-    [1, 53],
+    [0, 35], // sale de debajo de la mesa
+    [0.2, 58], // se para
+    [0.3, 50],
+    [0.5, 38], // busca el teléfono en el escritorio
+    [0.65, 50], // llama, de frente
+    [1, 50],
+  ],
+  'deportivo-hola-a': [
+    [0, 57],
+    [0.5, 50],
+    [1, 50],
+  ],
+  'deportivo-mochila': [
+    [0, 55],
+    [1, 55],
   ],
   'mezclilla-ramen': [
     [0, 44], // parte en la olla y los fideos

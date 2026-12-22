@@ -277,9 +277,88 @@
  "deportivo-sismo-despues": {
   "partes": [
    {
-    "t": "Ya pasó. Avisa a tu familia que estás bien.",
-    "ini": 4.3,
-    "fin": 7.4
+    "t": "Ya pasó. Avisa a tu familia.",
+    "ini": 5.8,
+    "fin": 7.7
+   }
+  ]
+ },
+ "deportivo-hola-a": {
+  "partes": [
+   {
+    "t": "¡Hola!",
+    "ini": 4.6,
+    "fin": 5.8
+   },
+   {
+    "t": "¿Cómo estás?",
+    "ini": 6.4,
+    "fin": 7.2
+   }
+  ]
+ },
+ "deportivo-hola-b": {
+  "partes": [
+   {
+    "t": "¡Hola!",
+    "ini": 4.6,
+    "fin": 5.5
+   },
+   {
+    "t": "¿Cómo estás?",
+    "ini": 5.9,
+    "fin": 6.6
+   }
+  ]
+ },
+ "deportivo-hola-c": {
+  "partes": [
+   {
+    "t": "¡Hola!",
+    "ini": 4.9,
+    "fin": 5.8
+   },
+   {
+    "t": "¿Cómo estás?",
+    "ini": 6.5,
+    "fin": 7.1
+   }
+  ]
+ },
+ "deportivo-piensa": {
+  "partes": [
+   {
+    "t": "Mmm…",
+    "ini": 3.5,
+    "fin": 4.0
+   },
+   {
+    "t": "¡Ya sé! Pregúntame lo que quieras.",
+    "ini": 5.8,
+    "fin": 8.0
+   }
+  ]
+ },
+ "deportivo-celebra": {
+  "partes": [
+   {
+    "t": "¡Lo lograste!",
+    "ini": 2.0,
+    "fin": 3.5
+   }
+  ]
+ },
+ "deportivo-escucha": {
+  "partes": [
+   {
+    "t": "Te escucho.",
+    "ini": 5.8,
+    "fin": 6.5
+   },
+   {
+    "t": "Cuéntame.",
+    "ini": 6.8,
+    "fin": 7.6
    }
   ]
  }
