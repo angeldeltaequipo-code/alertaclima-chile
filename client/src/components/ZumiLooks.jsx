@@ -144,7 +144,7 @@ export const LOOKS = [
     nombre: 'Deportivo',
     // de noche, cada tanto se le ve comiendo humitas (sin hablar: está comiendo)
     // …o caminando por la casa hacia ti (la cámara lo sigue)
-    videos: { noche: ['deportivo-humitas', 'deportivo-camina'] },
+    videos: { noche: ['deportivo-humitas', 'deportivo-camina', 'deportivo-camina2'] },
     habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     // se presenta al elegirlo (clip de Angel, 15-dic: dice «Hola, vamos a conocernos. Yo soy ZUMI»)
     // De noche saluda por tu nombre: entra caminando, levanta la mano y dice «¡Hola, …!» (el clip se grabó
@@ -204,6 +204,11 @@ const PANEOS = {
     [0, 15], // parte al fondo de la sala, a la izquierda
     [0.5, 38],
     [1, 50], // termina de frente, cerca de la cámara
+  ],
+  'deportivo-camina2': [
+    [0, 41], // recorre la casa hasta la chimenea
+    [0.5, 38],
+    [1, 46],
   ],
   'mezclilla-ramen': [
     [0, 44], // parte en la olla y los fideos
