@@ -19,6 +19,7 @@ const SALUDOS_NOMBRE = {
   daniel: ['deportivo-hola-daniel', 1700],
   daniela: ['deportivo-hola-daniela', 1300],
   juanita: ['deportivo-hola-juanita', 800],
+  carlos: ['deportivo-hola-carlos', 800],
 }
 function saludoConNombre(nombre) {
   const k = nombre.trim().split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
