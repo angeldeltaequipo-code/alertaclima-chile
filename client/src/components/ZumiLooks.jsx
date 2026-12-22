@@ -20,6 +20,8 @@ const SALUDOS_NOMBRE = {
   daniela: ['deportivo-hola-daniela', 1300],
   juanita: ['deportivo-hola-juanita', 800],
   carlos: ['deportivo-hola-carlos', 800],
+  // en esta sigue conversando después del saludo: lleva una frase más
+  juan: ['deportivo-hola-juan', 1300, ' ¿Cómo estás? Qué bueno verte.'],
 }
 function saludoConNombre(nombre) {
   const k = nombre.trim().split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -150,8 +152,8 @@ export const LOOKS = [
       get noche() {
         const n = nombrePreferido()
         if (!n) return linea('deportivo-hola')
-        const [clip, desde] = saludoConNombre(n)
-        return { clip, frase: `¡Hola, ${n}!`, desde }
+        const [clip, desde, mas = ''] = saludoConNombre(n)
+        return { clip, frase: `¡Hola, ${n}!${mas}`, desde }
       },
     },
     // te recuerda tomar agua: al tocarlo o de vez en cuando, y siempre que hace calor
