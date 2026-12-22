@@ -354,14 +354,26 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     const h = historiaDe(x)
     if (!h) return false
     setHistoria(null)
-    const ok = await decirConClip(linea(h.pregunta), true)
+    const ok = await conPaciencia(linea(h.pregunta), x.id)
     if (ok) trasClip.current = () => setHistoria(h)
     return ok
+  }
+  // Si ZUMI está diciendo otra cosa (su saludo, lo que dice al tocarlo), la pieza espera su turno
+  // en vez de perderse: reintenta unos segundos mientras siga en el mismo look.
+  const conPaciencia = async (d, lookDe) => {
+    for (let n = 0; n < 14; n++) {
+      if (lkRef.current.id !== lookDe) return false
+      if (!hablandoRef.current && !ocupadoClip.current && !document.hidden) {
+        if (await decirConClip(d, true)) return true
+      }
+      await new Promise((ok) => setTimeout(ok, 900))
+    }
+    return false
   }
   const responder = (o) => {
     setHistoria(null)
     solos.current = 0
-    decirConClip(linea(o.clip), true)
+    conPaciencia(linea(o.clip), lk.id)
   }
   const ocupadoClip = useRef(false)
   const solos = useRef(0) // gestos sueltos seguidos sin que nadie interactúe
@@ -376,7 +388,8 @@ export default function ZumiLooks({ onTocar, hablando = false, modo = null, look
     }
     if (!onDecir) return false
     ocupadoClip.current = true
-    const lista = await prepararVoz(d.frase, 12000, d.audio)
+    // en una historia no se hace esperar: si la voz no llega en 3,5 s, corre con la frase escrita
+    const lista = await prepararVoz(d.frase, igual ? 3500 : 12000, d.audio)
     ocupadoClip.current = false
     if (hablandoRef.current || document.hidden) return false
     if (!lista) {
