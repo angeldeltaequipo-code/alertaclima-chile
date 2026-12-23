@@ -27,6 +27,13 @@ export default function Porton({ cuenta, estado, onReintentar, invitacion = null
   const [escena] = useState(() => (esDeDia() ? 'sala' : 'noche'))
   const [gesto, setGesto] = useState('saludo')
   const caja = useRef(null)
+  // si la conexión tarda (servidor despertando), se dice; así la espera no parece un error
+  const [lento, setLento] = useState(false)
+  useEffect(() => {
+    if (estado !== 'cargando') return setLento(false)
+    const t = setTimeout(() => setLento(true), 6000)
+    return () => clearTimeout(t)
+  }, [estado])
   useEffect(() => {
     caja.current?.focus({ preventScroll: true })
     const libre = ocupar('porton') // ZUMI no habla ni saluda mientras el portón está cerrado
@@ -78,7 +85,7 @@ export default function Porton({ cuenta, estado, onReintentar, invitacion = null
         <div className={`mt-4 ${nativa && ios ? 'min-h-[118px]' : 'min-h-[56px]'}`}>
           {estado === 'cargando' && (
             <div className="mx-auto flex min-h-12 max-w-[360px] items-center justify-center rounded-full bg-white/10 text-[15px] text-white/80" aria-live="polite">
-              Conectando con ZUMI…
+              {lento ? 'ZUMI está despertando… unos segundos más' : 'Conectando con ZUMI…'}
             </div>
           )}
           {estado === 'sin-sesion' && (
@@ -104,6 +111,12 @@ export default function Porton({ cuenta, estado, onReintentar, invitacion = null
               <button type="button" onClick={onReintentar} className="mt-3 min-h-12 w-full rounded-full bg-white text-[17px] font-semibold text-black">
                 Reintentar
               </button>
+              {/* nadie queda afuera por un servidor caído: se puede mirar igual, y el SOS sigue a mano */}
+              {!invitacion && (
+                <button type="button" onClick={cuenta.entrarComoInvitado} className="mt-2.5 min-h-12 w-full rounded-full border border-white/30 text-[16px] font-semibold text-white">
+                  Mirar primero sin cuenta
+                </button>
+              )}
             </div>
           )}
           <p className="mx-auto mt-2.5 max-w-[360px] text-center text-[12px] leading-snug text-white/60">

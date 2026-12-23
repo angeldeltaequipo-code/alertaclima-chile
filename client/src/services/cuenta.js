@@ -8,7 +8,8 @@ let config = null
 export async function configCuenta() {
   if (config) return config
   if (!API_URL) return (config = { activa: false })
-  const r = await fetch(`${API_URL}/api/cuenta/config`)
+  // con límite: si el servidor está despertando, la consulta no se queda colgada para siempre
+  const r = await fetch(`${API_URL}/api/cuenta/config`, { signal: AbortSignal.timeout(25000) })
   if (!r.ok) throw new Error('No se pudo consultar el servidor')
   config = await r.json()
   return config

@@ -30,12 +30,27 @@ export function useCuenta({ enLinea }) {
     []
   )
 
+  // El servidor gratuito se duerme si nadie lo visita y tarda cerca de un minuto en despertar. En vez de
+  // mostrar un error al primer intento, se insiste con paciencia (unos 80 s) y recién ahí se avisa.
   useEffect(() => {
     if (!enLinea || config) return
     setFallo(false)
-    C.configCuenta()
-      .then(setConfig)
-      .catch(() => setFallo(true))
+    let vivo = true
+    let t = null
+    const esperas = [2000, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 15000]
+    const probar = (n) =>
+      C.configCuenta()
+        .then((c) => vivo && setConfig(c))
+        .catch(() => {
+          if (!vivo) return
+          if (n >= esperas.length) return setFallo(true)
+          t = setTimeout(() => probar(n + 1), esperas[n])
+        })
+    probar(0)
+    return () => {
+      vivo = false
+      clearTimeout(t)
+    }
   }, [enLinea, config, intento])
 
   // Al abrir la app se confirma que la sesión sigue válida.

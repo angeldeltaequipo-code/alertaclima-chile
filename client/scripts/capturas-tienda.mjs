@@ -28,6 +28,7 @@ async function captura(nombre, accion, prep) {
     localStorage.setItem('ac:zumi:presentado', 'true')
     localStorage.setItem('ac:nombre', JSON.stringify('Angel'))
     localStorage.setItem('ac:paseo-voz', '0')
+    localStorage.setItem('ac:invitado', 'true') // pasa el portón mirando sin cuenta
   })
   if (prep) await ctx.addInitScript(prep)
   const p = await ctx.newPage()
@@ -101,5 +102,11 @@ await captura('paseo', async (p) => {
   st.textContent = '.paseo-cuenta{display:none!important}'
   document.head.append(st)
 }))
+
+await captura('juego', async (p) => {
+  await espera(5000)
+  await p.evaluate(() => window.dispatchEvent(new CustomEvent('ac:cuidar')))
+  await espera(14000)
+})
 
 await b.close()

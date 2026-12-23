@@ -1,17 +1,33 @@
 # Mantiene despierto el servidor gratuito de Render: si pasa 15 minutos sin visitas se duerme,
 # tarda casi un minuto en despertar y olvida las ubicaciones de las familias (están en memoria).
-# Un llamado cada 10 minutos lo mantiene listo. (Un solo servicio gratis encendido todo el mes
-# usa unas 744 de las 750 horas gratuitas de Render.)
+# GitHub no cumple un cron de cada 10 minutos (en la práctica corría cada 5 a 7 horas y el servidor
+# pasaba dormido). Por eso cada ejecución se queda llamando cada 9 minutos durante casi 6 horas y,
+# al terminar, lanza la siguiente. El cron queda de respaldo por si la cadena se corta.
+# (Un solo servicio gratis encendido todo el mes usa unas 744 de las 750 horas gratuitas de Render.)
 name: Despertar servidor
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '17 */2 * * *'
   workflow_dispatch:
+permissions:
+  actions: write
+concurrency:
+  group: despertar
+  cancel-in-progress: false
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 355
     steps:
-      - name: Llamar al servidor
+      - name: Llamar al servidor cada 9 minutos
         run: |
-          curl -fsS -m 90 -o /dev/null -w "HTTP %{http_code} en %{time_total}s\n" "${{ vars.API_URL || 'https://alertaclima-api.onrender.com' }}/api/salud" || echo "El servidor no respondió (puede estar despertando)"
+          URL="${{ vars.API_URL || 'https://alertaclima-api.onrender.com' }}/api/salud"
+          for i in $(seq 1 38); do
+            curl -fsS -m 90 -o /dev/null -w "$(date -u +%H:%M) HTTP %{http_code} en %{time_total}s\n" "$URL" || echo "$(date -u +%H:%M) no respondió (puede estar despertando)"
+            sleep 540
+          done
+      - name: Lanzar la siguiente
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/despertar.yml/dispatches" -f ref=main
