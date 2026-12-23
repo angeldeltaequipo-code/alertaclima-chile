@@ -13,6 +13,7 @@ import VOCES from '../data/vocesClips.json'
 // en que abre la boca; ahí entra la voz.
 // Saludos grabados diciendo un nombre: [clip, ms en que abre la boca]. Si te llamas así, ZUMI usa TU toma
 // (la boca dice exactamente tu nombre); con otro nombre usa una cualquiera, que calza parecido.
+const COMO = ' ¿Cómo estás?'
 const SALUDOS_NOMBRE = {
   ignacia: ['deportivo-hola-ignacia', 3950],
   ignacio: ['deportivo-hola-ignacio', 1150],
@@ -24,6 +25,23 @@ const SALUDOS_NOMBRE = {
   carla: ['deportivo-hola-karla', 1300],
   // en esta sigue conversando después del saludo: lleva una frase más
   juan: ['deportivo-hola-juan', 1300, ' ¿Cómo estás? Qué bueno verte.'],
+  // tanda del 21-dic: en estas dice «Hola, …, ¿cómo estás?» (nombre de cada toma sacado de su audio original)
+  trinidad: ['deportivo-hola-trinidad', 3400, COMO],
+  maximiliano: ['deportivo-hola-maximiliano', 4700, COMO],
+  maria: ['deportivo-hola-maria', 3100, COMO],
+  francisco: ['deportivo-hola-francisco', 4400, COMO],
+  jose: ['deportivo-hola-jose', 2000, COMO],
+  constanza: ['deportivo-hola-constanza', 2900, COMO],
+  nicolas: ['deportivo-hola-nicolas', 2800, COMO],
+  camila: ['deportivo-hola-camila', 4900, COMO],
+  benjamin: ['deportivo-hola-benjamin', 4900, COMO],
+  martina: ['deportivo-hola-martina', 4200, COMO],
+  florencia: ['deportivo-hola-florencia', 3800, COMO],
+  agustin: ['deportivo-hola-agustin', 3000, COMO],
+  // las tres tomas del saludo sin nombre se grabaron diciendo estos
+  oscar: ['deportivo-hola-a', 4600, COMO],
+  julieta: ['deportivo-hola-b', 4600, COMO],
+  emilia: ['deportivo-hola-c', 4900, COMO],
 }
 function saludoConNombre(nombre) {
   const k = nombre.trim().split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
