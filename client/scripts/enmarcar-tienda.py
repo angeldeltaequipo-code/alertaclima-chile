@@ -14,7 +14,7 @@ ESCENAS = [
     ('mapa', 'Chile entero,', 'en vivo', 'Radar de lluvia, sismos y reportes de tus vecinos.', 'ok', 'der'),
     ('ruta', 'Viaja con el clima', 'del camino', 'Lluvia, nieve o viento en cada tramo, a la hora que pasas.', 'verano', 'der'),
     ('juego', 'Juega y aprende', 'a cuidarte', 'Ciudad Segura: arma tu mochila y llega a la zona segura.', 'corazon', 'izq'),
-    ('looks', 'Tu ZUMI,', 'con tu estilo', 'Nueve looks para elegir. El que te guste te saluda cada día.', 'leyendo', 'izq'),
+    ('paseo', 'Recorre Chile', 'en 3D', 'Lugares reales con preguntas de ZUMI. Junta sellos en tu pasaporte.', 'leyendo', 'izq'),
 ]
 
 

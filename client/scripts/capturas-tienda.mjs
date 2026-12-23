@@ -53,7 +53,7 @@ await captura('inicio', async (p) => {
 
 await captura('looks', async (p) => {
   await espera(6000)
-  await p.getByRole('button', { name: 'Cambiar el look de ZUMI' }).click()
+  await p.evaluate(() => document.querySelector('.guardarropa-boton')?.click())
   await espera(2500)
 })
 
