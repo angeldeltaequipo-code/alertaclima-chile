@@ -53,14 +53,9 @@ await captura('inicio', async (p) => {
 
 await captura('looks', async (p) => {
   await espera(6000)
-  await p.getByRole('button', { name: 'Looks' }).click()
-  await espera(1200)
-  for (let i = 0; i < 4; i++) {
-    await p.getByRole('button', { name: 'Look siguiente' }).click()
-    await espera(900)
-  }
-  await espera(1500)
-}, charm)
+  await p.getByRole('button', { name: 'Cambiar el look de ZUMI' }).click()
+  await espera(2500)
+})
 
 await captura('riesgos', async (p) => {
   await espera(5000)
@@ -106,7 +101,9 @@ await captura('paseo', async (p) => {
 await captura('juego', async (p) => {
   await espera(5000)
   await p.evaluate(() => window.dispatchEvent(new CustomEvent('ac:cuidar')))
-  await espera(14000)
+  await espera(9000)
+  await p.getByRole('button', { name: /Jugar/ }).click()
+  await espera(9000)
 })
 
 await b.close()
