@@ -31,6 +31,7 @@ async function grabar(nombre, accion, prep) {
     localStorage.setItem('ac:zumi:presentado', 'true')
     localStorage.setItem('ac:nombre', JSON.stringify('Angel'))
     localStorage.setItem('ac:paseo-voz', '0')
+    localStorage.setItem('ac:invitado', 'true') // pasa el portón mirando sin cuenta
   })
   if (prep) await ctx.addInitScript(prep)
   const p = await ctx.newPage()
@@ -51,31 +52,27 @@ async function grabar(nombre, accion, prep) {
   console.log(nombre, 'listo desde', recortes[nombre].toFixed(1), 's')
 }
 
-// 1) Looks de ZUMI: cambia de estilo
-await grabar(
-  'looks',
-  async (p, marcar) => {
-    await espera(6000)
-    await p.getByRole('button', { name: 'Looks' }).click()
-    await espera(1500)
-    marcar()
-    for (let i = 0; i < 6; i++) {
-      await p.getByRole('button', { name: 'Look siguiente' }).click()
-      await espera(1700)
-    }
-  },
-  () => localStorage.setItem('ac:presencia-ahora', 'charm'),
-)
-
-// 2) Charm: ZUMI vivo, reacciona al tocarlo
-await grabar('charm', async (p, marcar) => {
-  await espera(6000)
+// 1) Looks de ZUMI: abre el guardarropa y se cambia de ropa
+await grabar('looks', async (p, marcar) => {
+  await espera(7000)
   marcar()
-  for (let i = 0; i < 4; i++) {
-    await p.mouse.click(195, 380)
-    await espera(2000)
+  for (let i = 1; i <= 5; i++) {
+    await p.evaluate(() => document.querySelector('.guardarropa-boton')?.click())
+    await espera(900)
+    await p.evaluate((n) => document.querySelectorAll('.guardarropa-fila [role="radio"]')[n]?.click(), i)
+    await espera(1900)
   }
-}, () => localStorage.setItem('ac:presencia-ahora', 'charm'))
+})
+
+// 2) ZUMI vivo: reacciona al tocarlo
+await grabar('charm', async (p, marcar) => {
+  await espera(7000)
+  marcar()
+  for (let i = 0; i < 3; i++) {
+    await p.mouse.click(195, 330)
+    await espera(4200)
+  }
+})
 
 // 3) Mapa vivo: globo, Chile y radar
 await grabar('mapa', async (p, marcar) => {
