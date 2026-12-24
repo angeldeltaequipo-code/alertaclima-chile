@@ -33,7 +33,7 @@ ALERTAS QUE SE ENTIENDEN
 Cuando SENAPRED publica una alerta en tu comuna, ZUMI te avisa al instante con una notificación, aunque la app esté cerrada, y te explica qué hacer. Si hay un sismo de magnitud 5 o más cerca, también te avisa, minutos después, con dónde fue y qué hacer. En la app ves además los sismos, los boletines de tsunami del SHOA y el nivel de los volcanes vigilados. Siempre con la fuente oficial.
 
 ZUMI VIVE EN TU TELÉFONO
-Respira, parpadea y reacciona cuando lo tocas. Te cuenta hora a hora qué llevar, cambia con la lluvia, el frío y la noche, y tiene ocho looks para elegir.
+Respira, parpadea y reacciona cuando lo tocas. Te cuenta hora a hora qué llevar, cambia con la lluvia, el frío y la noche, y tiene nueve looks para elegir.
 
 HÁBLALE A ZUMI
 Mantén apretado el botón ZUMI y pídele lo que necesites: «llévame a Concordia 58, Linares», «¿tembló?», «¿dónde hay una farmacia cerca?» o «SOS». La app lo hace por ti. Y si le preguntas si va a llover o qué hacer si tiembla, te responde con su voz.
