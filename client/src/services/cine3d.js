@@ -166,7 +166,11 @@ export class Cine3D {
 
   /** Acercar (f < 1) o alejar (f > 1) la cámara; con límites para no atravesar el suelo ni perderse. */
   acercar(f) {
-    this.zoomMeta = Math.min(1.6, Math.max(0.3, this.zoomMeta * f)) // más cerca que eso la foto aérea ya no da detalle
+    // La maqueta es una foto tomada desde un avión: a menos de ~450 m los árboles y techos se deshacen
+    // en trozos. El acercamiento se detiene justo antes, donde todavía se ve nítida.
+    const { r, h } = this.orbita
+    const minimo = Math.min(1, Math.max(0.3, 450 / Math.hypot(r, h)))
+    this.zoomMeta = Math.min(1.6, Math.max(minimo, this.zoomMeta * f))
   }
 
   soltarTiles() {
