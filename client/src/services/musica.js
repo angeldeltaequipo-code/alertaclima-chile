@@ -155,6 +155,20 @@ function grillos() {
 // Los compone y graba client/scripts/componer-musica.py (composición propia, sin derechos de terceros).
 // Cada tema está hecho para repetirse sin que se note; al cambiar el clima, uno se va y entra el otro.
 const TEMAS = ['despejado', 'nublado', 'lluvia', 'viento', 'noche']
+// «Calma»: en vez del tema del clima suena uno muy lento, con un pulso suave para relajarse (mejor con
+// audífonos). Nunca mientras se maneja: al volante no se pone música para adormecerse.
+const CLAVE_CALMA = 'ac:musica-calma'
+let calma = (() => {
+  try {
+    return localStorage.getItem(CLAVE_CALMA) === 'true'
+  } catch {
+    return false
+  }
+})()
+let conduciendo = false
+let escena = null // el juego pide su propia música («juego», «tension»): suena aunque la de fondo esté apagada
+const temaActual = () => escena ?? (calma && !conduciendo ? 'calma' : TEMAS.includes(ambiente) ? ambiente : 'despejado')
+const debeSonar = () => Boolean(escena) || (activa && ambiente !== 'alerta')
 const grabados = new Map() // ambiente → Promise<AudioBuffer | null>
 let sonando = null // { ambiente, fuente, g }
 
@@ -199,12 +213,12 @@ function callar(seg = 2.5) {
 }
 
 async function componer() {
-  if (!ctx || !activa || ambiente === 'alerta') return callar(1)
-  const a = TEMAS.includes(ambiente) ? ambiente : 'despejado'
+  if (!ctx || !debeSonar()) return callar(1)
+  const a = temaActual()
   if (sonando?.ambiente === a) return
   const buf = await cargarTema(a)
   // mientras cargaba pudo cambiar el clima, apagarse la música o entrar una alerta
-  if (!buf || !activa || ambiente === 'alerta' || (TEMAS.includes(ambiente) ? ambiente : 'despejado') !== a || sonando?.ambiente === a) return
+  if (!buf || !debeSonar() || temaActual() !== a || sonando?.ambiente === a) return
   callar(3)
   const fuente = ctx.createBufferSource()
   fuente.buffer = buf
@@ -212,7 +226,7 @@ async function componer() {
   ;[fuente.loopStart, fuente.loopEnd] = tramo(buf)
   const g = ctx.createGain()
   g.gain.setValueAtTime(0, ctx.currentTime)
-  g.gain.linearRampToValueAtTime(1, ctx.currentTime + 3)
+  g.gain.linearRampToValueAtTime(1, ctx.currentTime + (escena ? 1.2 : 3))
   fuente.connect(g).connect(duck)
   fuente.start(0, fuente.loopStart)
   sonando = { ambiente: a, fuente, g }
@@ -222,7 +236,7 @@ function ponerCapas() {
   const t = ctx.currentTime
   capas.forEach((c) => c.parar(t))
   capas = []
-  if (!activa) return
+  if (!activa || escena || temaActual() === 'calma') return // la lluvia y los grillos acompañan solo al tema del clima
   if (ambiente === 'lluvia') capas.push(lluvia())
   if (ambiente === 'viento') capas.push(viento())
   if (ambiente === 'noche') capas.push(grillos())
@@ -292,4 +306,61 @@ if (typeof window !== 'undefined') {
     if (ctx) ['pointerdown', 'keydown'].forEach((ev) => window.removeEventListener(ev, primero, true))
   }
   ;['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, primero, true))
+}
+
+// ---------- calma ----------
+export const calmaActiva = () => calma
+/** Enciende o apaga el modo calma (y la música, si estaba apagada: pedir calma es pedir que suene). */
+export function activarCalma(v) {
+  calma = Boolean(v)
+  try {
+    localStorage.setItem(CLAVE_CALMA, String(calma))
+  } catch {
+    /* sin almacenamiento */
+  }
+  if (calma && !activa) return activarMusica(true)
+  avisar()
+  if (ctx && activa) {
+    ponerCapas()
+    componer()
+  }
+}
+/** La navegación avisa cuando se está manejando: ahí la calma se cambia por el tema normal del clima. */
+export function fijarConduciendo(v) {
+  if (conduciendo === Boolean(v)) return
+  conduciendo = Boolean(v)
+  if (ctx && activa && calma) {
+    ponerCapas()
+    componer()
+  }
+}
+
+// ---------- la música del juego ----------
+/** «juego», «tension» o null (vuelve a lo de siempre). Llamar desde un toque: los navegadores lo exigen. */
+export function musicaDeEscena(nombre) {
+  if (escena === nombre) return
+  escena = nombre
+  if (nombre) {
+    if (!crear()) return
+    ctx.resume().catch(() => {})
+    ponerCapas()
+    componer()
+    fundir(VOLUMEN, 1)
+  } else if (ctx) {
+    ponerCapas()
+    componer()
+    if (!activa || ambiente === 'alerta') fundir(0, 1.5)
+  }
+}
+/** Un tema corto que suena una vez encima de lo demás (la fanfarria al cumplir una misión). */
+export async function tocarUnaVez(nombre, volumen = 0.6) {
+  if (!crear()) return
+  const buf = await cargarTema(nombre)
+  if (!buf) return
+  const f = ctx.createBufferSource()
+  f.buffer = buf
+  const g = ctx.createGain()
+  g.gain.value = volumen
+  f.connect(g).connect(ctx.destination)
+  f.start()
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { leerMemoria, olvidar, olvidarTodo } from '../services/zumiMemoria'
-import { activarMusica, alCambiarMusica } from '../services/musica'
+import { activarCalma, activarMusica, alCambiarMusica, calmaActiva } from '../services/musica'
 import { esNativa } from '../services/nativo'
 import { useInstalar } from '../hooks/useInstalar'
 import { AjustesNotificaciones } from './Notificaciones'
@@ -71,15 +71,23 @@ function VozDeZumi() {
 }
 
 function MusicaDeFondo() {
-  const [on, setOn] = useState(true)
-  useEffect(() => alCambiarMusica(setOn), [])
+  const [on, setOn] = useState(false)
+  const [calma, setCalma] = useState(calmaActiva())
+  useEffect(() => alCambiarMusica((v) => (setOn(v), setCalma(calmaActiva()))), [])
   return (
     <Seccion titulo="Música de fondo">
       <label className="flex min-h-12 items-center justify-between gap-3">
         <span className="text-[16px]">
-          Música suave que cambia con el clima (lluvia, viento, noche). Baja sola cuando ZUMI habla y se calla si hay una alerta.
+          La banda sonora de ZUMI: su tema cambia con el clima (sol, nubes, lluvia, viento, noche). Baja sola cuando ZUMI habla y se calla si hay una alerta.
         </span>
         <input type="checkbox" role="switch" checked={on} onChange={(e) => activarMusica(e.target.checked)} className="size-6 shrink-0 accent-emerald-500" />
+      </label>
+      <label className="mt-2 flex min-h-12 items-center justify-between gap-3 border-t border-linea pt-2">
+        <span className="text-[16px]">
+          Modo calma: música muy lenta con un pulso suave, para relajarte un rato. Se oye mejor con audífonos.
+          <span className="mt-0.5 block text-[13px] text-texto-2">Es para descansar, no un tratamiento. Mientras ZUMI te guía en una ruta no suena: al volante hay que ir despierto.</span>
+        </span>
+        <input type="checkbox" role="switch" checked={on && calma} onChange={(e) => (activarCalma(e.target.checked), setCalma(e.target.checked))} className="size-6 shrink-0 accent-emerald-500" />
       </label>
     </Seccion>
   )

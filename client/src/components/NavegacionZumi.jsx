@@ -1,6 +1,7 @@
 // Navegación con ZUMI: indicaciones giro a giro por voz, el mapa te sigue, recalcula si te desvías,
 // te avisa del clima que viene en la ruta y te recuerda descansar. Todo dentro de ZUMI.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { fijarConduciendo } from '../services/musica'
 import { createPortal } from 'react-dom'
 import { calcularRuta, comunaCercana, distanciaCorta, distanciaDicha, flecha, horaCL, prepararNavegacion, ubicarEnRuta } from '../services/ruta'
 import { fraseNuevaRuta, hayDesvio, hitoDelViaje, nombreVia } from '../services/guiaRuta'
@@ -13,6 +14,8 @@ const minus = (t) => t.charAt(0).toLowerCase() + t.slice(1)
 export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onNuevaRuta, onSalir, simular = false }) {
   // Mientras esta pantalla conversa, ZUMI no comenta encima desde la portada (nunca se pisa)
   useEffect(() => ocupar('navegacion'), [])
+  // manejando no suena el modo calma (música para relajarse): vuelve el tema normal del clima
+  useEffect(() => (fijarConduciendo(true), () => fijarConduciendo(false)), [])
   const [nav, setNav] = useState(() => prepararNavegacion(ruta))
   const [pos, setPos] = useState(null) // { lat, lng, vel, rumbo, precision }
   const [prog, setProg] = useState({ avance: 0, i: 0, d: 0 })

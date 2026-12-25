@@ -7,6 +7,7 @@ import { MUNDO, crearCiudad, manzanas } from '../services/ciudad3d'
 import { cargar, guardarEstado, nivelDe } from '../services/cuidado'
 import { callar, hablar } from '../services/narrador'
 import { esDeDia } from '../services/momento'
+import { musicaDeEscena, tocarUnaVez } from '../services/musica'
 
 const CLAVE = 'ac:zumi:ciudad'
 const leer = () => {
@@ -190,6 +191,7 @@ export default function CiudadZumi({ onCerrar }) {
   const [ayuda, setAyuda] = useState(() => !leer().visto)
   const mudoRef = useRef(false)
   mudoRef.current = mudo
+  const jugando = useRef(false) // ya tocó «¡Jugar!»: desde ahí suena la música del juego
   const palo = useRef(null)
   const perilla = useRef(null)
 
@@ -207,6 +209,8 @@ export default function CiudadZumi({ onCerrar }) {
       else if (e.tipo === 'progreso') setProg(e.n == null ? null : e)
       else if (e.tipo === 'tiempo') {
         setSeg(e.seg)
+        // corre el reloj → la música aprieta; se acaba → vuelve el tema del juego
+        if (jugando.current && !mudoRef.current) musicaDeEscena(e.seg != null ? 'tension' : 'juego')
         if (e.seg != null && e.seg <= 5 && e.seg > 0) tono([880], { tipo: 'square', vol: 0.08, largo: 0.12 })
       } else if (e.tipo === 'decir') decir(e.texto)
       else if (e.tipo === 'recoger') {
@@ -224,7 +228,9 @@ export default function CiudadZumi({ onCerrar }) {
         apagar = e.activo && !mudoRef.current ? alarma(e.sirena) : () => {}
         if (e.activo) vibrar([300, 120, 300, 120, 500])
       } else if (e.tipo === 'logro') {
-        tono([523, 659, 784, 1047])
+        if (mudoRef.current) tono([523, 659, 784, 1047])
+        else tocarUnaVez('victoria')
+        if (jugando.current && !mudoRef.current) musicaDeEscena('juego')
         vibrar([40, 60, 120])
         // los puntos suman al nivel de ZUMI
         const c = cargar()
@@ -235,6 +241,7 @@ export default function CiudadZumi({ onCerrar }) {
         decir(e.texto)
         setTimeout(() => setCartel(null), 4000)
       } else if (e.tipo === 'fallo') {
+        if (jugando.current && !mudoRef.current) musicaDeEscena('juego')
         tono([330, 262], { tipo: 'sawtooth', vol: 0.1, largo: 0.4, paso: 0.2 })
         setCartel({ tipo: 'fallo', texto: e.texto })
         decir(e.texto)
@@ -281,6 +288,7 @@ export default function CiudadZumi({ onCerrar }) {
       clearTimeout(tFrase)
       apagar()
       callar()
+      musicaDeEscena(null)
       juego.current?.destruir()
       juego.current = null
     }
@@ -360,7 +368,7 @@ export default function CiudadZumi({ onCerrar }) {
             </div>
             <div className="pointer-events-auto flex flex-col items-end gap-2">
               <div className="flex gap-2">
-                <button type="button" onClick={() => (setMudo((m) => !m), callar())} aria-label={mudo ? 'Activar sonido' : 'Silenciar'} aria-pressed={mudo} className="ciudad-panel grid size-11 place-items-center rounded-full text-[18px]">
+                <button type="button" onClick={() => (musicaDeEscena(mudo && jugando.current ? 'juego' : null), setMudo((m) => !m), callar())} aria-label={mudo ? 'Activar sonido' : 'Silenciar'} aria-pressed={mudo} className="ciudad-panel grid size-11 place-items-center rounded-full text-[18px]">
                   {mudo ? '🔇' : '🔊'}
                 </button>
                 <button type="button" onClick={onCerrar} aria-label="Salir del juego" className="ciudad-panel grid size-11 place-items-center rounded-full text-[20px] font-bold">
@@ -433,6 +441,8 @@ export default function CiudadZumi({ onCerrar }) {
                     setAyuda(false)
                     guardar({ visto: true })
                     audio()
+                    jugando.current = true
+                    if (!mudo) musicaDeEscena('juego')
                   }}
                   className="mt-5 min-h-14 w-full rounded-2xl bg-[#ff7a3c] text-[20px] font-black active:scale-[0.98]"
                 >
