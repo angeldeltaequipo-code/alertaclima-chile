@@ -513,9 +513,8 @@ body{background:var(--crema)}
 .portada.cielo .lead{margin:18px 0 0;color:#3d5163;max-width:36em;font-size:clamp(17px,1.5vw,19px)}
 .portada.cielo .acciones{margin-top:24px}
 .portada.cielo .btn-borde{color:var(--tinta)}
-.escenario-grande{position:relative;width:min(100%,540px)}
+.escenario-grande{position:relative}
 .portada.cielo .zumi-cine{position:relative;left:auto;top:auto;bottom:auto;width:100%;aspect-ratio:4/5;border-radius:36px;background:#f3e2cc;box-shadow:0 0 0 8px #fff,0 40px 80px -28px rgba(90,58,38,.55)}
-.portada.cielo .zumi-cine video{object-position:50% 60%}
 .portada.cielo .cine-sonido{white-space:nowrap;left:50%;transform:translateX(-50%);bottom:16px;padding:10px 16px;font-size:15px;background:rgba(20,32,44,.82)}
 .portada.cielo .globo-zumi{position:absolute;left:-18%;right:auto;top:6%;width:min(56%,250px);text-align:left;color:var(--tinta);border-radius:22px 22px 6px 22px;box-shadow:0 16px 34px -10px rgba(90,58,38,.35)}
 .portada.cielo .escenas{margin-top:26px}
@@ -523,6 +522,23 @@ body{background:var(--crema)}
 .portada.cielo .escenas button[aria-pressed="true"]{background:var(--panda);color:#fff;border-color:var(--panda)}
 .portada.cielo .nota-gratis{margin-top:22px;color:#4b5f71}
 .portada.cielo .fuentes-portada{color:#5d7183}
+/* ===== ZUMI en la portada: una tarjeta con cuerpo (3D), que flota, sigue al mouse y está «en vivo» ===== */
+.escenario-grande{width:min(100%,440px);perspective:1100px;animation:zumi-flota 6.5s ease-in-out infinite}
+.escenario-grande::before{content:"";position:absolute;inset:-14% -18%;z-index:-1;background:radial-gradient(closest-side,rgba(255,168,92,.6),rgba(255,168,92,0) 72%);filter:blur(34px);animation:zumi-halo 5s ease-in-out infinite}
+.portada.cielo .zumi-cine{transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s;will-change:transform;
+  box-shadow:0 0 0 8px #fff,calc(var(--sx,0)*1px) calc(12px + var(--sy,0)*1px) 0 8px #ecd5bb,calc(var(--sx,0)*3px) calc(46px + var(--sy,0)*3px) 70px -18px rgba(90,58,38,.6)}
+.portada.cielo .zumi-cine video{width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.portada.cielo .zumi-cine::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(70% 55% at var(--mx,28%) var(--my,8%),rgba(255,255,255,.34),rgba(255,255,255,0) 62%);mix-blend-mode:soft-light}
+.portada.cielo .globo-zumi{transform:translate3d(calc(var(--sx,0)*-1.6px),calc(var(--sy,0)*-1.6px),0);transition:transform .28s cubic-bezier(.2,.7,.2,1);z-index:4}
+.vivo-pastilla{position:absolute;right:14px;top:14px;z-index:3;display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:rgba(20,32,44,.78);color:#fff;font-size:13.5px;font-weight:750;letter-spacing:.01em;backdrop-filter:blur(6px)}
+.vivo-pastilla i{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:vivo-late 1.8s ease-out infinite}
+@keyframes zumi-flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes zumi-halo{0%,100%{opacity:.75;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes vivo-late{0%{box-shadow:0 0 0 0 rgba(52,211,153,.7)}100%{box-shadow:0 0 0 10px rgba(52,211,153,0)}}
+/* sin mouse (teléfono): la tarjeta se mece sola, despacio */
+@media (hover:none){.portada.cielo .zumi-cine{animation:zumi-mece 9s ease-in-out infinite}}
+@keyframes zumi-mece{0%,100%{transform:rotateX(2deg) rotateY(-5deg)}50%{transform:rotateX(-1deg) rotateY(5deg)}}
+@media (prefers-reduced-motion:reduce){.escenario-grande,.escenario-grande::before,.portada.cielo .zumi-cine,.vivo-pastilla i{animation:none}}
 .nubes{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .nubes span{position:absolute;background:#fff;border-radius:999px;opacity:.85;filter:blur(1px)}
 .nubes span::before,.nubes span::after{content:"";position:absolute;background:#fff;border-radius:50%}
@@ -647,6 +663,7 @@ footer{background:#3b2a1f;color:#f3dfcd}
     <div class="escenario-grande">
       <figure class="zumi-cine">
         <video id="esc-video" src="/app/zumi/portada/hola.mp4" poster="/app/zumi/portada/hola.webp" muted loop playsinline preload="none" aria-label="ZUMI, el panda rojo, hablando"></video>
+        <span class="vivo-pastilla"><i aria-hidden="true"></i><span id="esc-vivo">En vivo</span></span>
         <button type="button" id="esc-sonido" class="cine-sonido" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg><span>Escuchar a ZUMI</span></button>
       </figure>
       <div class="globo-zumi" aria-live="polite"><b>ZUMI</b><span id="esc-texto">¡Hola! Soy ZUMI. Te cuento el clima de tu comuna y te aviso si pasa algo.</span></div>

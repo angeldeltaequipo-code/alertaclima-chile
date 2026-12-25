@@ -88,6 +88,36 @@
     if (!calma) reloj = setInterval(function () { if (!tocado && !document.hidden) mostrar(orden[(orden.indexOf(actual) + 1) % orden.length]) }, 9000)
   }
 
+  // ---------- La tarjeta de ZUMI tiene cuerpo: se inclina hacia el mouse y marca la hora de Chile ----------
+  var zona = document.querySelector('.p-zumi'), caja = document.querySelector('.escenario-grande')
+  if (zona && caja && !calma && matchMedia('(hover:hover)').matches) {
+    var pendiente = 0
+    zona.addEventListener('pointermove', function (e) {
+      cancelAnimationFrame(pendiente)
+      pendiente = requestAnimationFrame(function () {
+        var r = caja.getBoundingClientRect()
+        var x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1))
+        var y = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1))
+        caja.style.setProperty('--ry', (x * 9).toFixed(2) + 'deg')
+        caja.style.setProperty('--rx', (-y * 7).toFixed(2) + 'deg')
+        caja.style.setProperty('--sx', (-x * 8).toFixed(1))
+        caja.style.setProperty('--sy', (-y * 6).toFixed(1))
+        caja.style.setProperty('--mx', ((x + 1) * 50).toFixed(0) + '%')
+        caja.style.setProperty('--my', ((y + 1) * 50).toFixed(0) + '%')
+      })
+    })
+    zona.addEventListener('pointerleave', function () {
+      ;['--ry', '--rx', '--sx', '--sy', '--mx', '--my'].forEach(function (v) { caja.style.removeProperty(v) })
+    })
+  }
+  var vivo = $('#esc-vivo')
+  if (vivo) {
+    var hora = function () {
+      try { vivo.textContent = 'En vivo · ' + new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Santiago' }).format(new Date()) + ' en Chile' } catch (e) { /* queda «En vivo» */ }
+    }
+    hora(); setInterval(hora, 30000)
+  }
+
   // ---------- Mapa de Chile en vivo ----------
   var C = window.COMUNAS || []
   var svg = $('#mapa-svg'), g = $('#puntos'), ficha = $('#ficha'), tip = $('#mapa-tip'), buscar = $('#buscar-comuna')
