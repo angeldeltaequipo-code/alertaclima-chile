@@ -136,6 +136,49 @@
     hora(); setInterval(hora, 30000)
   }
 
+  // ---------- «ZUMI tiene vida propia»: tarjetas de video en 3D ----------
+  // La tarjeta del centro mira de frente, crece y reproduce su video; las de los lados giran hacia atrás.
+  var pista = document.querySelector('.vida-pista')
+  if (pista) {
+    var cartas = [].slice.call(pista.querySelectorAll('.vida-carta')), activa = null, cuadro = 0, aLaVista = false
+    var acomodar = function () {
+      var r = pista.getBoundingClientRect(), centro = r.left + r.width / 2, mejor = null, menor = 1e9
+      cartas.forEach(function (c) {
+        var q = c.getBoundingClientRect(), d = (q.left + q.width / 2 - centro) / (q.width + 26)
+        var lejos = Math.min(2, Math.abs(d))
+        if (!calma) {
+          c.style.setProperty('--ry', (Math.max(-2, Math.min(2, d)) * -26).toFixed(1) + 'deg')
+          c.style.setProperty('--z', (-lejos * 90).toFixed(0) + 'px')
+          c.style.setProperty('--s', (1.08 - lejos * 0.1).toFixed(3))
+          c.style.setProperty('--o', (1 - lejos * 0.22).toFixed(2))
+        }
+        if (Math.abs(d) < menor) { menor = Math.abs(d); mejor = c }
+      })
+      if (mejor !== activa) {
+        if (activa) { activa.classList.remove('activa'); activa.querySelector('video').pause() }
+        activa = mejor
+        activa.classList.add('activa')
+      }
+      var v = activa.querySelector('video')
+      if (aLaVista && !calma) {
+        if (!v.getAttribute('src')) v.src = '/video/vida/' + v.dataset.v + '.mp4'
+        if (v.paused) v.play().catch(function () {})
+      } else v.pause()
+    }
+    var pedir = function () { cancelAnimationFrame(cuadro); cuadro = requestAnimationFrame(acomodar) }
+    pista.addEventListener('scroll', pedir, { passive: true })
+    window.addEventListener('resize', pedir)
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { aLaVista = e[0].isIntersecting; pedir() }, { threshold: 0.25 }).observe(pista)
+    else aLaVista = true
+    var mover = function (n) { pista.scrollBy({ left: n * (cartas[0].getBoundingClientRect().width + 26), behavior: calma ? 'auto' : 'smooth' }) }
+    var antes = $('#vida-antes'), despues = $('#vida-despues')
+    if (antes) antes.addEventListener('click', function () { mover(-1) })
+    if (despues) despues.addEventListener('click', function () { mover(1) })
+    pista.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') mover(1); if (e.key === 'ArrowLeft') mover(-1) })
+    // parte mostrando la segunda tarjeta al centro, para que se vea que hay más a ambos lados
+    setTimeout(function () { pista.scrollLeft = cartas[0].getBoundingClientRect().width + 26; pedir() }, 60)
+  }
+
   // ---------- Mapa de Chile en vivo ----------
   var C = window.COMUNAS || []
   var svg = $('#mapa-svg'), g = $('#puntos'), ficha = $('#ficha'), tip = $('#mapa-tip'), buscar = $('#buscar-comuna')
