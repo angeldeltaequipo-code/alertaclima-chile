@@ -282,8 +282,8 @@ let turno = 0
 async function decir(frases, silencio) {
   const yo = ++turno
   // ZUMI tiene una sola voz (la del servidor). La voz del teléfono solo se usa si la app no tiene servidor.
-  // ZUMI tiene UNA sola voz, la suya (del servidor). Nunca se usa la voz del teléfono: sonaba como otra
-  // persona. Sin servidor (versión sin internet) se muestra lo que dice en el globo, sin voz.
+  // ZUMI tiene UNA sola voz, la suya (del servidor). La del teléfono queda solo de respaldo para cuando
+  // la suya se quedó sin cupo por hoy (ver más abajo) o la app no tiene servidor.
   const s = silencio || API_URL ? null : sintesis()
   sintesis()?.cancel()
   cortarAudio?.()
@@ -357,7 +357,12 @@ async function decir(frases, silencio) {
     }
     // Sin voz (silenciado o navegador sin lectura): avanza al ritmo de lectura de los subtítulos.
     mostrar()
-    if (!s) {
+    // La voz de ZUMI se quedó sin cupo por hoy: antes que quedar mudo (en una conversación parece que no
+    // contesta), responde con la voz del teléfono. Apenas vuelve su voz, se usa la suya otra vez.
+    const sv = s ?? (!silencio && vozDescansa() ? sintesis() : null)
+    if (sv && !s) await cuandoHayVoces()
+    const vozTel = s ? voz : sv ? elegirVoz() : null
+    if (!sv) {
       const t = textoDe(frases[i])
       const ms = Math.max(2200, t.length * 62)
       empezarBoca(t, { cps: (t.length / ms) * 1000 * 0.92 })
@@ -377,13 +382,13 @@ async function decir(frases, silencio) {
       // Algunas voces no avisan el inicio: se arranca igual tras un instante.
       setTimeout(() => !partio && estado.frases === frases && empezarBoca(dicho, { cps: 14.5 }), 450)
       u.onboundary = (ev) => (ev.name === 'word' || ev.name == null) && labios.sincronizar(ev.charIndex)
-      if (voz) u.voice = voz
-      u.lang = voz?.lang ?? 'es-419'
+      if (vozTel) u.voice = vozTel
+      u.lang = vozTel?.lang ?? 'es-419'
       u.pitch = 1.35
       u.rate = 0.98
       u.onend = () => (terminarBoca(), ok())
       u.onerror = () => (terminarBoca(), ok())
-      s.speak(u)
+      sv.speak(u)
     })
   }
   if (turno === yo) {

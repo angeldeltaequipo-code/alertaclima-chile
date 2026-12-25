@@ -137,7 +137,15 @@ export async function pedirFrase(texto, { signal } = {}) {
   if (g) return { url: URL.createObjectURL(new Blob([g.buf], { type: g.tipo })), env: g.env, ms: g.env ? g.env.length * 20 : null }
   // MP3: ~10 veces más liviano que WAV, así llega y empieza a sonar mucho antes. El movimiento de la boca viene en un encabezado.
   const r = await fetch(urlFrase(texto), { signal: signal ?? AbortSignal.timeout(15000) })
-  if (!r.ok) throw new Error(`voz ${r.status}`)
+  if (!r.ok) {
+    // 503: se acabó el cupo de voz a mitad del día. Se anota al tiro (para que ZUMI responda con la voz
+    // del teléfono en vez de quedar mudo) y se vuelve a consultar en 10 minutos.
+    if (r.status === 503 && !descansa) {
+      descansa = true
+      setTimeout(() => (disponible = null), 10 * 60_000)
+    }
+    throw new Error(`voz ${r.status}`)
+  }
   const buf = await r.arrayBuffer()
   const tipo = r.headers.get('content-type') ?? ''
   const env = tipo.includes('mpeg') ? envolventeDeCabecera(r.headers.get('x-voz-env')) : envolvente(buf)
