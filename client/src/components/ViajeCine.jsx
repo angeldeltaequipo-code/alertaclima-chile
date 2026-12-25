@@ -7,6 +7,7 @@ import { LUGARES, ORBITAS, NARRADOR, climaEn, leerPasaporte, sellar } from '../s
 import { describir } from '../services/clima'
 import { alCambiarNarrador, callar, hablar, nombrePreferido, ocupar } from '../services/narrador'
 import { Cine3D } from '../services/cine3d'
+import { abrirCalle, configCalle } from '../services/calle'
 
 /** Burbuja de ZUMI hablando: su cara y unas barritas que se mueven mientras suena su voz. */
 function Parlante({ hablando, onClick }) {
@@ -35,6 +36,9 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
   const lienzo = useRef(null)
   const cine = useRef(null)
   const [listo, setListo] = useState(false)
+  // De muy cerca la maqueta aérea no da más: para eso están las fotos reales a pie de calle
+  const [calle, setCalle] = useState(false)
+  useEffect(() => void configCalle().then((c) => setCalle(Boolean(c.activa))), [])
   const [hablando, setHablando] = useState(false)
   const [fase, setFase] = useState('narra') // narra → pregunta → respondida
   const [respuesta, setRespuesta] = useState(null)
@@ -265,6 +269,19 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
         >
           −
         </button>
+        {calle && (
+          <button
+            type="button"
+            onClick={() => abrirCalle({ lat: lugar.lat, lng: lugar.lng, nombre: lugar.nombre })}
+            aria-label={`Ver ${lugar.nombre} de cerca, con fotos reales a pie de calle`}
+            className="cine-boton grid size-11 place-items-center rounded-full"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="6" r="2.6" />
+              <path d="M12 9.500v6M9 12.500h6M10 21l2-5.500 2 5.500" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {/* Arriba: cerrar y pasaporte, discretos */}
