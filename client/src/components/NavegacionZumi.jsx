@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { fijarConduciendo } from '../services/musica'
 import { createPortal } from 'react-dom'
 import { calcularRuta, comunaCercana, distanciaCorta, distanciaDicha, flecha, horaCL, prepararNavegacion, ubicarEnRuta } from '../services/ruta'
-import { fraseNuevaRuta, hayDesvio, hitoDelViaje, nombreVia } from '../services/guiaRuta'
+import { fraseDondeVoy, fraseNuevaRuta, hayDesvio, hitoDelViaje, nombreVia } from '../services/guiaRuta'
 import { callar, hablar, ocupar } from '../services/narrador'
 import { NARRADOR } from '../services/viajes'
 import { compartirViaje, leerGrupo } from '../services/familiaGPS'
@@ -40,8 +40,17 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
   }
   const navRef = useRef(nav)
   navRef.current = nav
+  // «¿Dónde voy?»: ZUMI dice la calle, la comuna, cuánto falta y a qué hora llegas
+  const dondeVoy = () => {
+    const R = r.current
+    const n = navRef.current
+    const resta = Math.max(0, n.total - (R.avance ?? 0))
+    const seg = n.total ? (resta / n.total) * n.segundos : 0
+    decir(fraseDondeVoy({ via: R.viaActual, comuna: R.comuna, resta, destino: destino.nombre, llegada: horaCL(new Date(Date.now() + seg * 1000)) }))
+    R.tResumen = Date.now()
+  }
 
-  // Desvío: avisa al tiro, busca la nueva ruta con apuro (6 s por intento, reintenta sola) y la explica.
+  // Desvío: avisa al tiro, busca la nueva ruta con apuro (4,5 s por intento, reintenta sola) y la explica.
   const recalcular = () => {
     const R = r.current
     if (R.recalc) return
@@ -54,7 +63,7 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
     const n0 = navRef.current
     const restaAntes = n0.total ? ((n0.total - R.avance) / n0.total) * n0.segundos : 0
     const intento = (n) =>
-      calcularRuta({ ...(R.ultimo ?? {}) }, destino, { signal: AbortSignal.timeout?.(6000) })
+      calcularRuta({ ...(R.ultimo ?? {}) }, destino, { signal: AbortSignal.timeout?.(n === 0 ? 4500 : 6000) })
         .then((nueva) => {
           if (!turno.vivo) return
           const lista = prepararNavegacion(nueva)
@@ -164,7 +173,7 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
     const enRuta = u.d < 30 && !R.recalc
     onSeguir({ lat: enRuta ? u.lat : pos.lat, lng: enRuta ? u.lng : pos.lng, rumbo: pos.vel > 5 && pos.rumbo != null ? pos.rumbo : rumboRuta })
 
-    const tolerancia = Math.max(40, (pos.precision ?? 20) * 1.5)
+    const tolerancia = Math.max(32, (pos.precision ?? 20) * 1.3)
     if (R.recalc) {
       // ¿volviste a la ruta antes de que llegara la nueva? Entonces se sigue con la que había.
       R.dentro = u.d < tolerancia * 0.7 ? R.dentro + 1 : 0
@@ -224,14 +233,18 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
     // Recién hiciste una maniobra y viene un tramo largo: ZUMI te cuenta cuánto y por dónde.
     if (p && R.kPrev != null && k > R.kPrev) {
       const tramo = p.metro - u.avance
-      if (tramo > 1200) comentar(`Bien. Ahora sigue ${distanciaDicha(tramo)}${nombreVia(nav.pasos[k - 1])}.`)
+      const via = nombreVia(nav.pasos[k - 1])
+      if (tramo > 1200) comentar(`Bien. Ahora sigue ${distanciaDicha(tramo)}${via}.`) && (R.via = via)
+      // tramo corto: igual te dice por qué calle vas (una vez por calle)
+      else if (via && via !== R.via && tramo > 180 && comentar(`Ahora vas${via}.`)) R.via = via
     }
     if (k >= 0) R.kPrev = k
+    R.viaActual = k > 0 ? nombreVia(nav.pasos[k - 1]) : ''
 
     // Cómo va el viaje: mitad de camino, lo que falta, resumen cada 15 minutos.
     const resta = nav.total - u.avance
     const segResta = nav.total ? (resta / nav.total) * nav.segundos : 0
-    const hito = hitoDelViaje({ total: nav.total, resta, hitos: R.hitos, destino: destino.nombre, llegada: horaCL(new Date(Date.now() + segResta * 1000)), msDesdeResumen: Date.now() - R.tResumen, segResta })
+    const hito = hitoDelViaje({ total: nav.total, resta, hitos: R.hitos, destino: destino.nombre, llegada: horaCL(new Date(Date.now() + segResta * 1000)), msDesdeResumen: Date.now() - R.tResumen, segResta, via: R.viaActual, comuna: R.comuna })
     if (hito && comentar(hito.texto)) {
       R.hitos.add(hito.id)
       R.tResumen = Date.now()
@@ -343,6 +356,9 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
                 {distanciaCorta(resta)} · {Math.round(segRestantes / 60)} min{simular ? ' · VISTA PREVIA' : familia ? ' · FAMILIA VE TU VIAJE' : ''}
               </p>
             </div>
+            <button type="button" onClick={dondeVoy} aria-label="¿Dónde voy? ZUMI te dice por dónde vas y cuánto falta" className="boton-vidrio grid h-12 place-items-center rounded-full px-4 text-[15px] font-bold">
+              ¿Dónde voy?
+            </button>
             <button type="button" onClick={() => (setMudo(!mudo), !mudo && callar())} aria-pressed={mudo} aria-label={mudo ? 'Activar la voz de ZUMI' : 'Silenciar a ZUMI'} className="boton-vidrio grid size-12 place-items-center rounded-full">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M11 5L6 9H2v6h4l5 4V5z" />

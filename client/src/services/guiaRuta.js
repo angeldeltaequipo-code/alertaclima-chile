@@ -11,9 +11,9 @@ const minus = (t) => t.charAt(0).toLowerCase() + t.slice(1)
  * `vel` km/h; `precision` del GPS en metros; `msDesdeUltimo`: tiempo desde el último recálculo.
  */
 export function hayDesvio({ d, fuera, vel, precision, msDesdeUltimo }) {
-  if (msDesdeUltimo < 6000) return false // recién se recalculó: se le da tiempo a la ruta nueva
+  if (msDesdeUltimo < 4000) return false // recién se recalculó: se le da tiempo a la ruta nueva
   if ((precision ?? 20) > 80) return false // GPS perdido (túnel, edificios): no es un desvío
-  if (d > 150) return true // muy lejos: no hay duda
+  if (d > 100) return true // lejos: no hay duda, se busca otra ruta al tiro
   if (fuera >= 2 && (vel ?? 10) > 6) return true // dos lecturas fuera y en movimiento
   return fuera >= 5 // casi detenido pero fuera de la ruta hace rato
 }
@@ -38,13 +38,23 @@ export function nombreVia(p) {
 /**
  * El próximo comentario sobre cómo va el viaje, o null. Cada hito se dice una vez (`hitos`: los ya dichos).
  */
-export function hitoDelViaje({ total, resta, hitos, destino, llegada, msDesdeResumen, segResta }) {
+export function hitoDelViaje({ total, resta, hitos, destino, llegada, msDesdeResumen, segResta, via = '', comuna = '' }) {
+  // dónde vas: «por la Ruta 5 Sur, a la altura de Longaví» (lo que se sepa)
+  const donde = `${via}${comuna && comuna !== destino ? `${via ? ',' : ''} a la altura de ${comuna}` : ''}`
   const una = (id, cond, texto) => (cond && !hitos.has(id) ? { id, texto } : null)
   return (
     una('1km', total > 3000 && resta < 1000 && resta > 150, `Falta un kilómetro. Ya casi llegamos a ${destino}.`) ??
     una('5km', total > 12000 && resta < 5000 && resta > 1500, `Faltan 5 kilómetros para ${destino}.`) ??
     una('mitad', total > 5000 && resta < total / 2 && resta > 2500, `Vamos a mitad de camino. Faltan ${distanciaDicha(resta)} y llegamos cerca de las ${llegada}.`) ??
-    // viajes largos: un resumen cada 15 minutos (no cuenta como hito: se repite)
-    (msDesdeResumen > 15 * 60e3 && segResta > 20 * 60 ? { id: `r${Math.floor(Date.now() / 60e3)}`, texto: `Vamos bien. Faltan ${distanciaDicha(resta)} y llegamos cerca de las ${llegada}.` } : null)
+    // ZUMI acompaña: cada 4 minutos cuenta por dónde vas, cuánto falta y a qué hora llegas (no es un hito: se repite)
+    (msDesdeResumen > 4 * 60e3 && segResta > 5 * 60
+      ? { id: `r${Math.floor(Date.now() / 60e3)}`, texto: `${donde ? `Vas${donde}. ` : 'Vamos bien. '}Faltan ${distanciaDicha(resta)} para ${destino} y llegamos cerca de las ${llegada}.` }
+      : null)
   )
+}
+
+/** Respuesta a «¿dónde voy?»: la vía, la comuna, lo que falta y la hora de llegada. */
+export function fraseDondeVoy({ via = '', comuna = '', resta, destino, llegada }) {
+  const lugar = via || comuna ? `Vas${via}${comuna ? `${via ? ',' : ''} en ${comuna}` : ''}.` : 'Vas en camino.'
+  return `${lugar} Faltan ${distanciaDicha(resta)} para ${destino} y llegas cerca de las ${llegada}.`
 }
