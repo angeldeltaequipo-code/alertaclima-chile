@@ -16,6 +16,8 @@ export const CATEGORIAS = [
   { id: 'corte_agua', nombre: 'Corte de agua' },
   { id: 'arbol_caido', nombre: 'Árbol caído' },
   { id: 'animal', nombre: 'Animal suelto en la vía' },
+  { id: 'vehiculo_detenido', nombre: 'Vehículo detenido en la vía' },
+  { id: 'accidente', nombre: 'Accidente' },
   { id: 'otro', nombre: 'Otro peligro' },
 ]
 export const nombreCategoria = (id) => CATEGORIAS.find((c) => c.id === id)?.nombre ?? 'Reporte'

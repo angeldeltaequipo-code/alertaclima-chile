@@ -58,3 +58,24 @@ export function fraseDondeVoy({ via = '', comuna = '', resta, destino, llegada }
   const lugar = via || comuna ? `Vas${via}${comuna ? `${via ? ',' : ''} en ${comuna}` : ''}.` : 'Vas en camino.'
   return `${lugar} Faltan ${distanciaDicha(resta)} para ${destino} y llegas cerca de las ${llegada}.`
 }
+
+// Lo que avisan otros conductores y vecinos y que importa a quien maneja.
+const EN_LA_VIA = {
+  vehiculo_detenido: 'un vehículo detenido en la vía',
+  accidente: 'un accidente',
+  animal: 'un animal suelto en la vía',
+  arbol_caido: 'un árbol caído',
+  corte_ruta: 'el camino cortado',
+  anegamiento: 'la calle anegada',
+  humo: 'humo o un incendio',
+}
+export const reporteEnLaVia = (categoria) => EN_LA_VIA[categoria] ?? null
+/**
+ * ¿Hay que avisar este reporte? `dRuta`: metros del reporte a la ruta; `adelante`: metros que faltan para
+ * llegar a él (negativo si ya quedó atrás). Se avisa una vez, entre 150 m y 1,5 km antes.
+ */
+export function avisoDeReporte({ categoria, dRuta, adelante }) {
+  const que = EN_LA_VIA[categoria]
+  if (!que || dRuta > 70 || adelante < 150 || adelante > 1500) return null
+  return `Ojo: en ${distanciaDicha(adelante)} avisaron ${que}. Baja la velocidad y pasa con cuidado.`
+}

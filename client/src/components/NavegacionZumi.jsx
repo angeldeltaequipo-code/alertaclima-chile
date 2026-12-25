@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { fijarConduciendo } from '../services/musica'
 import { createPortal } from 'react-dom'
 import { calcularRuta, comunaCercana, distanciaCorta, distanciaDicha, flecha, horaCL, prepararNavegacion, ubicarEnRuta } from '../services/ruta'
-import { fraseDondeVoy, fraseNuevaRuta, hayDesvio, hitoDelViaje, nombreVia } from '../services/guiaRuta'
+import { avisoDeReporte, fraseDondeVoy, fraseNuevaRuta, hayDesvio, hitoDelViaje, nombreVia, reporteEnLaVia } from '../services/guiaRuta'
+import { crearReporte, listarReportes } from '../services/reportes'
 import { callar, hablar, ocupar } from '../services/narrador'
 import { NARRADOR } from '../services/viajes'
 import { compartirViaje, leerGrupo } from '../services/familiaGPS'
@@ -20,10 +21,11 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
   const [pos, setPos] = useState(null) // { lat, lng, vel, rumbo, precision }
   const [prog, setProg] = useState({ avance: 0, i: 0, d: 0 })
   const [mudo, setMudo] = useState(false)
+  const [avisar, setAvisar] = useState(false) // panel para avisar algo en la vía con un toque
   const [aviso, setAviso] = useState(null) // mensaje de ZUMI en pantalla
   const [estado, setEstado] = useState('navegando') // navegando | recalculando | llegaste
   const [familia] = useState(() => Boolean(leerGrupo()?.compartir) && !simular)
-  const r = useRef({ dichos: new Set(), fuera: 0, dentro: 0, inicio: Date.now(), descanso: Date.now(), ultimo: null, i: 0, avance: 0, hastaVoz: 0, hitos: new Set(), comuna: null, tComuna: 0, tResumen: Date.now(), kPrev: null, recalc: null, tRecalc: 0, tVel: 0 })
+  const r = useRef({ dichos: new Set(), fuera: 0, dentro: 0, inicio: Date.now(), descanso: Date.now(), ultimo: null, i: 0, avance: 0, hastaVoz: 0, hitos: new Set(), comuna: null, tComuna: 0, tResumen: Date.now(), kPrev: null, recalc: null, tRecalc: 0, tVel: 0, reportes: [], avisados: new Set(), cutReportes: null })
   const mudoRef = useRef(mudo)
   mudoRef.current = mudo
 
@@ -40,6 +42,15 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
   }
   const navRef = useRef(nav)
   navRef.current = nav
+  // Avisar algo en la vía con un toque (sin escribir): queda marcado donde vas pasando
+  const avisarEnVia = (categoria) => {
+    setAvisar(false)
+    const p = r.current.ultimo
+    if (!p) return decir('Todavía no tengo tu ubicación. Inténtalo en un momento.')
+    crearReporte({ categoria, lat: p.lat, lng: p.lng })
+      .then((x) => (r.current.avisados.add(x.reporte.id), decir('Gracias. Ya quedó avisado para los que vienen detrás.')))
+      .catch((e) => decir(e?.estado === 401 ? 'Para avisar tienes que entrar con tu cuenta.' : 'No pude enviar el aviso ahora.'))
+  }
   // «¿Dónde voy?»: ZUMI dice la calle, la comuna, cuánto falta y a qué hora llegas
   const dondeVoy = () => {
     const R = r.current
@@ -253,10 +264,30 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
     // Por dónde vas pasando (cada 20 s se mira la comuna más cercana)
     if (Date.now() - R.tComuna > 20_000 && (pos.vel ?? 0) > 20) {
       R.tComuna = Date.now()
-      const cm = comunaCercana(pos)?.nombre
+      const comunaAqui = comunaCercana(pos)
+      const cm = comunaAqui?.nombre
+      // lo que avisaron otros en esta comuna (vehículo detenido, accidente, animal…): se trae al entrar
+      if (comunaAqui?.cut && comunaAqui.cut !== R.cutReportes) {
+        R.cutReportes = comunaAqui.cut
+        listarReportes(comunaAqui.cut)
+          .then((l) => (R.reportes = l.filter((x) => reporteEnLaVia(x.categoria) && x.lat != null)))
+          .catch(() => {})
+      }
       if (cm && cm !== R.comuna) {
         if (R.comuna && cm !== destino.nombre) comentar(`Vamos pasando por ${cm}.`)
         R.comuna = cm
+      }
+    }
+
+    // Lo que avisaron más adelante en tu ruta: se dice una vez, con tiempo para frenar
+    for (const x of R.reportes) {
+      if (R.avisados.has(x.id)) continue
+      const q = ubicarEnRuta(nav, x, u.i)
+      const texto = avisoDeReporte({ categoria: x.categoria, dRuta: q.d, adelante: q.avance - u.avance })
+      if (texto) {
+        R.avisados.add(x.id)
+        decir(texto)
+        break
       }
     }
 
@@ -330,6 +361,19 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
 
       {/* ZUMI habla */}
       <div className="pointer-events-auto px-3">
+        {avisar && (
+          <div className="vidrio-solido mb-2 grid grid-cols-3 gap-2 rounded-[22px] p-2.5" role="group" aria-label="¿Qué viste en la vía?">
+            {[
+              ['vehiculo_detenido', 'Vehículo detenido'],
+              ['accidente', 'Accidente'],
+              ['animal', 'Animal en la vía'],
+            ].map(([id, nombre]) => (
+              <button key={id} type="button" onClick={() => avisarEnVia(id)} className="min-h-16 rounded-2xl bg-white px-2 text-[15px] leading-tight font-bold text-black active:scale-[0.97]">
+                {nombre}
+              </button>
+            ))}
+          </div>
+        )}
         {aviso && (
           <div className="nav-zumi mb-2 flex items-center gap-2.5 rounded-[22px] bg-white px-3 py-2.5 text-black">
             <img src={NARRADOR.avatar} alt="" className="size-10 shrink-0 rounded-full object-cover" />
@@ -356,6 +400,9 @@ export default function NavegacionZumi({ ruta, destino, cond = [], onSeguir, onN
                 {distanciaCorta(resta)} · {Math.round(segRestantes / 60)} min{simular ? ' · VISTA PREVIA' : familia ? ' · FAMILIA VE TU VIAJE' : ''}
               </p>
             </div>
+            <button type="button" onClick={() => setAvisar((v) => !v)} aria-expanded={avisar} aria-label="Avisar algo en la vía" className="boton-vidrio grid h-12 place-items-center rounded-full px-4 text-[15px] font-bold">
+              Avisar
+            </button>
             <button type="button" onClick={dondeVoy} aria-label="¿Dónde voy? ZUMI te dice por dónde vas y cuánto falta" className="boton-vidrio grid h-12 place-items-center rounded-full px-4 text-[15px] font-bold">
               ¿Dónde voy?
             </button>

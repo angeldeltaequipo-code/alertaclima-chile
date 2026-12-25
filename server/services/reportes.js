@@ -10,6 +10,8 @@ export const CATEGORIAS = {
   corte_agua: 'Corte de agua',
   arbol_caido: 'Árbol caído',
   animal: 'Animal suelto en la vía',
+  vehiculo_detenido: 'Vehículo detenido en la vía',
+  accidente: 'Accidente',
   otro: 'Otro peligro',
 }
 

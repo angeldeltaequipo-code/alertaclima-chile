@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fraseDondeVoy, fraseNuevaRuta, hayDesvio, hitoDelViaje, nombreVia } from '../src/services/guiaRuta.js'
+import { avisoDeReporte, fraseDondeVoy, fraseNuevaRuta, hayDesvio, hitoDelViaje, nombreVia } from '../src/services/guiaRuta.js'
 
 const base = { d: 60, fuera: 2, vel: 40, precision: 10, msDesdeUltimo: 60000 }
 test('desvío: dos lecturas fuera y en movimiento', () => {
@@ -45,4 +45,12 @@ test('acompaña: cada 4 minutos dice por dónde vas, cuánto falta y la hora', (
 test('¿dónde voy?: calle, comuna, distancia y llegada', () => {
   assert.equal(fraseDondeVoy({ via: ' por Avenida León Bustos', comuna: 'Linares', resta: 2400, destino: 'el terminal', llegada: '15:20' }), 'Vas por Avenida León Bustos, en Linares. Faltan 2,4 kilómetros para el terminal y llegas cerca de las 15:20.')
   assert.match(fraseDondeVoy({ resta: 500, destino: 'casa', llegada: '9:00' }), /^Vas en camino\. Faltan 500 metros/)
+})
+
+test('reportes en la ruta: avisa el vehículo detenido con tiempo, una vez y solo si está en tu camino', () => {
+  assert.equal(avisoDeReporte({ categoria: 'vehiculo_detenido', dRuta: 12, adelante: 800 }), 'Ojo: en 800 metros avisaron un vehículo detenido en la vía. Baja la velocidad y pasa con cuidado.')
+  assert.equal(avisoDeReporte({ categoria: 'vehiculo_detenido', dRuta: 300, adelante: 800 }), null) // en otra calle
+  assert.equal(avisoDeReporte({ categoria: 'vehiculo_detenido', dRuta: 12, adelante: -50 }), null) // ya quedó atrás
+  assert.equal(avisoDeReporte({ categoria: 'vehiculo_detenido', dRuta: 12, adelante: 6000 }), null) // todavía lejos
+  assert.equal(avisoDeReporte({ categoria: 'corte_luz', dRuta: 5, adelante: 500 }), null) // no afecta al que maneja
 })
