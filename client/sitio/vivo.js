@@ -8,10 +8,10 @@
 
   // ---------- Escenas de ZUMI en la portada ----------
   var ESCENAS = {
-    hola: { texto: '¡Hola! Soy ZUMI. Te cuento el clima de tu comuna y te aviso si pasa algo.', tel: 'video/charm.mp4' },
+    hola: { texto: '¡Hola! Vamos a conocernos. Yo soy ZUMI.', tel: 'video/charm.mp4', voz: '/app/zumi/looks/voces/deportivo-hola.mp3', desde: 0.46 },
     lluvia: { texto: 'Viene lluvia a las 15:00. Lleva paraguas y chaqueta.', tel: 'video/mapa.mp4' },
-    sismo: { texto: 'Si tiembla: agáchate, cúbrete y afírmate. Cuando pase, avisa a tu familia que estás bien.', tel: 'video/riesgos.mp4' },
-    calor: { texto: 'Mañana pasa los 30°. Toma agua, usa bloqueador y evita el sol de 12 a 16.', tel: 'video/looks.mp4' },
+    sismo: { texto: 'Si tiembla: agáchate, cúbrete y afírmate.', tel: 'video/riesgos.mp4', voz: '/app/zumi/looks/voces/deportivo-sismo.mp3', desde: 4.3 },
+    calor: { texto: '¡Uf, qué calor! Recuerda tomar agua. Mantente hidratado y cuídate mucho.', tel: 'video/looks.mp4', voz: '/app/zumi/looks/voces/deportivo-agua--calor.mp3', desde: 2.8 },
     mochila: { texto: 'Tu mochila de emergencia: agua, linterna, radio, botiquín y copia de tus documentos.', tel: 'video/ruta.mp4' },
   }
   var orden = Object.keys(ESCENAS)
@@ -31,6 +31,7 @@
     document.querySelectorAll('.escenas button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.escena === n ? 'true' : 'false') })
     video.poster = '/app/zumi/portada/' + n + '.webp'
     video.src = '/app/zumi/portada/' + n + '.mp4'
+    video.loop = true
     if (!calma) video.play().catch(function () {})
     if (tel && tel.getAttribute('src') !== e.tel) {
       tel.src = e.tel
@@ -53,26 +54,43 @@
       sonido.querySelector('span').textContent = msg || (on ? 'Silenciar' : 'Escuchar a ZUMI')
     }
     voz.onended = function () { marcarBoton(false) }
+    // Cada escena tiene la voz de ZUMI doblada sobre ESE video: dice lo mismo que mueve la boca y entra
+    // justo cuando la abre. Por eso al escuchar, el video parte de cero y se toca una sola vez.
+    var espera = 0
     function decir(n) {
-      var t = ESCENAS[n].texto
+      var e = ESCENAS[n]
       marcarBoton(true, 'Cargando…')
-      // Primero la voz ya guardada en el sitio (suena al instante); si no está, la pide al servidor
-      var porServidor = API + '/api/voz?t=' + encodeURIComponent(t) + '&f=mp3&v=autonoe-canchero'
+      cancelAnimationFrame(espera)
       var fallo = function () {
+        video.loop = true
         marcarBoton(false, 'Voz no disponible ahora')
         setTimeout(function () { if (!hablando) marcarBoton(false) }, 2500)
       }
-      voz.src = '/app/zumi/portada/voz-' + n + '.mp3'
-      voz.play().then(function () { if (hablando) marcarBoton(true) }).catch(function (e) {
-        if (e && e.name === 'NotAllowedError') return fallo()
-        voz.src = porServidor
-        voz.play().then(function () { if (hablando) marcarBoton(true) }).catch(fallo)
-      })
+      voz.src = e.voz || '/app/zumi/portada/voz-' + n + '.mp3'
+      var sonar = function () { voz.muted = false; voz.currentTime = 0; voz.play().then(function () { if (hablando) marcarBoton(true) }).catch(fallo) }
+      if (!e.voz) return sonar() // escenas donde ZUMI no habla a cámara: la voz acompaña la acción
+      // se destraba el audio dentro del toque (los navegadores lo exigen) y se guarda para el momento justo
+      voz.muted = true
+      var destrabado = voz.play().then(function () { voz.pause() }).catch(function () {})
+      var sonarYa = sonar
+      sonar = function () { destrabado.then(sonarYa) }
+      video.loop = false
+      video.currentTime = 0
+      video.play().catch(function () {})
+      var mirar = function () {
+        if (!hablando || actual !== n) return
+        if (video.currentTime >= e.desde - 0.07) return sonar()
+        espera = requestAnimationFrame(mirar)
+      }
+      mirar()
     }
+    // terminó de hablar: el video vuelve a su vaivén de siempre
+    voz.addEventListener('ended', function () { video.loop = true; video.play().catch(function () {}) })
+    video.addEventListener('ended', function () { if (!hablando) { video.loop = true; video.play().catch(function () {}) } })
     video.muted = true
     sonido.addEventListener('click', function () {
       tocado = true; clearInterval(reloj)
-      if (hablando) { voz.pause(); marcarBoton(false); return }
+      if (hablando) { voz.pause(); cancelAnimationFrame(espera); video.loop = true; video.play().catch(function () {}); marcarBoton(false); return }
       decir(actual)
     })
     // al cambiar de escena con la voz encendida, ZUMI dice la nueva
