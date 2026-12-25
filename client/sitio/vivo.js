@@ -147,8 +147,8 @@
         var q = c.getBoundingClientRect(), d = (q.left + q.width / 2 - centro) / (q.width + 26)
         var lejos = Math.min(2, Math.abs(d))
         if (!calma) {
-          c.style.setProperty('--ry', (Math.max(-1.5, Math.min(1.5, d)) * -38).toFixed(1) + 'deg')
-          c.style.setProperty('--z', (-lejos * 90).toFixed(0) + 'px')
+          c.style.setProperty('--ry', (Math.max(-1.2, Math.min(1.2, d)) * -14).toFixed(1) + 'deg')
+          c.style.setProperty('--z', (-lejos * 60).toFixed(0) + 'px')
           c.style.setProperty('--s', (1.08 - lejos * 0.1).toFixed(3))
           c.style.setProperty('--o', (1 - lejos * 0.22).toFixed(2))
         }
