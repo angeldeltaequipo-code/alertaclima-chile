@@ -174,8 +174,6 @@ export const LOOKS = [
     // de noche, cada tanto se le ve comiendo humitas (sin hablar: está comiendo)
     // …o caminando por la casa hacia ti (la cámara lo sigue)
     videos: { noche: ['deportivo-humitas', 'deportivo-camina', 'deportivo-mochila'] },
-    // al tocarlo, celebra con confeti
-    toque: 'deportivo-celebra',
     habla: { clip: 'deportivo-hola', desde: 1.0, hasta: 3.3 },
     // se presenta al elegirlo (clip de Angel, 15-dic: dice «Hola, vamos a conocernos. Yo soy ZUMI»)
     // De noche saluda por tu nombre: entra caminando, levanta la mano y dice «¡Hola, …!» (el clip se grabó
@@ -207,8 +205,6 @@ const CLIPS_DIA = new Set([
   'elegante-respira',
   'elegante-sismo',
   'elegante-hola',
-  'urbano-asiente',
-  'urbano-lluvia',
 ])
 // Clips grabados en horizontal (1280×720): ZUMI sale del mismo tamaño que en su foto, pero en otro encuadre.
 // Medido con la foto: punto del video = punto de la foto × s + (dx, dy). Al empezar el clip, la foto se mueve
