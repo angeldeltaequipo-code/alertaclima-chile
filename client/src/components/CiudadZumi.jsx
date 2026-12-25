@@ -111,7 +111,14 @@ function alarma(sirena) {
   }
 }
 
-const NOMBRES = ['Arma tu mochila', 'Sismo', 'Vecinos', 'Tsunami', 'Ciudad segura']
+const NOMBRES = ['Arma tu mochila', 'Sismo', 'Vecinos', 'Tsunami', 'Incendio', 'Ciudad segura']
+const LIBRE = NOMBRES.length - 1 // después de las 5 misiones, la ciudad queda libre para recorrer
+const Medallas = ({ n, clase = '' }) => (
+  <span className={clase} role="img" aria-label={`${n} de 3 medallas`}>
+    <span className="text-[#ffd23f]">{'★'.repeat(n)}</span>
+    <span className="text-white/30">{'★'.repeat(3 - n)}</span>
+  </span>
+)
 
 function Minimapa({ juego }) {
   const lienzo = useRef(null)
@@ -137,6 +144,22 @@ function Minimapa({ juego }) {
       g.fillRect(0, 0, px(m.ola ?? MUNDO.mar), L)
       g.fillStyle = 'rgb(255 255 255 / 0.2)'
       for (const b of bloques) g.fillRect(px(b.x - 10), px(b.z - 10), 20 * k, 20 * k)
+      if (m.fuego != null) {
+        g.fillStyle = 'rgb(255 106 26 / 0.8)'
+        g.fillRect(px(m.fuego), 0, L - px(m.fuego), L)
+      }
+      if (m.humo) {
+        g.fillStyle = 'rgb(200 200 200 / 0.75)'
+        for (const [hx, hz] of m.humo) {
+          g.beginPath()
+          g.arc(px(hx), px(hz), m.radioHumo * k, 0, 7)
+          g.fill()
+        }
+        g.fillStyle = '#39d98a'
+        g.fillRect(px(m.costa) - 1, 0, 2, L)
+      }
+      g.fillStyle = 'rgb(255 255 255 / 0.75)'
+      for (const a of m.autos) g.fillRect(px(a.x) - 1, px(a.z) - 1, 2, 2)
       g.fillStyle = 'rgb(57 217 138 / 0.35)'
       g.beginPath()
       g.arc(px(MUNDO.cerro.x), px(MUNDO.cerro.z), MUNDO.cerro.r * k, 0, 7)
@@ -184,6 +207,12 @@ export default function CiudadZumi({ onCerrar }) {
   const [seg, setSeg] = useState(null)
   const [cartel, setCartel] = useState(null) // { tipo: 'logro'|'fallo', texto, xp }
   const [cerca, setCerca] = useState(null)
+  const [rumbo, setRumbo] = useState(null) // metros a la meta más cercana
+  const [aire, setAire] = useState(null) // en el incendio: cuánto aire le queda a ZUMI (0 a 1)
+  const [golpe, setGolpe] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [medallas, setMedallas] = useState(() => leer().medallas ?? {})
+  const [tope, setTope] = useState(() => leer().tope ?? leer().mision ?? 0) // hasta qué misión llegó
   const [frase, setFrase] = useState(null)
   const [mudo, setMudo] = useState(false)
   const [sinWebgl, setSinWebgl] = useState(false)
@@ -222,7 +251,23 @@ export default function CiudadZumi({ onCerrar }) {
         if (e.n === e.de) decir('¡Juntaste todas las estrellas! Eres el héroe de la ciudad.')
       } else if (e.tipo === 'bici') tono(e.arriba ? [523, 784] : [784, 523], { largo: 0.15 })
       else if (e.tipo === 'cerca') setCerca(e.que)
-      else if (e.tipo === 'guardar') guardar({ mision: e.mision })
+      else if (e.tipo === 'rumbo') setRumbo(e.m)
+      else if (e.tipo === 'aire') {
+        setAire(e.v)
+        if (e.humo) vibrar(20)
+      } else if (e.tipo === 'salto') tono([392, 587], { largo: 0.12, paso: 0.05, vol: 0.1 })
+      else if (e.tipo === 'bocina') tono([415, 415], { tipo: 'square', vol: 0.05, largo: 0.16, paso: 0.2 })
+      else if (e.tipo === 'caida') e.cerca && tono([110, 82], { tipo: 'sawtooth', vol: 0.12, largo: 0.18, paso: 0.04 })
+      else if (e.tipo === 'golpe') {
+        tono([196, 147, 98], { tipo: 'square', vol: 0.14, largo: 0.2, paso: 0.07 })
+        vibrar([120, 60, 200])
+        setGolpe(true)
+        setTimeout(() => setGolpe(false), 500)
+      } else if (e.tipo === 'guardar') {
+        const t = Math.max(leer().tope ?? 0, e.mision)
+        guardar({ mision: e.mision, tope: t })
+        setTope(t)
+      }
       else if (e.tipo === 'temblor') {
         apagar()
         apagar = e.activo && !mudoRef.current ? alarma(e.sirena) : () => {}
@@ -237,7 +282,12 @@ export default function CiudadZumi({ onCerrar }) {
         c.xp = (c.xp ?? 0) + e.xp
         guardarEstado(c)
         setXp(c.xp)
-        setCartel({ tipo: 'logro', texto: e.texto, xp: e.xp })
+        // se guarda la mejor marca de cada misión
+        const mm = { ...(leer().medallas ?? {}) }
+        mm[e.mision] = Math.max(mm[e.mision] ?? 0, e.medallas)
+        guardar({ medallas: mm })
+        setMedallas(mm)
+        setCartel({ tipo: 'logro', texto: e.texto, xp: e.xp, medallas: e.medallas })
         decir(e.texto)
         setTimeout(() => setCartel(null), 4000)
       } else if (e.tipo === 'fallo') {
@@ -255,7 +305,7 @@ export default function CiudadZumi({ onCerrar }) {
       setSinWebgl(true)
       return
     }
-    // teclado (computador): flechas o WASD, Shift corre, E o Espacio sube/baja de la bici
+    // teclado (computador): flechas o WASD, Shift corre, Espacio salta, E sube/baja de la bici
     const teclas = new Set()
     const aplicar = () => {
       const x = (teclas.has('d') || teclas.has('arrowright') ? 1 : 0) - (teclas.has('a') || teclas.has('arrowleft') ? 1 : 0)
@@ -267,7 +317,7 @@ export default function CiudadZumi({ onCerrar }) {
       const t = e.key.toLowerCase()
       if (t === 'e' || t === ' ') {
         e.preventDefault()
-        if (!e.repeat) juego.current?.accion()
+        if (!e.repeat) t === 'e' ? juego.current?.accion() : juego.current?.saltar()
         return
       }
       teclas.add(t)
@@ -351,10 +401,19 @@ export default function CiudadZumi({ onCerrar }) {
           <div className="safe-top pointer-events-none absolute inset-x-0 top-0 flex items-start gap-2 p-3">
             <div className="ciudad-panel min-w-0 flex-1 rounded-2xl px-3.5 py-2.5">
               <p className="text-[12px] font-black tracking-wide text-[#ffd23f] uppercase">
-                Misión {Math.min(5, mision.n + 1)} de 5 · {NOMBRES[mision.n]}
+                {mision.n < LIBRE ? `Misión ${mision.n + 1} de ${LIBRE} · ${NOMBRES[mision.n]}` : 'Ciudad libre'}
+                {rumbo != null && <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 text-white normal-case">a {rumbo} m</span>}
               </p>
               <p className="text-[19px] leading-tight font-black">{mision.titulo}</p>
               <p className="text-[15px] leading-snug text-white/85">{mision.sub}</p>
+              {aire != null && (
+                <div className="mt-1.5 flex items-center gap-2" role="meter" aria-label="Aire" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(aire * 100)}>
+                  <span className="text-[14px] font-bold">Aire</span>
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/20">
+                    <div className={`h-full rounded-full transition-[width] duration-200 ${aire < 0.35 ? 'bg-[#ff5a4d]' : 'bg-[#7fd4ff]'}`} style={{ width: `${aire * 100}%` }} />
+                  </div>
+                </div>
+              )}
               {prog && (
                 <div className="mt-1.5 flex items-center gap-2">
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/20">
@@ -371,6 +430,9 @@ export default function CiudadZumi({ onCerrar }) {
                 <button type="button" onClick={() => (musicaDeEscena(mudo && jugando.current ? 'juego' : null), setMudo((m) => !m), callar())} aria-label={mudo ? 'Activar sonido' : 'Silenciar'} aria-pressed={mudo} className="ciudad-panel grid size-11 place-items-center rounded-full text-[18px]">
                   {mudo ? '🔇' : '🔊'}
                 </button>
+                <button type="button" onClick={() => (setMenu(true), juego.current?.pausar(true))} aria-label="Misiones" className="ciudad-panel grid size-11 place-items-center rounded-full text-[19px] font-bold">
+                  ☰
+                </button>
                 <button type="button" onClick={onCerrar} aria-label="Salir del juego" className="ciudad-panel grid size-11 place-items-center rounded-full text-[20px] font-bold">
                   ✕
                 </button>
@@ -386,40 +448,84 @@ export default function CiudadZumi({ onCerrar }) {
 
           {/* lo que dice ZUMI */}
           {frase && !cartel && (
-            <p className="ciudad-panel pointer-events-none absolute right-3 bottom-[168px] left-3 rounded-2xl px-4 py-2.5 text-center text-[17px] leading-snug font-semibold" aria-live="polite">
+            <p className="ciudad-panel pointer-events-none absolute right-3 bottom-[206px] left-3 rounded-2xl px-4 py-2.5 text-center text-[17px] leading-snug font-semibold" aria-live="polite">
               {frase}
             </p>
           )}
 
           {/* botones de la derecha */}
-          <div className="safe-bottom absolute right-4 bottom-6 flex flex-col items-center gap-3">
+          <div className="safe-bottom absolute right-4 bottom-6 flex flex-col items-end gap-3">
             {cerca && (
               <button type="button" onClick={() => juego.current?.accion()} className="ciudad-boton grid size-[72px] place-items-center rounded-full bg-[#00b8a9] text-[15px] leading-tight font-black">
                 <span aria-hidden="true" className="text-[24px]">🚲</span>
                 {cerca === 'bici' ? 'Subir' : 'Bajar'}
               </button>
             )}
-            <button
-              type="button"
-              onPointerDown={(e) => (e.currentTarget.setPointerCapture?.(e.pointerId), juego.current?.correr(true))}
-              onPointerUp={() => juego.current?.correr(false)}
-              onPointerCancel={() => juego.current?.correr(false)}
-              className="ciudad-boton grid size-[84px] touch-none place-items-center rounded-full bg-[#ff7a3c] text-[16px] font-black"
-            >
-              <span aria-hidden="true" className="text-[26px]">💨</span>
-              Correr
-            </button>
+            <div className="flex items-end gap-3">
+              <button type="button" onPointerDown={() => juego.current?.saltar()} className="ciudad-boton grid size-[72px] touch-none place-items-center rounded-full bg-[#7c5cff] text-[15px] leading-tight font-black">
+                <span aria-hidden="true" className="text-[24px]">⤴</span>
+                Saltar
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => (e.currentTarget.setPointerCapture?.(e.pointerId), juego.current?.correr(true))}
+                onPointerUp={() => juego.current?.correr(false)}
+                onPointerCancel={() => juego.current?.correr(false)}
+                className="ciudad-boton grid size-[84px] touch-none place-items-center rounded-full bg-[#ff7a3c] text-[16px] font-black"
+              >
+                <span aria-hidden="true" className="text-[26px]">💨</span>
+                Correr
+              </button>
+            </div>
           </div>
           <p className="safe-bottom pointer-events-none absolute bottom-3 left-4 text-[13px] font-bold text-white/70">
             Nivel {nivel.numero} · {nivel.titulo} · {xp} XP
           </p>
+
+          {golpe && <div className="ciudad-golpe pointer-events-none absolute inset-0" aria-hidden="true" />}
 
           {cartel && (
             <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/35 p-6">
               <div className={`ciudad-cartel max-w-sm rounded-3xl px-6 py-5 text-center ${cartel.tipo === 'logro' ? 'bg-[#1b9e5a]' : 'bg-[#b3261e]'}`}>
                 <p className="text-[30px] font-black">{cartel.tipo === 'logro' ? '¡Misión cumplida!' : 'Inténtalo otra vez'}</p>
                 <p className="mt-1 text-[18px] leading-snug">{cartel.texto}</p>
+                {cartel.medallas && <Medallas n={cartel.medallas} clase="ciudad-medallas mt-1 block text-[44px] leading-none" />}
                 {cartel.xp && <p className="mt-2 text-[22px] font-black text-[#ffd23f]">+{cartel.xp} XP</p>}
+              </div>
+            </div>
+          )}
+
+          {menu && (
+            <div className="absolute inset-0 grid place-items-center overflow-y-auto bg-black/75 p-5">
+              <div className="w-full max-w-sm rounded-3xl bg-[#14231b] p-5 ring-1 ring-white/15">
+                <p className="text-center text-[24px] font-black">Misiones</p>
+                <p className="mt-1 text-center text-[15px] text-white/75">Repite una misión para ganar sus 3 medallas.</p>
+                <ul className="mt-3 space-y-2">
+                  {NOMBRES.map((nombre, i) => {
+                    const abierta = i <= tope
+                    return (
+                      <li key={nombre}>
+                        <button
+                          type="button"
+                          disabled={!abierta}
+                          onClick={() => {
+                            setMenu(false)
+                            juego.current?.pausar(false)
+                            juego.current?.ir(i)
+                          }}
+                          className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left text-[17px] font-bold ${abierta ? 'bg-white/10 active:scale-[0.98]' : 'bg-white/5 text-white/40'} ${i === mision.n ? 'ring-2 ring-[#ffd23f]' : ''}`}
+                        >
+                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-black/30 text-[15px]">{abierta ? (i < LIBRE ? i + 1 : '∞') : '🔒'}</span>
+                          <span className="min-w-0 flex-1">{i < LIBRE ? nombre : 'Ciudad libre'}</span>
+                          {i < LIBRE && abierta && <Medallas n={medallas[i] ?? 0} clase="text-[20px]" />}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <button type="button" onClick={() => (setMenu(false), juego.current?.pausar(false))} className="mt-4 min-h-14 w-full rounded-2xl bg-[#ff7a3c] text-[19px] font-black active:scale-[0.98]">
+                  Seguir jugando
+                </button>
               </div>
             </div>
           )}
@@ -428,12 +534,13 @@ export default function CiudadZumi({ onCerrar }) {
             <div className="absolute inset-0 grid place-items-center bg-black/70 p-6">
               <div className="max-w-sm rounded-3xl bg-[#14231b] p-6 text-center ring-1 ring-white/15">
                 <p className="text-[26px] leading-tight font-black">ZUMI: Ciudad Segura</p>
-                <p className="mt-2 text-[17px] leading-snug text-white/85">Recorre la ciudad y supera 5 misiones de emergencia de verdad.</p>
+                <p className="mt-2 text-[17px] leading-snug text-white/85">Recorre una ciudad viva y supera 5 misiones de emergencia de verdad. Hazlo bien y gana 3 medallas en cada una.</p>
                 <ul className="mt-4 space-y-2 text-left text-[17px]">
                   <li>👆 Arrastra el dedo a la izquierda para caminar</li>
                   <li>💨 Mantén «Correr» para ir más rápido</li>
+                  <li>⤴ Salta para alcanzar las estrellas altas</li>
                   <li>🚲 Súbete a la bici de la plaza</li>
-                  <li>🗺️ El mapa de arriba muestra a dónde ir</li>
+                  <li>🔺 La flecha amarilla y el mapa muestran a dónde ir</li>
                 </ul>
                 <button
                   type="button"

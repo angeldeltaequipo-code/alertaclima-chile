@@ -1,6 +1,6 @@
 // «ZUMI: Ciudad Segura» — el juego. Un mundo abierto pequeño en 3D (three.js): ZUMI recorre su ciudad a pie
 // o en bicicleta y cumple misiones de emergencia de verdad: armar la mochila, protegerse en un sismo, reunir
-// a los vecinos en el punto de encuentro y evacuar a zona alta ante un tsunami. Al terminar, queda la ciudad
+// a los vecinos en el punto de encuentro evacuar a zona alta ante un tsunami y alejarse del humo de un incendio. Al terminar, queda la ciudad
 // libre para recorrer y juntar estrellas.
 // Este archivo es el motor (sin React): crea la escena, mueve a ZUMI, lleva las misiones y avisa a la
 // pantalla por `onEvento`. La pantalla (CiudadZumi.jsx) pone el HUD, el joystick y la voz.
@@ -173,7 +173,15 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   escena.add(new THREE.HemisphereLight(noche ? 0x6f86c9 : 0xffffff, noche ? 0x1a2230 : 0x8a9a6a, noche ? 0.75 : 1.15))
   const sol = new THREE.DirectionalLight(noche ? 0x9fb4ff : 0xfff1d6, noche ? 0.55 : 1.25)
   sol.position.set(60, 90, 30)
-  escena.add(sol)
+  // sombras de verdad (si el teléfono no da, se apagan solas: ver `cuadro`)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  sol.castShadow = true
+  sol.shadow.mapSize.set(1024, 1024)
+  Object.assign(sol.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 220 })
+  sol.shadow.bias = -0.0008
+  sol.shadow.normalBias = 0.06
+  escena.add(sol, sol.target)
 
   // ---- Suelo (con el cerro), calles, plaza y mar
   const T = MUNDO.max - MUNDO.min
@@ -203,7 +211,9 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   }
   geoSuelo.setAttribute('color', new THREE.BufferAttribute(col, 3))
   geoSuelo.computeVertexNormals()
-  escena.add(new THREE.Mesh(geoSuelo, new THREE.MeshLambertMaterial({ vertexColors: true })))
+  const suelo = new THREE.Mesh(geoSuelo, new THREE.MeshLambertMaterial({ vertexColors: true }))
+  suelo.receiveShadow = true
+  escena.add(suelo)
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(T * 2, T * 2).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: noche ? 0x12305c : 0x2f8fd6, transparent: true, opacity: 0.9 }))
   mar.position.set(MUNDO.mar - T, -0.35, 0)
   escena.add(mar)
@@ -251,6 +261,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     edificios.setMatrixAt(i, M)
     edificios.setColorAt(i, paleta[Math.floor(r() * paleta.length)].clone().multiplyScalar(noche ? 0.55 : 1))
   })
+  edificios.castShadow = edificios.receiveShadow = true
   escena.add(edificios)
   // árboles de la plaza y del borde
   const copa = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 3.4, 7), new THREE.MeshLambertMaterial({ color: noche ? 0x1f5a33 : 0x2e9e4f }), 40)
@@ -275,14 +286,112 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     tronco.setMatrixAt(i, M)
     if (i < 4) cajas.push({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.4, z1: z + 0.4 })
   }
+  copa.castShadow = tronco.castShadow = true
   escena.add(copa, tronco)
+
+  // ---- La ciudad con vida: faroles, autos, gente que camina, nubes o estrellas
+  const LINEAS = [-72.5, -43.5, -14.5, 14.5, 43.5, 72.5] // el eje de cada calle
+  const farolPalo = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.1, 4.6, 6), new THREE.MeshLambertMaterial({ color: 0x4a4f57 }), 36)
+  const farolLuz = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 8, 6), new THREE.MeshLambertMaterial({ color: 0xfff3c4, emissive: 0xffd77a, emissiveIntensity: noche ? 1.6 : 0.15 }), 36)
+  let nf = 0
+  for (const fx of LINEAS)
+    for (const fz of LINEAS) {
+      M.makeTranslation(fx + 4.8, 2.3, fz + 4.8)
+      farolPalo.setMatrixAt(nf, M)
+      M.makeTranslation(fx + 4.8, 4.7, fz + 4.8)
+      farolLuz.setMatrixAt(nf++, M)
+    }
+  escena.add(farolPalo, farolLuz)
+
+  const ra = azar(515)
+  const crearAuto = (color) => {
+    const g = new THREE.Group()
+    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.7, 4), new THREE.MeshLambertMaterial({ color }))
+    cuerpo.position.y = 0.7
+    const cabina = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.62, 2), new THREE.MeshLambertMaterial({ color: noche ? 0x37506b : 0xbfe3ff }))
+    cabina.position.set(0, 1.34, -0.2)
+    const ruedas = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.56, 3), new THREE.MeshLambertMaterial({ color: 0x15171a }))
+    ruedas.position.y = 0.3
+    const faros = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 0.08), new THREE.MeshLambertMaterial({ color: 0xfff6d0, emissive: 0xffe9a0, emissiveIntensity: noche ? 2 : 0.3 }))
+    faros.position.set(0, 0.78, 2.01)
+    g.add(cuerpo, cabina, ruedas, faros)
+    cuerpo.castShadow = cabina.castShadow = true
+    escena.add(g)
+    return g
+  }
+  const COLORES_AUTO = [0xe53935, 0xfdd835, 0x1e88e5, 0xf5f5f5, 0x43a047, 0xfb8c00, 0x8e24aa, 0x00acc1]
+  // cada uno recorre su calle ida y vuelta, por su pista (se maneja por la derecha)
+  const autos = Array.from({ length: 10 }, (_, i) => ({
+    m: crearAuto(COLORES_AUTO[i % COLORES_AUTO.length]),
+    eje: i % 2 ? 'x' : 'z', linea: LINEAS[(i * 5 + (i >> 1)) % 6], sentido: i % 4 < 2 ? 1 : -1,
+    s: (ra() * 2 - 1) * 70, tope: 7 + ra() * 3.5, vel: 0, lado: 2.1, bocina: 0,
+  }))
+  const gente = Array.from({ length: 8 }, (_, i) => {
+    const m = crearVecino([0x7e57c2, 0x26a69a, 0xef6c00, 0x5c6bc0, 0xd81b60, 0x00897b, 0x6d4c41, 0x3949ab][i])
+    m.scale.setScalar(0.92)
+    m.traverse((o) => o.isMesh && (o.castShadow = true))
+    escena.add(m)
+    return { m, eje: i % 2 ? 'z' : 'x', linea: LINEAS[(i * 2 + 1) % 6], sentido: i % 3 ? 1 : -1, s: (ra() * 2 - 1) * 70, tope: 1.2 + ra() * 0.6, vel: 0, lado: 3.8 }
+  })
+  /** Avanza por su calle; se devuelve al llegar al borde de la ciudad o a la falda del cerro. */
+  const posDe = (o, s = o.s) => (o.eje === 'z' ? { x: o.linea - o.sentido * o.lado, z: s } : { x: s, z: o.linea + o.sentido * o.lado })
+  function andar(o, vel, dt) {
+    o.vel += (vel - o.vel) * Math.min(1, dt * 3)
+    const sig = o.s + o.sentido * o.vel * dt
+    const q = posDe(o, sig + o.sentido * 3)
+    const fin = o.eje === 'z' ? 100 : sig > 0 ? 100 : 80
+    if (Math.abs(sig) > fin || altura(q.x, q.z) > 0.4) o.sentido *= -1
+    else o.s = sig
+    const p = posDe(o)
+    o.m.position.set(p.x, altura(p.x, p.z), p.z)
+    o.m.rotation.y = o.eje === 'z' ? (o.sentido > 0 ? 0 : Math.PI) : (o.sentido > 0 ? Math.PI / 2 : -Math.PI / 2)
+    return p
+  }
+
+  const nubes = []
+  if (noche) {
+    const n = 320
+    const pos = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) {
+      const a = ra() * Math.PI * 2
+      const e = 0.12 + ra() * 1.3
+      pos.set([Math.cos(a) * Math.cos(e) * 330, Math.sin(e) * 330, Math.sin(a) * Math.cos(e) * 330], i * 3)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    const cieloEstrellas = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false }))
+    cieloEstrellas.frustumCulled = false
+    escena.add(cieloEstrellas)
+    nubes.estrellas = cieloEstrellas
+  } else {
+    const matNube = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, fog: false })
+    const geoNube = new THREE.SphereGeometry(1, 10, 8)
+    for (let i = 0; i < 9; i++) {
+      const g = new THREE.Group()
+      for (let k = 0; k < 4; k++) {
+        const b = new THREE.Mesh(geoNube, matNube)
+        b.position.set((k - 1.5) * 5.5, ra() * 2, ra() * 4)
+        b.scale.set(6 + ra() * 4, 3 + ra() * 1.5, 5 + ra() * 3)
+        g.add(b)
+      }
+      g.position.set((ra() * 2 - 1) * 240, 62 + ra() * 26, (ra() * 2 - 1) * 240)
+      escena.add(g)
+      nubes.push(g)
+    }
+  }
 
   // ---- ZUMI, la bici, los vecinos, las cosas de la mochila y las estrellas
   const zumi = crearZumi()
+  zumi.g.traverse((o) => o.isMesh && (o.castShadow = true))
   escena.add(zumi.g)
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }))
+  sombra.visible = false // con sombras de verdad no hace falta; vuelve si el teléfono no da para tanto
   escena.add(sombra)
+  // la flecha que flota sobre ZUMI y apunta a donde hay que ir
+  const flecha = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.95, 4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f }))
+  escena.add(flecha)
   const bici = crearBici()
+  bici.traverse((o) => o.isMesh && (o.castShadow = true))
   const biciPos = { x: 5.5, z: 0 }
   escena.add(bici)
   const marcador = (color) => {
@@ -303,6 +412,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   })
   const vecinos = VECINOS.map((v) => {
     const m = crearVecino(v.color)
+    m.traverse((o) => o.isMesh && (o.castShadow = true))
     m.position.set(v.x, 0, v.z)
     const señal = marcador(0xffffff)
     señal.position.set(v.x, 0, v.z)
@@ -314,43 +424,150 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   const matEstrella = new THREE.MeshLambertMaterial({ color: 0xffd23f, emissive: 0xffa000, emissiveIntensity: 0.6 })
   const re = azar(99)
   for (let i = 0; i < 24; i++) {
-    // sobre las calles
+    // sobre las calles; una de cada cuatro queda alta: hay que saltar
     const k = Math.round((re() * 2 - 1) * N)
     const libre = (re() * 2 - 1) * (N * PASO + 8)
     const x = i % 2 ? k * PASO + PASO / 2 : libre
     const z = i % 2 ? libre : k * PASO + PASO / 2
+    const alta = i % 4 === 0
     const m = new THREE.Mesh(geoEstrella, matEstrella)
-    m.position.set(x, 1.1, z)
+    m.position.set(x, alta ? 3 : 1.1, z)
     m.visible = false
     escena.add(m)
-    estrellas.push({ m, x, z, lista: false })
+    estrellas.push({ m, x, z, alta, lista: false })
   }
-  // el agua del tsunami: una pared que avanza desde el mar
+  // el agua del tsunami: una pared que avanza desde el mar, con su espuma al frente
   const ola = new THREE.Mesh(new THREE.BoxGeometry(T, 7, T), new THREE.MeshLambertMaterial({ color: 0x2f8fd6, transparent: true, opacity: 0.72 }))
+  const espuma = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, T), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }))
+  espuma.position.set(T / 2, 3.4, 0)
+  ola.add(espuma)
   ola.visible = false
   escena.add(ola)
 
+  // el incendio: humo que tapa algunas esquinas y el frente de fuego que baja desde los cerros del este
+  const HUMO = [[43.5, 14.5], [43.5, -43.5], [14.5, 43.5], [14.5, -14.5], [-14.5, 14.5], [-14.5, -72.5], [-43.5, -14.5], [-43.5, 43.5], [43.5, 72.5]]
+  const R_HUMO = 6.6
+  const COSTA = -66 // al oeste de esta línea está la zona segura
+  const matHumo = new THREE.MeshLambertMaterial({ color: 0x4d4d4d, transparent: true, opacity: 0.62, depthWrite: false })
+  const geoHumo = new THREE.SphereGeometry(1, 10, 8)
+  const humos = HUMO.map(([x, z], i) => {
+    const g = new THREE.Group()
+    for (let k = 0; k < 6; k++) {
+      const b = new THREE.Mesh(geoHumo, matHumo)
+      const a = (k / 6) * Math.PI * 2 + i
+      b.position.set(Math.cos(a) * 2.6, 2.2 + (k % 3) * 2.1, Math.sin(a) * 2.6)
+      b.scale.setScalar(3.2 + (k % 2) * 1.1)
+      g.add(b)
+    }
+    g.position.set(x, 0, z)
+    g.visible = false
+    escena.add(g)
+    return { g, x, z }
+  })
+  const fuego = new THREE.Mesh(new THREE.BoxGeometry(3, 16, T), new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.6, depthWrite: false }))
+  fuego.visible = false
+  escena.add(fuego)
+  const lineaCosta = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, T - 30), new THREE.MeshBasicMaterial({ color: 0x39d98a, transparent: true, opacity: 0.9 }))
+  lineaCosta.position.set(COSTA, 0.1, 0)
+  lineaCosta.visible = false
+  escena.add(lineaCosta)
+  letrero(-72.5, 5)
+
+  // lo que cae de los edificios cuando tiembla (con su aviso rojo en el suelo)
+  const matEscombro = new THREE.MeshLambertMaterial({ color: 0x9a8f86 })
+  const matAviso = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.75, depthWrite: false })
+  const escombros = Array.from({ length: 14 }, () => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), matEscombro)
+    m.castShadow = true
+    const aro = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.35, 20).rotateX(-Math.PI / 2), matAviso)
+    m.visible = aro.visible = false
+    escena.add(m, aro)
+    return { m, aro, x: 0, z: 0, y: 0, vy: 0, activo: false }
+  })
+  /** El punto del contorno de un edificio (agrandado `m` metros) más cercano a (px, pz). */
+  function bordeDe(l, px, pz, m) {
+    const x0 = l.x - l.a / 2 - m, x1 = l.x + l.a / 2 + m, z0 = l.z - l.a / 2 - m, z1 = l.z + l.a / 2 + m
+    let x = Math.min(x1, Math.max(x0, px))
+    let z = Math.min(z1, Math.max(z0, pz))
+    if (x > x0 && x < x1 && z > z0 && z < z1) {
+      const d = [x - x0, x1 - x, z - z0, z1 - z]
+      const k = d.indexOf(Math.min(...d))
+      if (k === 0) x = x0
+      else if (k === 1) x = x1
+      else if (k === 2) z = z0
+      else z = z1
+    }
+    return { x, z }
+  }
+
+  // chispas: al recoger algo, al caer un escombro, al cumplir una misión
+  const NP = 120
+  const pPos = new Float32Array(NP * 3).fill(-999)
+  const pCol = new Float32Array(NP * 3)
+  const pVel = new Float32Array(NP * 3)
+  const pVida = new Float32Array(NP)
+  const geoP = new THREE.BufferGeometry()
+  geoP.setAttribute('position', new THREE.BufferAttribute(pPos, 3))
+  geoP.setAttribute('color', new THREE.BufferAttribute(pCol, 3))
+  const puntos = new THREE.Points(geoP, new THREE.PointsMaterial({ size: 0.4, vertexColors: true, transparent: true, depthWrite: false }))
+  puntos.frustumCulled = false
+  escena.add(puntos)
+  let pSig = 0
+  const cTmp = new THREE.Color()
+  function chispas(x, y, z, color, n = 16, fuerza = 5) {
+    cTmp.set(color)
+    for (let k = 0; k < n; k++) {
+      const i = pSig++ % NP
+      const a = Math.random() * Math.PI * 2
+      const f = (0.4 + Math.random() * 0.6) * fuerza
+      pPos.set([x, y, z], i * 3)
+      pVel.set([Math.cos(a) * f, 2.5 + Math.random() * fuerza, Math.sin(a) * f], i * 3)
+      pCol.set([cTmp.r, cTmp.g, cTmp.b], i * 3)
+      pVida[i] = 0.6 + Math.random() * 0.5
+    }
+  }
+
   // ---- Estado del juego
+  const FINAL = 5 // la ciudad libre, después de las 5 misiones
   const E = {
-    x: 0, z: 3, dir: Math.PI, vel: 0, yaw: Math.PI, t: 0,
+    x: 0, z: 3, dir: Math.PI, vel: 0, yaw: Math.PI, t: 0, alto: 0, vy: 0,
     mando: { x: 0, y: 0 }, corre: false, enBici: false,
-    mision: Math.min(4, guardado.mision ?? 0), fase: 'inicio', tiempo: 0, limite: 0,
+    mision: Math.min(FINAL, guardado.mision ?? 0), fase: 'inicio', tiempo: 0, limite: 0, reloj: 0,
     estrellas: 0, temblor: 0, olaX: MUNDO.mar - T / 2, aviso: 0, cercaDe: null, pausa: false,
+    golpes: 0, aturdido: 0, tEscombro: 0, aire: 1, aireMin: 1, frente: 200, rumbo: -1, salto: true,
+    medir: { t: 0, n: 0, listo: false },
   }
   const decir = (texto) => onEvento({ tipo: 'decir', texto })
   const mision = (titulo, sub) => onEvento({ tipo: 'mision', titulo, sub, n: E.mision })
   const progreso = (n, de) => onEvento({ tipo: 'progreso', n, de })
   const lejos = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz)
+  /** Lleva a ZUMI a un punto (al empezar una misión lejos de su meta). La cámara salta con él. */
+  const poner = (x, z) => ((E.x = x), (E.z = z), (E.vel = 0), (E.salto = true))
+  /** A dónde hay que ir ahora (para el minimapa y la flecha). */
+  function metas() {
+    return E.mision === 0 ? items.filter((i) => !i.listo).map((i) => ({ x: i.x, z: i.z, c: '#' + i.color.toString(16).padStart(6, '0') }))
+      : E.mision === 1 ? [{ x: 0, z: 0, c: '#39d98a' }]
+      : E.mision === 2 ? (vecinos.some((v) => !v.sigue) ? vecinos.filter((v) => !v.sigue).map((v) => ({ x: v.x, z: v.z, c: '#ffffff' })) : [{ x: 0, z: 0, c: '#39d98a' }])
+      : E.mision === 3 ? [{ x: MUNDO.cerro.x, z: MUNDO.cerro.z, c: '#39d98a' }]
+      : E.mision === 4 ? [{ x: COSTA - 5, z: Math.max(-80, Math.min(80, E.z)), c: '#39d98a' }]
+      : estrellas.filter((s) => !s.lista).map((s) => ({ x: s.x, z: s.z, c: '#ffd23f' }))
+  }
 
   function empezar(n) {
     E.mision = n
     E.fase = 'jugando'
     E.tiempo = 0
+    E.reloj = 0
     E.limite = 0
     E.temblor = 0
+    E.golpes = 0
+    E.aturdido = 0
+    E.aire = E.aireMin = 1
+    E.rumbo = -1
     ola.visible = false
     E.olaX = MUNDO.mar - T / 2
     onEvento({ tipo: 'tiempo', seg: null })
+    onEvento({ tipo: 'aire', v: null })
     onEvento({ tipo: 'guardar', mision: n })
     items.forEach((i) => ((i.m.visible = n === 0 && !i.listo), n > 0 && (i.listo = true)))
     zumi.mochila.visible = n > 0
@@ -361,18 +578,29 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     })
     aroPlaza.visible = n === 1 || n === 2
     aroCerro.visible = n === 3
-    estrellas.forEach((s) => (s.m.visible = n === 4 && !s.lista))
+    estrellas.forEach((s) => (s.m.visible = n === FINAL && !s.lista))
+    escombros.forEach((e) => ((e.activo = false), (e.m.visible = e.aro.visible = false)))
+    humos.forEach((h) => (h.g.visible = n === 4))
+    fuego.visible = lineaCosta.visible = n === 4
+    // con el incendio, el cielo se pone naranjo y se ve menos lejos
+    const aire = n === 4 ? (noche ? 0x3a2418 : 0xc99a6b) : cielo
+    escena.background.set(aire)
+    escena.fog.color.set(aire)
+    escena.fog.near = n === 4 ? 26 : 70
+    escena.fog.far = n === 4 ? 150 : 230
     if (n === 0) {
       mision('Arma tu mochila', 'Busca las 5 luces de colores por la ciudad')
       progreso(items.filter((i) => i.listo).length, items.length)
       decir('¡Bienvenido a mi ciudad! Antes de cualquier emergencia hay que tener la mochila lista. Busca las cinco luces de colores. Si quieres ir más rápido, súbete a la bici de la plaza.')
     } else if (n === 1) {
-      mision('¡Está temblando!', 'Aléjate de los edificios: corre a la plaza')
+      // empieza entre edificios: hay que llegar a la plaza sin pasar pegado a las murallas
+      if (lejos(E.x, E.z, 0, 0) < 48) poner(43.5, 43.5)
+      mision('¡Está temblando!', 'Ve a la plaza por el medio de la calle')
       E.temblor = 1
-      E.limite = 28
+      E.limite = 30
       progreso(null)
       onEvento({ tipo: 'temblor', activo: true })
-      decir('¡Está temblando! No corras pegado a los edificios. Ve a un lugar abierto: la plaza, el círculo verde.')
+      decir('¡Está temblando! Aléjate de las murallas: caen cosas de los edificios. Ve por el medio de la calle hasta la plaza, el círculo verde.')
     } else if (n === 2) {
       mision('Reúne a tus vecinos', 'Encuentra a 3 vecinos y llévalos al punto de encuentro')
       progreso(0, vecinos.length)
@@ -384,17 +612,31 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       progreso(null)
       onEvento({ tipo: 'temblor', activo: true, sirena: true })
       decir('¡Alerta de tsunami! No esperes a ver el mar. Sube ya a la zona alta, al cerro del noreste. ¡En bici llegas antes!')
+    } else if (n === 4) {
+      poner(72.5, 14.5)
+      mision('Incendio en los cerros', 'Evacúa hacia la costanera sin meterte al humo')
+      E.limite = 75
+      progreso(null)
+      onEvento({ tipo: 'temblor', activo: true, sirena: true })
+      onEvento({ tipo: 'aire', v: 1 })
+      decir('¡Hay un incendio en los cerros! Lo más peligroso es el humo. Evacúa hacia la costanera, la línea verde, y rodea las esquinas con humo.')
     } else {
-      mision('Ciudad segura', 'Recorre la ciudad y junta las estrellas')
+      mision('Ciudad segura', 'Recorre la ciudad y junta las estrellas. Las altas se alcanzan saltando')
       progreso(E.estrellas, estrellas.length)
+      decir('¡Superaste todas las misiones! La ciudad es tuya: junta las estrellas. Para las que están altas, salta.')
     }
   }
-  function lograr(xp, texto) {
-    onEvento({ tipo: 'logro', xp, texto, mision: E.mision })
+  /** Misión cumplida. `medallas`: 1 a 3 según qué tan bien lo hiciste (suman puntos). */
+  function lograr(xp, texto, medallas = 1) {
+    const total = xp + (medallas - 1) * 10
+    onEvento({ tipo: 'logro', xp: total, texto, mision: E.mision, medallas })
     onEvento({ tipo: 'temblor', activo: false })
+    onEvento({ tipo: 'aire', v: null })
+    chispas(E.x, altura(E.x, E.z) + 2, E.z, 0xffd23f, 40, 7)
+    chispas(E.x, altura(E.x, E.z) + 2, E.z, 0x39d98a, 30, 6)
     E.fase = 'pausa'
     E.temblor = 0
-    const sig = Math.min(4, E.mision + 1)
+    const sig = Math.min(FINAL, E.mision + 1)
     setTimeout(() => !muerto && empezar(sig), 4200)
   }
   function fallar(texto) {
@@ -403,8 +645,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     onEvento({ tipo: 'temblor', activo: false })
     setTimeout(() => {
       if (muerto) return
-      E.x = 0
-      E.z = 3
+      poner(0, 3)
       empezar(E.mision)
     }, 3600)
   }
@@ -434,15 +675,32 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   const v3 = new THREE.Vector3()
   function cuadro(ahora) {
     raf = requestAnimationFrame(cuadro)
-    const dt = Math.min(0.05, (ahora - antes) / 1000)
+    const real = (ahora - antes) / 1000
+    const dt = Math.min(0.05, real)
     antes = ahora
     if (E.pausa) return
     E.t += dt
+    // si el teléfono no da 40 cuadros por segundo, se apagan las sombras y baja la resolución
+    if (!E.medir.listo && E.t > 1.5) {
+      E.medir.t += real
+      E.medir.n += 1
+      if (E.medir.t > 3) {
+        E.medir.listo = true
+        if (E.medir.n / E.medir.t < 40) {
+          sol.castShadow = false
+          sombra.visible = true
+          renderer.setPixelRatio(1)
+          medir()
+        }
+      }
+    }
 
     // mando → dirección en el mundo (relativa a la cámara)
+    const emergencia = E.fase === 'jugando' && (E.mision === 1 || E.mision === 3 || E.mision === 4)
+    if (E.aturdido > 0) E.aturdido -= dt
     const fuerza = Math.min(1, Math.hypot(E.mando.x, E.mando.y))
     const max = E.enBici ? 17 : E.corre ? 10.5 : 6.5
-    const objetivo = E.fase === 'pausa' ? 0 : fuerza * max
+    const objetivo = E.fase === 'pausa' || E.aturdido > 0 ? 0 : fuerza * max
     E.vel += (objetivo - E.vel) * Math.min(1, dt * (objetivo > E.vel ? 5 : 8))
     if (fuerza > 0.08 && E.fase !== 'pausa') {
       const a = Math.atan2(E.mando.x, E.mando.y) + E.yaw
@@ -451,26 +709,73 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       E.dir += d * Math.min(1, dt * (E.enBici ? 4.5 : 9))
     }
     if (E.vel > 0.05) mover(Math.sin(E.dir) * E.vel * dt, Math.cos(E.dir) * E.vel * dt)
+    // salto
+    if (E.alto > 0 || E.vy > 0) {
+      E.vy -= 21 * dt
+      E.alto += E.vy * dt
+      if (E.alto <= 0) {
+        E.alto = 0
+        E.vy = 0
+      }
+    }
+
+    // autos: andan por su pista, frenan si ZUMI se cruza y se detienen en una emergencia
+    for (const a of autos) {
+      const p0 = posDe(a)
+      const delante = ((a.eje === 'z' ? E.z - p0.z : E.x - p0.x) * a.sentido)
+      const alLado = Math.abs(a.eje === 'z' ? E.x - p0.x : E.z - p0.z)
+      const frena = delante > 0 && delante < 9 && alLado < 2.7
+      if (frena && a.vel > 3 && E.t - a.bocina > 5) {
+        a.bocina = E.t
+        onEvento({ tipo: 'bocina' })
+      }
+      const p = andar(a, emergencia || frena ? 0 : a.tope, dt)
+      // no se puede atravesar un auto
+      const d = lejos(E.x, E.z, p.x, p.z)
+      if (d < 2 && E.alto < 1.2) {
+        const k = (2 - d) / (d || 1)
+        mover((E.x - p.x) * k, (E.z - p.z) * k)
+      }
+    }
+    // la gente: pasea; si tiembla se agacha y se cubre; con tsunami o incendio, corre
+    for (const g of gente) {
+      const agachada = emergencia && E.mision === 1
+      const p = andar(g, agachada ? 0 : emergencia ? 6 : g.tope, dt)
+      g.m.scale.y = 0.92 * (agachada ? 0.62 : 1)
+      g.m.position.y = altura(p.x, p.z) + Math.abs(Math.sin(E.t * (emergencia ? 14 : 8) + g.s)) * 0.07 * (g.vel > 0.3 ? 1 : 0)
+    }
+    if (nubes.estrellas) nubes.estrellas.position.set(E.x, 0, E.z)
+    for (const n of nubes) {
+      n.position.x += dt * 1.6
+      if (n.position.x > 260) n.position.x = -260
+    }
+
     const y = altura(E.x, E.z)
 
     // ZUMI
     const paso = E.t * (E.enBici ? 0 : 6 + E.vel * 0.9)
     const anda = Math.min(1, E.vel / 6)
-    zumi.g.position.set(E.x, y + (E.enBici ? 0.45 : Math.abs(Math.sin(paso)) * 0.08 * anda), E.z)
+    const enAire = E.alto > 0.05
+    zumi.g.position.set(E.x, y + E.alto + (E.enBici ? 0.45 : enAire ? 0 : Math.abs(Math.sin(paso)) * 0.08 * anda), E.z)
     zumi.g.rotation.y = E.dir
-    zumi.piernas[0].rotation.x = E.enBici ? -1.1 : Math.sin(paso) * 0.9 * anda
-    zumi.piernas[1].rotation.x = E.enBici ? -1.1 : -Math.sin(paso) * 0.9 * anda
-    zumi.brazos[0].rotation.x = E.enBici ? -1.2 : -Math.sin(paso) * 0.8 * anda
-    zumi.brazos[1].rotation.x = E.enBici ? -1.2 : Math.sin(paso) * 0.8 * anda
-    zumi.cola.rotation.x = -0.5 + Math.sin(E.t * 3) * 0.12
+    zumi.g.rotation.z = E.aturdido > 0 ? Math.sin(E.t * 30) * 0.12 : 0
+    zumi.piernas[0].rotation.x = E.enBici ? -1.1 : enAire ? -0.7 : Math.sin(paso) * 0.9 * anda
+    zumi.piernas[1].rotation.x = E.enBici ? -1.1 : enAire ? 0.5 : -Math.sin(paso) * 0.9 * anda
+    zumi.brazos[0].rotation.x = E.enBici ? -1.2 : enAire ? -2.6 : -Math.sin(paso) * 0.8 * anda
+    zumi.brazos[1].rotation.x = E.enBici ? -1.2 : enAire ? -2.6 : Math.sin(paso) * 0.8 * anda
+    zumi.cola.rotation.x = -0.5 + Math.sin(E.t * 3) * 0.12 + (enAire ? 0.5 : 0)
     zumi.cabeza.rotation.z = Math.sin(E.t * 1.7) * 0.04
     sombra.position.set(E.x, y + 0.05, E.z)
+    sombra.scale.setScalar(1 / (1 + E.alto * 0.5))
     if (E.enBici) {
-      bici.position.set(E.x, y, E.z)
+      bici.position.set(E.x, y + E.alto, E.z)
       bici.rotation.y = E.dir
       biciPos.x = E.x
       biciPos.z = E.z
     } else bici.position.set(biciPos.x, altura(biciPos.x, biciPos.z), biciPos.z)
+    // el sol sigue a ZUMI para que las sombras se vean nítidas cerca
+    sol.position.set(E.x + 40, 70, E.z + 25)
+    sol.target.position.set(E.x, 0, E.z)
 
     // cámara: detrás de ZUMI, gira suave hacia donde va
     if (E.vel > 1) {
@@ -486,13 +791,53 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       if (!cajas.some((c) => cx > c.x0 - 0.6 && cx < c.x1 + 0.6 && cz > c.z0 - 0.6 && cz < c.z1 + 0.6)) break
     }
     const tiembla = E.temblor ? (Math.sin(E.t * 47) + Math.sin(E.t * 31)) * 0.16 * E.temblor : 0
-    camara.position.lerp(v3.set(E.x - Math.sin(E.yaw) * lejosCam + tiembla, y + 5.2 + Math.abs(tiembla), E.z - Math.cos(E.yaw) * lejosCam), Math.min(1, dt * 6))
-    camara.lookAt(E.x, y + 1.6, E.z)
+    v3.set(E.x - Math.sin(E.yaw) * lejosCam + tiembla, y + 5.2 + Math.abs(tiembla), E.z - Math.cos(E.yaw) * lejosCam)
+    if (E.salto) {
+      camara.position.copy(v3)
+      E.salto = false
+    } else camara.position.lerp(v3, Math.min(1, dt * 6))
+    camara.lookAt(E.x, y + 1.6 + E.alto * 0.4, E.z)
 
     // luces que giran
     for (const it of items) if (it.m.visible) it.m.userData.caja.rotation.y = E.t * 2
     for (const v of vecinos) if (v.señal.visible) v.señal.userData.caja.rotation.y = E.t * 2
     for (const s of estrellas) if (s.m.visible) s.m.rotation.y = E.t * 2.4
+    for (const h of humos) if (h.g.visible) h.g.rotation.y = E.t * 0.25 + h.x
+
+    // la flecha: apunta a la meta más cercana y avisa cuántos metros faltan
+    let meta = null
+    let dMeta = Infinity
+    if (E.fase === 'jugando')
+      for (const m of metas()) {
+        const d = lejos(E.x, E.z, m.x, m.z)
+        if (d < dMeta) {
+          dMeta = d
+          meta = m
+        }
+      }
+    flecha.visible = Boolean(meta) && dMeta > 5
+    if (meta) {
+      flecha.position.set(E.x, y + E.alto + 3.1 + Math.sin(E.t * 4) * 0.12, E.z)
+      flecha.rotation.y = Math.atan2(meta.x - E.x, meta.z - E.z)
+    }
+    const rumbo = meta ? Math.round(dMeta / 5) * 5 : -1
+    if (rumbo !== E.rumbo) {
+      E.rumbo = rumbo
+      onEvento({ tipo: 'rumbo', m: rumbo < 0 ? null : rumbo })
+    }
+
+    // chispas
+    for (let i = 0; i < NP; i++) {
+      if (pVida[i] <= 0) continue
+      pVida[i] -= dt
+      pVel[i * 3 + 1] -= 14 * dt
+      pPos[i * 3] += pVel[i * 3] * dt
+      pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt
+      pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt
+      if (pVida[i] <= 0) pPos[i * 3 + 1] = -999
+    }
+    geoP.attributes.position.needsUpdate = true
+    geoP.attributes.color.needsUpdate = true
 
     // ¿cerca de la bici?
     const cerca = !E.enBici && lejos(E.x, E.z, biciPos.x, biciPos.z) < 3.2 ? 'bici' : E.enBici ? 'bajar' : null
@@ -518,8 +863,33 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       fz = v.m.position.z
     }
 
+    // los escombros caen siempre hasta el suelo, aunque la misión ya haya terminado
+    for (const e of escombros) {
+      if (!e.activo) continue
+      e.vy -= 14 * dt
+      e.y += e.vy * dt
+      e.m.position.y = e.y
+      e.m.rotation.x += dt * 3
+      e.m.rotation.z += dt * 2
+      e.aro.scale.setScalar(0.7 + 0.3 * Math.abs(Math.sin(E.t * 10)))
+      if (e.y > 0.35) continue
+      e.activo = false
+      e.m.visible = e.aro.visible = false
+      chispas(e.x, 0.4, e.z, 0xb9aea4, 10, 3.5)
+      onEvento({ tipo: 'caida', cerca: lejos(E.x, E.z, e.x, e.z) < 14 })
+      if (E.fase === 'jugando' && E.mision === 1 && E.alto < 1.5 && lejos(E.x, E.z, e.x, e.z) < 1.5) {
+        E.golpes += 1
+        E.aturdido = 0.9
+        E.vel = 0
+        E.tiempo += 3
+        onEvento({ tipo: 'golpe' })
+        if (E.golpes === 1) decir('¡Cuidado! Eso cayó de un edificio. Camina por el medio de la calle, lejos de las murallas.')
+      }
+    }
+
     // ---- Reglas de cada misión
     if (E.fase === 'jugando') {
+      E.reloj += dt
       if (E.limite) {
         E.tiempo += dt
         const queda = Math.max(0, Math.ceil(E.limite - E.tiempo))
@@ -528,47 +898,82 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
           onEvento({ tipo: 'tiempo', seg: queda })
         }
       }
+      const queda = E.limite - E.tiempo
       if (E.mision === 0) {
         for (const it of items) {
           if (it.listo || lejos(E.x, E.z, it.x, it.z) > 2) continue
           it.listo = true
           it.m.visible = false
+          chispas(it.x, 1.5, it.z, it.color, 22, 5)
           const n = items.filter((i) => i.listo).length
           progreso(n, items.length)
           onEvento({ tipo: 'recoger', nombre: it.nombre })
           if (n === items.length) {
             zumi.mochila.visible = true
-            lograr(60, '¡Mochila lista! Agua, linterna, botiquín, radio y comida.')
+            lograr(60, '¡Mochila lista! Agua, linterna, botiquín, radio y comida.', E.reloj <= 80 ? 3 : E.reloj <= 130 ? 2 : 1)
           } else decir(`${it.nombre}, ¡a la mochila! Faltan ${items.length - n}.`)
         }
       } else if (E.mision === 1) {
+        // cae material junto a las murallas cercanas: el aviso rojo marca dónde
+        E.tEscombro -= dt
+        if (E.tEscombro <= 0) {
+          E.tEscombro = 0.32
+          const cercanos = lotes.filter((l) => lejos(l.x, l.z, E.x, E.z) < 24)
+          const libre = escombros.find((e) => !e.activo)
+          if (cercanos.length && libre) {
+            const l = cercanos[Math.floor(Math.random() * cercanos.length)]
+            const p = bordeDe(l, E.x + (Math.random() - 0.5) * 9, E.z + (Math.random() - 0.5) * 9, 1.1)
+            Object.assign(libre, { x: p.x, z: p.z, y: l.h, vy: 0, activo: true })
+            libre.m.position.set(p.x, l.h, p.z)
+            libre.aro.position.set(p.x, 0.09, p.z)
+            libre.m.visible = libre.aro.visible = true
+          }
+        }
         const enPlaza = lejos(E.x, E.z, MUNDO.plaza.x, MUNDO.plaza.z) < MUNDO.plaza.r
-        if (enPlaza && E.tiempo > 2) lograr(70, '¡Bien! En un sismo: lugar abierto, lejos de edificios, postes y cables.')
+        if (enPlaza && E.tiempo > 2)
+          lograr(70, E.golpes ? '¡Llegaste! En un sismo: lugar abierto, lejos de edificios, postes y cables. La próxima, sin pegarte a las murallas.' : '¡Perfecto! En un sismo: lugar abierto, lejos de edificios, postes y cables.', E.golpes === 0 && queda >= 12 ? 3 : queda >= 5 ? 2 : 1)
         else if (E.tiempo > E.limite) fallar('Se acabó el tiempo. En un sismo, busca rápido un lugar abierto. ¡Otra vez!')
       } else if (E.mision === 2) {
         for (const v of vecinos) {
           if (v.sigue || lejos(E.x, E.z, v.m.position.x, v.m.position.z) > 2.6) continue
           v.sigue = true
           v.señal.visible = false
+          chispas(v.m.position.x, 2, v.m.position.z, 0xffffff, 16, 4)
           const n = vecinos.filter((x) => x.sigue).length
           progreso(n, vecinos.length)
+          onEvento({ tipo: 'recoger', nombre: v.nombre })
           decir(n < vecinos.length ? `Encontraste a ${v.nombre}. Te sigue. Faltan ${vecinos.length - n}.` : `Ya está ${v.nombre}. Están todos: ahora, a la plaza.`)
         }
         if (vecinos.every((v) => v.sigue && lejos(v.m.position.x, v.m.position.z, 0, 0) < MUNDO.plaza.r + 2) && lejos(E.x, E.z, 0, 0) < MUNDO.plaza.r)
-          lograr(80, '¡Todos en el punto de encuentro! Así nadie queda solo en una emergencia.')
+          lograr(80, '¡Todos en el punto de encuentro! Así nadie queda solo en una emergencia.', E.reloj <= 70 ? 3 : E.reloj <= 110 ? 2 : 1)
       } else if (E.mision === 3) {
         // la ola avanza: lenta al principio, luego rápido
         const frente = MUNDO.mar + Math.pow(E.tiempo / E.limite, 1.6) * (MUNDO.cerro.x - 24 - MUNDO.mar)
         E.olaX = frente - T / 2
         ola.position.set(E.olaX, 1.2, 0)
-        if (y > MUNDO.cerro.alto - 1.2) lograr(100, '¡A salvo en zona alta! Ante un tsunami: sube al menos 30 metros y no bajes hasta que avisen.')
+        if (y > MUNDO.cerro.alto - 1.2) lograr(100, '¡A salvo en zona alta! Ante un tsunami: sube al menos 30 metros y no bajes hasta que avisen.', queda >= 14 ? 3 : queda >= 6 ? 2 : 1)
         else if (E.x < frente + 1 && y < 5) fallar('El agua te alcanzó. No esperes a verla: evacúa apenas suene la alerta. ¡Otra vez!')
+      } else if (E.mision === 4) {
+        // el fuego baja desde el este; en el humo se acaba el aire
+        E.frente = 112 - (E.tiempo / E.limite) * 170
+        fuego.position.set(E.frente, 8, 0)
+        fuego.material.opacity = 0.5 + Math.sin(E.t * 9) * 0.12
+        if (Math.random() < dt * 14) chispas(E.frente, 1 + Math.random() * 6, E.z + (Math.random() - 0.5) * 50, Math.random() < 0.5 ? 0xff9a1a : 0xff4a1a, 2, 3)
+        const enHumo = humos.some((h) => lejos(E.x, E.z, h.x, h.z) < R_HUMO)
+        const aire = Math.max(0, Math.min(1, E.aire + dt * (enHumo ? -0.24 : 0.07)))
+        if (Math.round(aire * 20) !== Math.round(E.aire * 20)) onEvento({ tipo: 'aire', v: aire, humo: enHumo })
+        E.aire = aire
+        E.aireMin = Math.min(E.aireMin, aire)
+        if (E.x < COSTA) lograr(110, '¡A salvo! En un incendio: evacúa apenas te avisen, aléjate del humo y no vuelvas hasta que lo autoricen.', E.aireMin >= 0.6 && queda >= 22 ? 3 : E.aireMin >= 0.25 ? 2 : 1)
+        else if (E.aire <= 0) fallar('Respiraste mucho humo. El humo es lo más peligroso de un incendio: rodéalo, no lo cruces. ¡Otra vez!')
+        else if (E.x > E.frente - 1.5 || E.tiempo > E.limite) fallar('El fuego te alcanzó. No esperes a verlo cerca: evacúa apenas te avisen. ¡Otra vez!')
       } else {
         for (const s of estrellas) {
-          if (s.lista || lejos(E.x, E.z, s.x, s.z) > 1.8) continue
+          if (s.lista || lejos(E.x, E.z, s.x, s.z) > 1.8 || (s.alta && E.alto < 0.7)) continue
           s.lista = true
           s.m.visible = false
           E.estrellas += 1
+          chispas(s.x, s.alta ? 3 : 1.2, s.z, 0xffd23f, 14, 4)
           progreso(E.estrellas, estrellas.length)
           onEvento({ tipo: 'estrella', n: E.estrellas, de: estrellas.length })
         }
@@ -595,35 +1000,50 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   return {
     mando: (x, y) => ((E.mando.x = x), (E.mando.y = y)),
     correr: (si) => (E.corre = si),
+    /** Sube o baja de la bici. */
     accion() {
       if (E.fase === 'pausa') return
       if (E.enBici) E.enBici = false
       else if (lejos(E.x, E.z, biciPos.x, biciPos.z) < 3.2) E.enBici = true
+      else return
       onEvento({ tipo: 'bici', arriba: E.enBici })
     },
+    saltar() {
+      if (E.fase === 'pausa' || E.aturdido > 0 || E.alto > 0) return
+      E.vy = E.enBici ? 6.5 : 8
+      E.alto = 0.01
+      onEvento({ tipo: 'salto' })
+    },
     pausar: (si) => ((E.pausa = si), (antes = performance.now())),
+    /** Juega una misión (0 a 5) desde el principio: para repetirla y mejorar las medallas. */
+    ir(n) {
+      const m = Math.max(0, Math.min(FINAL, n))
+      if (m === 0) items.forEach((i) => (i.listo = false))
+      if (m <= 2) vecinos.forEach((v) => ((v.sigue = false), v.m.position.set(v.x, 0, v.z)))
+      E.enBici = false
+      biciPos.x = 5.5
+      biciPos.z = 0
+      poner(0, 3)
+      empezar(m)
+    },
     reiniciar() {
-      items.forEach((i) => (i.listo = false))
-      vecinos.forEach((v) => ((v.sigue = false), v.m.position.set(v.x, 0, v.z)))
       estrellas.forEach((e) => (e.lista = false))
       E.estrellas = 0
-      E.enBici = false
-      E.x = 0
-      E.z = 3
-      empezar(0)
+      this.ir(0)
     },
     /** Solo para probar el juego (zumichile.com/app/?prueba): lleva a ZUMI a un punto. */
     _ir: (x, z) => ((E.x = x), (E.z = z)),
-    _estado: () => ({ mision: E.mision, fase: E.fase, x: E.x, z: E.z, y: altura(E.x, E.z), tiempo: E.tiempo, estrellas: E.estrellas }),
+    _estado: () => ({ mision: E.mision, fase: E.fase, x: E.x, z: E.z, y: altura(E.x, E.z), alto: E.alto, tiempo: E.tiempo, estrellas: E.estrellas, aire: E.aire, golpes: E.golpes, frente: E.frente, sombras: sol.castShadow, escombros: escombros.filter((e) => e.activo).length }),
     /** Para el minimapa: dónde está ZUMI y hacia dónde hay que ir. */
     mapa() {
-      const metas =
-        E.mision === 0 ? items.filter((i) => !i.listo).map((i) => ({ x: i.x, z: i.z, c: '#' + i.color.toString(16).padStart(6, '0') }))
-        : E.mision === 1 ? [{ x: 0, z: 0, c: '#39d98a' }]
-        : E.mision === 2 ? (vecinos.some((v) => !v.sigue) ? vecinos.filter((v) => !v.sigue).map((v) => ({ x: v.x, z: v.z, c: '#ffffff' })) : [{ x: 0, z: 0, c: '#39d98a' }])
-        : E.mision === 3 ? [{ x: MUNDO.cerro.x, z: MUNDO.cerro.z, c: '#39d98a' }]
-        : estrellas.filter((s) => !s.lista).map((s) => ({ x: s.x, z: s.z, c: '#ffd23f' }))
-      return { x: E.x, z: E.z, dir: E.dir, metas, bici: E.enBici ? null : { ...biciPos }, ola: E.mision === 3 && E.fase === 'jugando' ? E.olaX + T / 2 : null }
+      const juega = E.fase === 'jugando'
+      return {
+        x: E.x, z: E.z, dir: E.dir, metas: metas(), bici: E.enBici ? null : { ...biciPos },
+        ola: E.mision === 3 && juega ? E.olaX + T / 2 : null,
+        fuego: E.mision === 4 && juega ? E.frente : null,
+        humo: E.mision === 4 ? HUMO : null, radioHumo: R_HUMO, costa: E.mision === 4 ? COSTA : null,
+        autos: autos.map((a) => posDe(a)),
+      }
     },
     destruir() {
       muerto = true

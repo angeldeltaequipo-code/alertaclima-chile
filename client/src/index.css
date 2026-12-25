@@ -2111,4 +2111,7 @@ button:active .nav-centro { transform: scale(0.94); }
 @keyframes ciudad-late { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.12); } }
 .ciudad-zumi .ciudad-cartel { animation: ciudad-cartel 0.4s cubic-bezier(.2,1.4,.4,1) both; box-shadow: 0 18px 50px rgb(0 0 0 / 0.5); }
 @keyframes ciudad-cartel { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ciudad-zumi .ciudad-late, .ciudad-zumi .ciudad-cartel { animation: none; } }
+.ciudad-zumi .ciudad-golpe { background: radial-gradient(circle, transparent 35%, rgb(255 40 30 / 0.55)); animation: ciudad-golpe 0.5s ease-out both; }
+@keyframes ciudad-golpe { from { opacity: 1; } to { opacity: 0; } }
+.ciudad-zumi .ciudad-medallas { animation: ciudad-cartel 0.5s 0.25s cubic-bezier(.2,1.6,.4,1) both; }
+@media (prefers-reduced-motion: reduce) { .ciudad-zumi .ciudad-late, .ciudad-zumi .ciudad-cartel, .ciudad-zumi .ciudad-golpe, .ciudad-zumi .ciudad-medallas { animation: none; } }
