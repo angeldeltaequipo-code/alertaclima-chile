@@ -6,17 +6,18 @@
 //   viento    → acordes abiertos y viento que sube y baja
 //   noche     → acordes lentos, notas espaciadas y grillos
 //   alerta    → silencio (nada debe distraer en una emergencia)
-// Baja sola cuando ZUMI habla. Parte con el primer toque (los navegadores no dejan sonar antes) y
-// se puede apagar con el botón de nota musical o en Ajustes.
+// Baja sola cuando ZUMI habla. Viene apagada: se enciende con el botón de nota musical o en Ajustes.
 import { alCambiarNarrador } from './narrador'
 
 const CLAVE = 'ac:musica'
 const VOLUMEN = 0.16
 const leerActiva = () => {
   try {
-    return localStorage.getItem(CLAVE) !== 'false'
+    // Apagada mientras la persona no la encienda: en una app de alertas el silencio es lo esperado,
+    // y la música no debe competir con la voz de ZUMI ni con sus videos.
+    return localStorage.getItem(CLAVE) === 'true'
   } catch {
-    return true
+    return false
   }
 }
 
