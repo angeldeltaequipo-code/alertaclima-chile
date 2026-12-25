@@ -94,8 +94,11 @@ export class Cine3D {
     this.reorientar = new ReorientationPlugin({ lat: lugar.lat * D2R, lon: lugar.lng * D2R, height: orbita.alt ?? 0 })
     tiles.registerPlugin(this.reorientar)
     tiles.errorTarget = this.movil ? 4 : 2
-    tiles.lruCache.minSize = 400
-    tiles.lruCache.maxSize = this.movil ? 700 : 1400
+    // Memoria para las piezas del mapa. Con 1.400 se llenaba mirando una ciudad hasta el horizonte y
+    // lo cercano se quedaba borroso para siempre (edificios como astillas): ahora cabe el lugar completo.
+    tiles.lruCache.minSize = this.movil ? 500 : 900
+    tiles.lruCache.maxSize = this.movil ? 1600 : 4000
+    tiles.parseQueue.maxJobs = this.movil ? 5 : 10
     tiles.setCamera(this.camara)
     tiles.setResolutionFromRenderer(this.camara, this.renderer)
     this.modelos = 0
@@ -138,6 +141,11 @@ export class Cine3D {
 
   reiniciarVuelo(orbita) {
     this.orbita = { r: orbita.r, h: orbita.h }
+    // No se pide lo que está más allá de la bruma: así la memoria y la descarga se gastan en lo cercano
+    const lejos = Math.max(7000, orbita.r * 13)
+    this.camara.far = lejos
+    this.camara.updateProjectionMatrix()
+    this.escena.fog = new THREE.Fog(0xb4cfee, lejos * 0.55, lejos * 0.98)
     this.zoom = this.zoomMeta = 1
     this.suelo = 0
     this.sueloMedido = false
@@ -158,7 +166,7 @@ export class Cine3D {
 
   /** Acercar (f < 1) o alejar (f > 1) la cámara; con límites para no atravesar el suelo ni perderse. */
   acercar(f) {
-    this.zoomMeta = Math.min(1.6, Math.max(0.12, this.zoomMeta * f))
+    this.zoomMeta = Math.min(1.6, Math.max(0.3, this.zoomMeta * f)) // más cerca que eso la foto aérea ya no da detalle
   }
 
   soltarTiles() {

@@ -25,8 +25,10 @@ export class Fotorreal {
     // más detalle = menos borroso (el motor lo ajusta: aún más fino cerca del suelo)
     this.movil = movil
     tiles.errorTarget = movil ? 4 : 2
-    tiles.lruCache.minSize = 600
-    tiles.lruCache.maxSize = movil ? 900 : 1600
+    // memoria suficiente para que lo cercano no se quede borroso cuando se ve hasta lejos
+    tiles.lruCache.minSize = movil ? 600 : 900
+    tiles.lruCache.maxSize = movil ? 1600 : 3500
+    tiles.parseQueue.maxJobs = movil ? 5 : 10
     tiles.setCamera(camara)
     tiles.setResolutionFromRenderer(camara, renderer)
     // La maqueta va dentro de un grupo que la gira para que el este sea +x y el norte -z (como el juego)
