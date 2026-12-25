@@ -45,6 +45,21 @@ function cspWeb() {
 }
 
 // base relativa: la app funciona servida en la raíz o en una subcarpeta.
+// La vista de calle (mapillary-js) arma su filtro de fotos con `new Function`, que la política de
+// seguridad de la web (CSP, sin 'unsafe-eval') bloquea: el visor no abría. ZUMI no usa filtros, así que
+// el caso sin filtro se resuelve con una función normal y la política queda igual de estricta.
+function calleSinEval() {
+  const viejo = 'return new Function("node", "return " + this._compile(filter) + ";");'
+  return {
+    name: 'calle-sin-eval',
+    enforce: 'pre',
+    transform(codigo, id) {
+      if (!id.includes('mapillary-js') || !codigo.includes(viejo)) return null
+      return { code: codigo.replace(viejo, 'if (filter == null || filter.length <= 1) return () => true; ' + viejo), map: null }
+    },
+  }
+}
+
 export default defineConfig({
   base: './',
   // versión que acompaña los reportes de errores: el número de compilación de Android o el commit
@@ -54,6 +69,7 @@ export default defineConfig({
   // MapLibre 6: módulo ES; el trabajador (maplibre-gl-worker.mjs) se empaqueta aparte y se indica con setWorkerUrl.
   plugins: [
     cspWeb(),
+    calleSinEval(),
     react(),
     tailwindcss(),
     VitePWA({
