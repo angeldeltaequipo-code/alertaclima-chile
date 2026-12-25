@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Te invitaron a una familia en ZUMI</title>
+<meta name="description" content="Vean dónde está cada uno y avisen «Estoy bien» con un toque. Es gratis: entras con tu cuenta de Google.">
+<meta name="robots" content="noindex">
+<!-- Dirección de las invitaciones a una familia: existe para que WhatsApp y otras apps muestren a ZUMI en la
+     vista previa del enlace. La clave de la familia va después de «#» y nunca llega a un servidor. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZUMI">
+<meta property="og:title" content="Te invitaron a una familia en ZUMI">
+<meta property="og:description" content="Vean dónde está cada uno y avisen «Estoy bien» con un toque. Gratis.">
+<meta property="og:url" content="https://zumichile.com/familia/">
+<meta property="og:image" content="https://zumichile.com/img/compartir-familia.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_CL">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/img/zumi-icono.png" type="image/png">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d1b33;color:#fff;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px}
+a{display:inline-block;margin-top:16px;padding:16px 28px;border-radius:999px;background:#c8501f;color:#fff;font-weight:800;font-size:18px;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<p>Abriendo ZUMI…</p>
+<a id="ir" href="/app/">Entrar a la familia</a>
+</main>
+<script>
+var destino = '/app/' + location.hash
+document.getElementById('ir').href = destino
+location.replace(destino)
+</script>
+</body>
+</html>

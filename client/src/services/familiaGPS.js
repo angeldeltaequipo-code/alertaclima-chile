@@ -45,7 +45,9 @@ export function enlaceInvitacion(g = leerGrupo()) {
   const de = g.yo?.nombre ? `&de=${encodeURIComponent(g.yo.nombre)}` : ''
   // Siempre la dirección pública de la app (desde el teléfono nativo o la web): la persona invitada la abre
   // en su navegador. Antes se armaba con la base relativa «./» y salía «zumichile.com./#familia», rota en WhatsApp.
-  return `${URL_APP}#familia=${g.grupo}.${g.clave}${de}`
+  // …/familia/ es una página mínima que trae la imagen de ZUMI para la vista previa de WhatsApp y pasa
+  // de inmediato a la app con la misma clave (los enlaces antiguos a …/app/ siguen funcionando).
+  return `${URL_APP.replace(/app\/$/, 'familia/')}#familia=${g.grupo}.${g.clave}${de}`
 }
 
 const PENDIENTE = 'ac:familia-invitacion'
