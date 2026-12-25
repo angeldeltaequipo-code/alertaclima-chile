@@ -60,7 +60,10 @@ export default function VistaCalle({ punto, onCerrar }) {
 
   return createPortal(
     <div className="vista-calle fixed inset-0 z-[1250] bg-black text-white" role="dialog" aria-label={`Calle real${punto.nombre ? `: ${punto.nombre}` : ''}`}>
-      <div ref={caja} className="absolute inset-0" />
+      {/* el visor le pone `position: relative` a su caja: por eso va dentro de otra que sí ocupa la pantalla */}
+      <div className="absolute inset-0">
+        <div ref={caja} style={{ width: '100%', height: '100%' }} />
+      </div>
       <div className="absolute top-0 right-0 left-0 flex items-start gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onCerrar} aria-label="Cerrar la calle real" className="vidrio-solido grid size-11 shrink-0 place-items-center rounded-full text-[20px]">
           ✕
