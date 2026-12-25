@@ -94,27 +94,60 @@ const iconoCamara = () =>
     ctx.closePath()
     ctx.fill()
   }, 28)
+// Un volcán que parece volcán: laderas curvas, cráter, nieve en la cumbre y una fumarola.
+// El cuerpo lleva el color del nivel de alerta técnica (verde, amarilla, naranja, roja).
 const iconoVolcan = (color) =>
   icono((ctx, l) => {
+    const base = l - 4
+    const cono = () => {
+      ctx.beginPath()
+      ctx.moveTo(1.5, base)
+      ctx.quadraticCurveTo(l * 0.3, base - 4, l / 2 - 5, 11) // ladera izquierda, cóncava
+      ctx.quadraticCurveTo(l / 2, 13.5, l / 2 + 5, 11) // cráter hundido
+      ctx.quadraticCurveTo(l * 0.7, base - 4, l - 1.5, base) // ladera derecha
+      ctx.closePath()
+    }
+    // fumarola
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'
+    for (const [x, y, r] of [[l / 2 - 1, 7.5, 3.2], [l / 2 + 3, 4.8, 2.6], [l / 2 + 6.5, 2.8, 1.9]]) {
+      ctx.beginPath()
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    cono()
+    const g = ctx.createLinearGradient(0, 10, 0, base)
+    g.addColorStop(0, color)
+    g.addColorStop(1, '#292524')
+    ctx.fillStyle = g
+    ctx.fill()
+    // nieve de la cumbre, recortada a la silueta
+    ctx.save()
+    cono()
+    ctx.clip()
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'
     ctx.beginPath()
-    ctx.moveTo(l / 2, 3)
-    ctx.lineTo(l - 2.5, l - 4)
-    ctx.lineTo(2.5, l - 4)
+    ctx.moveTo(0, 10)
+    ctx.lineTo(l, 10)
+    ctx.lineTo(l, 17)
+    ctx.lineTo(l / 2 + 4.5, 15)
+    ctx.lineTo(l / 2 + 1, 19)
+    ctx.lineTo(l / 2 - 2.5, 15.5)
+    ctx.lineTo(l / 2 - 6, 18.5)
+    ctx.lineTo(0, 17)
     ctx.closePath()
+    ctx.fill()
+    ctx.restore()
+    cono()
+    ctx.lineWidth = 2
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = '#fff'
+    ctx.stroke()
+    // el cráter brilla con el color de la alerta
+    ctx.beginPath()
+    ctx.ellipse(l / 2, 11.6, 3.6, 1.3, 0, 0, Math.PI * 2)
     ctx.fillStyle = color
     ctx.fill()
-    ctx.lineWidth = 2.4
-    ctx.lineJoin = 'round'
-    ctx.strokeStyle = '#1c1917'
-    ctx.stroke()
-    // cráter
-    ctx.beginPath()
-    ctx.moveTo(l / 2 - 4, 9)
-    ctx.lineTo(l / 2 + 4, 9)
-    ctx.strokeStyle = '#1c1917'
-    ctx.lineWidth = 2
-    ctx.stroke()
-  }, 28)
+  }, 36)
 
 // Mapa con MapLibre (el mismo tipo de motor vectorial que usan Google Maps y Apple Maps):
 // zoom suave, texto nítido a cualquier escala y rotación con dos dedos.
@@ -158,6 +191,28 @@ function elementoPin(html, etiqueta) {
 }
 
 /** Sincroniza un conjunto de marcadores con una lista (agrega, mueve, quita). */
+// Qué es cada lugar, por su nombre: así el mapa muestra un volcán como volcán y un lago como lago.
+const TRAZOS_LUGAR = {
+  volcan: '<path d="M2 20c4-2 6-7 7.5-12 1 1.2 4 1.2 5 0C16 13 18 18 22 20z" fill="currentColor"/><path d="M11 5.5c0-1.6 1-2 1.2-3.5.6 1.3 1.6 1.9 1.6 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  lago: '<path d="M2 9c2.5-2.2 4.5-2.2 7 0s4.500 2.200 7 0 3.500-2 6 0M2 14.500c2.500-2.200 4.500-2.200 7 0s4.500 2.200 7 0 3.500-2 6 0M5 19.500c2-1.600 3.500-1.600 5.500 0s3.500 1.600 5.500 0" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  geiser: '<path d="M12 21V9M12 9c0-3-3-3-3-6M12 9c0-3 3-3 3-6M7.500 13c-2-.500-3-2-3-4M16.500 13c2-.500 3-2 3-4" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M5 21h14" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  cerro: '<path d="M1.500 20 9 6l4 7 2.500-3.500L22.500 20z" fill="currentColor"/><path d="M7.200 9.400 9 6l1.900 3.300-1.900 1.200z" fill="#fff" opacity=".85"/>',
+  isla: '<path d="M7 21V8.500c0-2.800 1.800-5 5-5s5 2.200 5 5V21z" fill="currentColor"/><path d="M10 10.500h1.200M12.800 10.500H14M10.500 14.500h3" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>',
+  mar: '<path d="M4 20c0-7 3-11 8-11s8 4 8 11" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M9 20c0-3.500 1.200-5.500 3-5.500s3 2 3 5.500M2 20.500h20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  ciudad: '<path d="M4 21V9l5-3v15M9 21V3.500l6 2.500v15M15 21v-9l5 2v7M2.500 21h19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+}
+function tipoLugar(l) {
+  const n = `${l.nombre} ${l.sub ?? ''}`.toLowerCase()
+  if (/volc[aá]n/.test(n)) return 'volcan'
+  if (/g[eé]iser/.test(n)) return 'geiser'
+  if (/lago|laguna|embalse|salar/.test(n)) return 'lago'
+  if (/rapa nui|moai|isla de pascua/.test(n)) return 'isla'
+  if (/torres|cerro|morro|valle|cordillera|desierto|atacama|paine/.test(n)) return 'cerro'
+  if (/portada|playa|niebla|chilo[eé]|costa|faro|caleta/.test(n)) return 'mar'
+  return 'ciudad'
+}
+const iconoLugar = (l) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${TRAZOS_LUGAR[tipoLugar(l)]}</svg>`
+
 function sincronizar(mapa, guardados, lista, crear) {
   const vivos = new Set()
   for (const item of lista) {
@@ -225,6 +280,7 @@ export default function Mapa({
   evacuacion = null,
   verCamaras = true,
   volcanes = null,
+  vuelo3d = null,
   onVolcan = () => {},
   onSismo = () => {},
   enfocar = null,
@@ -389,7 +445,7 @@ export default function Mapa({
         filter: ['!', ['has', 'point_count']],
         layout: { 'icon-image': 'icono-camara', 'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.7, 12, 1], 'icon-allow-overlap': true },
       })
-      // Volcanes: triángulos con el color del nivel de alerta técnica.
+      // Volcanes: cada uno con su silueta de volcán y el color del nivel de alerta técnica.
       mapa.addSource('volcanes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       mapa.addLayer({
         id: 'volcanes',
@@ -397,7 +453,7 @@ export default function Mapa({
         source: 'volcanes',
         layout: {
           'icon-image': ['concat', 'volcan-', ['get', 'nivel']],
-          'icon-size': ['case', ['==', ['get', 'nivel'], 'sin'], 0.75, 1.05],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 3, ['case', ['==', ['get', 'nivel'], 'sin'], 0.6, 0.85], 8, ['case', ['==', ['get', 'nivel'], 'sin'], 0.9, 1.2]],
           'icon-allow-overlap': true,
           'symbol-sort-key': ['get', 'orden'],
           'text-field': ['step', ['zoom'], ['case', ['==', ['get', 'nivel'], 'sin'], '', ['get', 'nombre']], 6, ['get', 'nombre']],
@@ -853,23 +909,46 @@ export default function Mapa({
   // ---- Relieve 3D: montañas de verdad (la cordillera se levanta) ----
   useEffect(() => {
     cuandoListo((mapa) => {
-      const en3d = relieve3d || Boolean(viaje)
+      const en3d = relieve3d || Boolean(viaje) || Boolean(vuelo3d)
       // Sombras y 3D solo cuando se piden (son lo más pesado del mapa: así el mapa normal vuela)
       mapa.setLayoutProperty('relieve', 'visibility', en3d ? 'visible' : 'none')
       try {
-        mapa.setTerrain(en3d ? { source: 'dem', exaggeration: viaje ? 1.25 : 1.6 } : null)
+        mapa.setTerrain(en3d ? { source: 'dem', exaggeration: viaje || vuelo3d ? 1.25 : 1.6 } : null)
       } catch {
         /* sin soporte */
       }
-      if (!viaje) mapa.easeTo({ pitch: relieve3d ? 62 : 0, bearing: relieve3d ? mapa.getBearing() || -18 : 0, duration: 1200 })
+      if (!viaje && !vuelo3d) mapa.easeTo({ pitch: relieve3d ? 62 : 0, bearing: relieve3d ? mapa.getBearing() || -18 : 0, duration: 1200 })
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [relieve3d, Boolean(viaje)])
+  }, [relieve3d, Boolean(viaje), Boolean(vuelo3d)])
 
-  // ---- Lugares de los viajes de ZUMI: su carita flotando sobre cada lugar ----
+  // ---- Lugares para visitar: cada uno con el icono de lo que es (volcán, lago, géiser, cerro…) ----
+  // De lejos no caben todos: se muestran los que no se pisan y los demás aparecen al acercarse.
   const pinesLugar = useRef(new Map())
   useEffect(() => {
-    cuandoListo((mapa) =>
+    let cuadro = 0
+    const despejar = (mapa) => {
+      cancelAnimationFrame(cuadro)
+      cuadro = requestAnimationFrame(() => {
+        const z = mapa.getZoom()
+        const puestos = []
+        // primero los que la persona ya visitó (sellados) y luego de norte a sur: orden estable al mover
+        const orden = [...pinesLugar.current.values()].sort((a, b) => (b.sellado ? 1 : 0) - (a.sellado ? 1 : 0) || b.lat - a.lat)
+        for (const m of orden) {
+          const el = m.marcador.getElement()
+          const p = mapa.project(m.marcador.getLngLat())
+          const conNombre = z >= 5.2
+          const ancho = conNombre ? 62 : 22
+          const alto = conNombre ? 34 : 22
+          const choca = puestos.some((q) => Math.abs(q.x - p.x) < ancho && Math.abs(q.y - p.y) < alto)
+          el.classList.toggle('oculto', choca)
+          el.classList.toggle('sin-nombre', !conNombre)
+          if (!choca) puestos.push(p)
+        }
+      })
+    }
+    let alMover = null
+    cuandoListo((mapa) => {
       sincronizar(
         mapa,
         pinesLugar.current,
@@ -877,17 +956,25 @@ export default function Mapa({
         (l) => {
           const el = document.createElement('button')
           el.type = 'button'
-          el.className = `pin-zumi ${l.sellado ? 'sellado' : ''}`
+          el.className = `pin-lugar ${l.sellado ? 'sellado' : ''}`
           el.setAttribute('aria-label', `Viajar con ZUMI a ${l.nombre}`)
-          el.innerHTML = `<img src="${l.avatar}" alt=""><span>${l.nombre.split(',')[0]}</span>`
+          el.innerHTML = `<i>${iconoLugar(l)}</i><span>${l.nombre.split(',')[0]}</span>`
           el.addEventListener('click', (e) => {
             e.stopPropagation()
             props.current.onLugar(l)
           })
-          return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([l.lng, l.lat])
+          return new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([l.lng, l.lat])
         },
-      ),
-    )
+      )
+      for (const l of lugares) Object.assign(pinesLugar.current.get(l.id) ?? {}, { lat: l.lat, sellado: l.sellado })
+      alMover = () => despejar(mapa)
+      mapa.on('move', alMover)
+      despejar(mapa)
+    })
+    return () => {
+      cancelAnimationFrame(cuadro)
+      if (alMover) cuandoListo((mapa) => mapa.off('move', alMover))
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lugares])
 
@@ -1089,7 +1176,8 @@ export default function Mapa({
 
   // ---- Viaje: vuela al lugar en 3D, con satélite, y gira lento alrededor (como un dron) ----
   useEffect(() => {
-    if (!viaje) return
+    const destino = viaje ?? vuelo3d // un lugar para visitar o un volcán que se quiere ver en 3D
+    if (!destino) return
     let vivo = true
     let girando = null
     // un instante después de cargar, para que ningún otro ajuste de cámara le gane al vuelo
@@ -1101,7 +1189,7 @@ export default function Mapa({
       mapa.resize()
       mapa.setLayoutProperty('satelite', 'visibility', 'visible')
       mapa.setLayoutProperty('nubes', 'visibility', 'none') // las nubes del satélite taparían el lugar
-      mapa.flyTo({ center: [viaje.lng, viaje.lat], zoom: viaje.zoom ?? 15, pitch: 68, bearing: viaje.rumbo ?? 0, duration: calma() ? 0 : 3400, curve: 1.6, essential: true })
+      mapa.flyTo({ center: [destino.lng, destino.lat], zoom: destino.zoom ?? 15, pitch: 68, bearing: destino.rumbo ?? 0, duration: calma() ? 0 : 3400, curve: 1.6, essential: true })
       const girar = () => {
         if (!vivo || calma()) return
         mapa.easeTo({ bearing: mapa.getBearing() + 40, duration: 16000, easing: (x) => x })
@@ -1135,7 +1223,7 @@ export default function Mapa({
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viaje?.id])
+  }, [viaje?.id, vuelo3d?.id])
 
   // Al terminar el viaje vuelve a tu comuna.
   const viajeAntes = useRef(null)

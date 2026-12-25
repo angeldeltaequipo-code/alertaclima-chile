@@ -1,7 +1,7 @@
 import { COLOR_VOLCAN, distanciaKm } from '../services/riesgos'
 
 /** Ficha de un volcán tocado en el mapa: nivel, de dónde viene el dato y a cuánto está. */
-export default function FichaVolcan({ volcan: v, punto, onCerrar }) {
+export default function FichaVolcan({ volcan: v, punto, onCerrar, en3d = false, onVer3D }) {
   const km = punto ? Math.round(distanciaKm(punto, v)) : null
   const nivel = v.nivel
   return (
@@ -28,6 +28,11 @@ export default function FichaVolcan({ volcan: v, punto, onCerrar }) {
             <a href={v.noticia.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block text-[14px] underline underline-offset-2">
               {v.noticia.texto}
             </a>
+          )}
+          {onVer3D && (
+            <button type="button" onClick={onVer3D} className="mt-2 flex min-h-11 w-full items-center justify-center rounded-full px-4 text-[15px] font-bold boton-viajar">
+              {en3d ? 'Volver al mapa' : 'Verlo en 3D, con su relieve real'}
+            </button>
           )}
           <a href="https://rnvv.sernageomin.cl/" target="_blank" rel="noopener" className="mt-2 inline-flex min-h-10 items-center font-bold underline underline-offset-2">
             Nivel oficial en SERNAGEOMIN

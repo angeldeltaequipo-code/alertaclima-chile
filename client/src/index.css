@@ -1215,26 +1215,31 @@ button, a, [role='button'], input, select, textarea, label { touch-action: manip
 @keyframes onda-voz {
   to { box-shadow: 0 0 0 12px rgb(255 201 60 / 0); }
 }
-.pin-zumi {
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
+.pin-lugar {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
   background: none; border: 0; padding: 0; cursor: pointer;
+  transition: opacity 0.25s ease;
 }
-.pin-zumi img {
-  width: 46px; height: 46px; border-radius: 9999px; border: 2px solid #fff;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.45); background: #2a1a10;
-  animation: pin-flota 3.2s ease-in-out infinite;
+.pin-lugar i {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9999px;
+  background: #fff; color: #c8501f; border: 2px solid #c8501f;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
 }
-.pin-zumi span {
-  font: 800 12px/1.1 system-ui, sans-serif; color: #fff; background: rgb(0 0 0 / 0.55);
+.pin-lugar span {
+  font: 800 12px/1.1 system-ui, sans-serif; color: #fff; background: rgb(0 0 0 / 0.6);
   padding: 2px 7px; border-radius: 9999px; white-space: nowrap; backdrop-filter: blur(4px);
 }
-.pin-zumi.sellado img { border-color: #34d399; }
+.pin-lugar.sellado i { background: #059669; color: #fff; border-color: #fff; }
+.pin-lugar.sin-nombre i { width: 22px; height: 22px; border-width: 1.5px; }
+.pin-lugar.sin-nombre i svg { width: 13px; height: 13px; }
+.pin-lugar.sin-nombre span { display: none; }
+.pin-lugar.oculto { opacity: 0; pointer-events: none; }
 @keyframes pin-flota {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .viaje-titulo, .tarjeta-viaje, .pin-zumi img, .onda-voz { animation: none; }
+  .viaje-titulo, .tarjeta-viaje, .onda-voz { animation: none; }
 }
 .boton-viajar {
   background: #fff;

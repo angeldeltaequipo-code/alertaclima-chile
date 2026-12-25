@@ -216,6 +216,7 @@ export default function App() {
   const [relieve3d, setRelieve3d] = useState(() => leer('mapa:3d', false))
   // Viaja con ZUMI: lugar histórico al que vuela el mapa (null = sin viaje)
   const [viaje, setViaje] = useState(null)
+  const [volcan3d, setVolcan3d] = useState(null) // volcán que se está mirando en 3D sobre el relieve real
   // «Viaja por Chile» en modo documental 3D (maqueta real de Google); si no se puede, el viaje en el mapa
   const [cine, setCine] = useState(null)
   const tokenCine = useRef(null)
@@ -946,8 +947,10 @@ export default function App() {
                     setSeleccionado(null)
                     setCamaraSel(null)
                     setSismoSel(null)
+                    setVolcan3d(null)
                     setVolcanSel(v)
                   }}
+                  vuelo3d={viaje ? null : volcan3d}
                   onSismo={(q) => {
                     setSeleccionado(null)
                     setCamaraSel(null)
@@ -1193,7 +1196,9 @@ export default function App() {
                   <FichaVolcan
                     volcan={volcanSel}
                     punto={ubicacion ?? clima.datos?.punto}
-                    onCerrar={() => setVolcanSel(null)}
+                    en3d={Boolean(volcan3d)}
+                    onVer3D={() => setVolcan3d(volcan3d ? null : { id: `volcan-${volcanSel.nombre}`, lng: volcanSel.lng, lat: volcanSel.lat, zoom: 11.4, rumbo: 20 })}
+                    onCerrar={() => (setVolcan3d(null), setVolcanSel(null))}
                   />
                 ) : camaraSel ? (
                   <FichaCamara camara={camaraSel} onCerrar={() => setCamaraSel(null)} onAbrir={setCamaraVisor} />
