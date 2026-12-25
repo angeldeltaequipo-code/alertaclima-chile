@@ -34,6 +34,7 @@ export default function VistaCalle({ punto, onCerrar }) {
         })
         setEstado('listo')
       } catch (e) {
+        console.error('[calle]', e?.stack ?? e)
         if (vivo) setEstado(e.message === 'no-configurada' ? 'no-configurada' : 'error')
       }
     })()
