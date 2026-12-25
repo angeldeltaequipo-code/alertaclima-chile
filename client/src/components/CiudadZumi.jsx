@@ -540,7 +540,7 @@ export default function CiudadZumi({ onCerrar }) {
                   <li>💨 Mantén «Correr» para ir más rápido</li>
                   <li>⤴ Salta para alcanzar las estrellas altas</li>
                   <li>🚲 Súbete a la bici de la plaza</li>
-                  <li>🔺 La flecha amarilla y el mapa muestran a dónde ir</li>
+                  <li>🔺 La flecha amarilla del suelo y el mapa muestran a dónde ir</li>
                 </ul>
                 <button
                   type="button"

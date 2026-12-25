@@ -387,8 +387,9 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }))
   sombra.visible = false // con sombras de verdad no hace falta; vuelve si el teléfono no da para tanto
   escena.add(sombra)
-  // la flecha que flota sobre ZUMI y apunta a donde hay que ir
-  const flecha = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.95, 4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f }))
+  // la flecha en el suelo, delante de ZUMI, que apunta a donde hay que ir
+  const flecha = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.3, 3).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.92, depthWrite: false }))
+  flecha.scale.y = 0.12
   escena.add(flecha)
   const bici = crearBici()
   bici.traverse((o) => o.isMesh && (o.castShadow = true))
@@ -542,7 +543,14 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   const progreso = (n, de) => onEvento({ tipo: 'progreso', n, de })
   const lejos = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz)
   /** Lleva a ZUMI a un punto (al empezar una misión lejos de su meta). La cámara salta con él. */
-  const poner = (x, z) => ((E.x = x), (E.z = z), (E.vel = 0), (E.salto = true))
+  function poner(x, z) {
+    E.x = x
+    E.z = z
+    E.vel = 0
+    E.salto = true
+    // los vecinos que lo acompañan llegan con él
+    vecinos.forEach((v, i) => v.sigue && v.m.position.set(x + 0.6 * (i + 1), 0, z + 0.6))
+  }
   /** A dónde hay que ir ahora (para el minimapa y la flecha). */
   function metas() {
     return E.mision === 0 ? items.filter((i) => !i.listo).map((i) => ({ x: i.x, z: i.z, c: '#' + i.color.toString(16).padStart(6, '0') }))
@@ -788,7 +796,13 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     for (; lejosCam > 3; lejosCam -= 1.5) {
       const cx = E.x - Math.sin(E.yaw) * lejosCam
       const cz = E.z - Math.cos(E.yaw) * lejosCam
-      if (!cajas.some((c) => cx > c.x0 - 0.6 && cx < c.x1 + 0.6 && cz > c.z0 - 0.6 && cz < c.z1 + 0.6)) break
+      // ni la cámara ni la línea hasta ZUMI pueden quedar tapadas por un edificio
+      const tapa = (f) => {
+        const qx = E.x + (cx - E.x) * f
+        const qz = E.z + (cz - E.z) * f
+        return cajas.some((c) => qx > c.x0 - 0.6 && qx < c.x1 + 0.6 && qz > c.z0 - 0.6 && qz < c.z1 + 0.6)
+      }
+      if (!tapa(1) && !tapa(0.66) && !tapa(0.33)) break
     }
     const tiembla = E.temblor ? (Math.sin(E.t * 47) + Math.sin(E.t * 31)) * 0.16 * E.temblor : 0
     v3.set(E.x - Math.sin(E.yaw) * lejosCam + tiembla, y + 5.2 + Math.abs(tiembla), E.z - Math.cos(E.yaw) * lejosCam)
@@ -817,8 +831,12 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       }
     flecha.visible = Boolean(meta) && dMeta > 5
     if (meta) {
-      flecha.position.set(E.x, y + E.alto + 3.1 + Math.sin(E.t * 4) * 0.12, E.z)
-      flecha.rotation.y = Math.atan2(meta.x - E.x, meta.z - E.z)
+      const am = Math.atan2(meta.x - E.x, meta.z - E.z)
+      const lf = 2.3 + Math.sin(E.t * 5) * 0.25
+      const ax = E.x + Math.sin(am) * lf
+      const az = E.z + Math.cos(am) * lf
+      flecha.position.set(ax, altura(ax, az) + 0.14, az)
+      flecha.rotation.y = am
     }
     const rumbo = meta ? Math.round(dMeta / 5) * 5 : -1
     if (rumbo !== E.rumbo) {
