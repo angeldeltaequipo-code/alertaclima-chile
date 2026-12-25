@@ -2115,3 +2115,6 @@ button:active .nav-centro { transform: scale(0.94); }
 @keyframes ciudad-golpe { from { opacity: 1; } to { opacity: 0; } }
 .ciudad-zumi .ciudad-medallas { animation: ciudad-cartel 0.5s 0.25s cubic-bezier(.2,1.6,.4,1) both; }
 @media (prefers-reduced-motion: reduce) { .ciudad-zumi .ciudad-late, .ciudad-zumi .ciudad-cartel, .ciudad-zumi .ciudad-golpe, .ciudad-zumi .ciudad-medallas { animation: none; } }
+
+/* Calle real: el visor sin su fondo negro, para que se vea la foto desenfocada de atrás */
+.vista-calle-visor .mapillary-viewer, .vista-calle-visor .mapillary-interactive, .vista-calle-visor canvas { background: transparent !important; }

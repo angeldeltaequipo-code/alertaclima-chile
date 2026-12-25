@@ -55,7 +55,13 @@ function calleSinEval() {
     enforce: 'pre',
     transform(codigo, id) {
       if (!id.includes('mapillary-js') || !codigo.includes(viejo)) return null
-      return { code: codigo.replace(viejo, 'if (filter == null || filter.length <= 1) return () => true; ' + viejo), map: null }
+      // y el lienzo transparente: donde la foto no alcanza a cubrir la pantalla se ve el fondo
+      // desenfocado que pone VistaCalle, no un borde negro
+      const lienzo = 'new WebGLRenderer({ canvas: canvas })'
+      return {
+        code: codigo.replace(viejo, 'if (filter == null || filter.length <= 1) return () => true; ' + viejo).replace(lienzo, 'new WebGLRenderer({ canvas: canvas, alpha: true })'),
+        map: null,
+      }
     },
   }
 }

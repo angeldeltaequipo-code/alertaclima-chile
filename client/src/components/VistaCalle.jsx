@@ -13,6 +13,7 @@ export default function VistaCalle({ punto, onCerrar }) {
   const visor = useRef(null)
   const [estado, setEstado] = useState('buscando') // buscando | listo | sin-fotos | no-configurada | error
   const [foto, setFoto] = useState(null) // { fecha, autor, m }
+  const [fondo, setFondo] = useState(null) // la misma foto, desenfocada, detrás: rellena donde la foto no cubre
 
   useEffect(() => {
     let vivo = true
@@ -25,11 +26,14 @@ export default function VistaCalle({ punto, onCerrar }) {
         if (!fotos.length) return setEstado('sin-fotos')
         const primera = fotos[0]
         setFoto({ fecha: primera.fecha, autor: primera.autor, m: primera.m })
+        setFondo(primera.miniatura)
         const v = new Viewer({ accessToken: cfg.token, container: caja.current, imageId: primera.id, component: { cover: false, bearing: true, sequence: { visible: true } } })
         visor.current = v
         v.on('image', (e) => {
           const im = e.image
           if (!vivo || !im) return
+          const mini = fotos.find((x) => String(x.id) === String(im.id))?.miniatura
+          if (mini) setFondo(mini)
           setFoto((f) => ({ ...f, fecha: im.capturedAt ? new Date(im.capturedAt).toISOString().slice(0, 10) : f?.fecha, autor: im.creatorUsername ?? f?.autor, m: null }))
         })
         setEstado('listo')
@@ -61,7 +65,8 @@ export default function VistaCalle({ punto, onCerrar }) {
   return createPortal(
     <div className="vista-calle fixed inset-0 z-[1250] bg-black text-white" role="dialog" aria-label={`Calle real${punto.nombre ? `: ${punto.nombre}` : ''}`}>
       {/* el visor le pone `position: relative` a su caja: por eso va dentro de otra que sí ocupa la pantalla */}
-      <div className="absolute inset-0">
+      {fondo && <img src={fondo} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-80 blur-2xl" />}
+      <div className="vista-calle-visor absolute inset-0">
         <div ref={caja} style={{ width: '100%', height: '100%' }} />
       </div>
       <div className="absolute top-0 right-0 left-0 flex items-start gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
