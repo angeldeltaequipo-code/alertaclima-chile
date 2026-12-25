@@ -14,22 +14,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 
 const GOOGLE_3D = '2275207'
 const D2R = Math.PI / 180
-
-function cieloDegradado() {
-  const c = document.createElement('canvas')
-  c.width = 2
-  c.height = 256
-  const g = c.getContext('2d')
-  const d = g.createLinearGradient(0, 0, 0, 256)
-  d.addColorStop(0, '#3f78c4')
-  d.addColorStop(0.55, '#8fbbe8')
-  d.addColorStop(1, '#dbe9f5')
-  g.fillStyle = d
-  g.fillRect(0, 0, 2, 256)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
+const BRUMA = 0xbcd6f0 // el color del horizonte: cielo y bruma comparten este tono
 
 export class Cine3D {
   constructor(lienzo, { token, alListo = () => {} }) {
@@ -47,7 +32,24 @@ export class Cine3D {
     this.anisotropia = this.renderer.capabilities.getMaxAnisotropy()
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.escena = new THREE.Scene()
-    this.escena.background = cieloDegradado()
+    // El cielo es una cúpula que acompaña a la cámara: en el horizonte tiene exactamente el color de la
+    // bruma, así el paisaje lejano se funde con el cielo en vez de cortarse en una franja blanca.
+    this.escena.background = new THREE.Color(BRUMA)
+    const geoCielo = new THREE.SphereGeometry(1, 32, 16)
+    const colores = new Float32Array(geoCielo.attributes.position.count * 3)
+    const bajo = new THREE.Color(BRUMA)
+    const alto = new THREE.Color(0x2f6fc4)
+    const tmp = new THREE.Color()
+    for (let i = 0; i < geoCielo.attributes.position.count; i++) {
+      const y = geoCielo.attributes.position.getY(i)
+      tmp.copy(bajo).lerp(alto, Math.min(1, Math.max(0, (y - 0.03) / 0.55)) ** 0.8)
+      colores.set([tmp.r, tmp.g, tmp.b], i * 3)
+    }
+    geoCielo.setAttribute('color', new THREE.BufferAttribute(colores, 3))
+    this.cielo = new THREE.Mesh(geoCielo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }))
+    this.cielo.renderOrder = -1
+    this.cielo.frustumCulled = false
+    this.escena.add(this.cielo)
     this.camara = new THREE.PerspectiveCamera(48, 1, 2, 4e5)
     this.rayo = new THREE.Raycaster()
     this.reloj = new THREE.Clock()
@@ -145,7 +147,8 @@ export class Cine3D {
     const lejos = Math.max(7000, orbita.r * 13)
     this.camara.far = lejos
     this.camara.updateProjectionMatrix()
-    this.escena.fog = new THREE.Fog(0xb4cfee, lejos * 0.55, lejos * 0.98)
+    this.escena.fog = new THREE.Fog(BRUMA, lejos * 0.5, lejos * 0.96)
+    this.cielo.scale.setScalar(lejos * 0.92)
     this.zoom = this.zoomMeta = 1
     this.suelo = 0
     this.sueloMedido = false
@@ -252,6 +255,7 @@ export class Cine3D {
     const alto = this.suelo + this.extra + h * (1 + 0.5 * (1 - e)) + Math.sin(this.angulo * 2) * h * 0.04
     this.camara.position.set(Math.sin(this.angulo) * radio, alto, Math.cos(this.angulo) * radio)
     this.camara.lookAt(0, this.suelo + h * 0.12, 0)
+    this.cielo.position.copy(this.camara.position)
     this.camara.updateMatrixWorld()
     this.tiles.setCamera(this.camara)
     this.tiles.update()

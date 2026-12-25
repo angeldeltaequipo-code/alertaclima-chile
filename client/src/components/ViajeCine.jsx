@@ -236,7 +236,8 @@ export default function ViajeCine({ lugar, token, onCambiar, onCerrar, onFalla =
       role="region"
       aria-label={`Viaja por Chile: ${lugar.nombre}`}
     >
-      <canvas ref={lienzo} className="absolute inset-0 h-full w-full touch-none" />
+      <canvas ref={lienzo} className="cine-lienzo absolute inset-0 h-full w-full touch-none" />
+      <div className="cine-vineta pointer-events-none absolute inset-0" aria-hidden="true" />
 
       {/* Mientras carga: el nombre del lugar sobre negro, sin cuadritos a medio cargar */}
       <div

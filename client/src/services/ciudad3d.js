@@ -52,19 +52,177 @@ export function manzanas() {
 const azar = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646
 
 function texturaVentanas(noche) {
+  // muralla clara (la tiñe el color de cada edificio), ventanas con marco y reflejo, y el primer piso
+  // con su zócalo y puertas
+  const L = 256
   const c = document.createElement('canvas')
-  c.width = c.height = 64
+  c.width = c.height = L
   const g = c.getContext('2d')
   g.fillStyle = '#fff'
-  g.fillRect(0, 0, 64, 64)
+  g.fillRect(0, 0, L, L)
   const r = azar(7)
-  for (let y = 6; y < 64; y += 16)
-    for (let x = 6; x < 64; x += 16) {
-      g.fillStyle = noche ? (r() > 0.45 ? '#ffe9a8' : '#39424e') : '#9fb6c9'
-      g.fillRect(x, y, 9, 10)
+  const paso = L / 4
+  for (let fy = 0; fy < 3; fy++)
+    for (let fx = 0; fx < 4; fx++) {
+      const x = fx * paso + 14
+      const y = fy * paso + 14
+      const w = paso - 28
+      const h = paso - 24
+      g.fillStyle = '#d9d9d9' // marco
+      g.fillRect(x - 3, y - 3, w + 6, h + 6)
+      const luz = noche && r() > 0.45
+      g.fillStyle = noche ? (luz ? '#ffe9a8' : '#2c3542') : '#7fa8c9'
+      g.fillRect(x, y, w, h)
+      if (!noche) {
+        g.fillStyle = 'rgb(255 255 255 / 0.35)' // reflejo del cielo
+        g.beginPath()
+        g.moveTo(x, y)
+        g.lineTo(x + w * 0.55, y)
+        g.lineTo(x, y + h * 0.7)
+        g.fill()
+      }
+      g.fillStyle = '#d9d9d9'
+      g.fillRect(x + w / 2 - 1.5, y, 3, h) // palillo
+      g.fillStyle = '#bdbdbd'
+      g.fillRect(x - 5, y + h + 3, w + 10, 4) // alféizar
     }
+  // primer piso: zócalo más oscuro, vitrinas y puerta
+  const y0 = 3 * paso
+  g.fillStyle = '#c9c9c9'
+  g.fillRect(0, y0, L, paso)
+  g.fillStyle = '#9a9a9a'
+  g.fillRect(0, y0, L, 5)
+  for (let fx = 0; fx < 4; fx++) {
+    const x = fx * paso + 10
+    const puerta = fx === 1
+    g.fillStyle = puerta ? '#5a4634' : noche ? (r() > 0.5 ? '#ffdf9a' : '#2c3542') : '#8fb5d1'
+    g.fillRect(x, y0 + (puerta ? 10 : 14), paso - 20, paso - (puerta ? 10 : 26))
+  }
   const t = new THREE.CanvasTexture(c)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
+/**
+ * El suelo pintado: calles con veredas, línea central y pasos de cebra, la plaza con sus baldosas, la
+ * playa y la falda del cerro. Una sola imagen para todo el mapa (antes eran colores por vértice, borrosos).
+ */
+function texturaSuelo(noche) {
+  const L = 2048
+  const c = document.createElement('canvas')
+  c.width = c.height = L
+  const g = c.getContext('2d')
+  const T = MUNDO.max - MUNDO.min
+  const k = L / T
+  const P = (v) => (v - MUNDO.min) * k
+  const r = azar(31)
+  g.fillStyle = '#6db35a'
+  g.fillRect(0, 0, L, L)
+  // manchas de pasto para que no sea un color plano
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = r() > 0.5 ? 'rgb(255 255 255 / 0.05)' : 'rgb(0 60 0 / 0.07)'
+    g.beginPath()
+    g.arc(r() * L, r() * L, 6 + r() * 26, 0, 7)
+    g.fill()
+  }
+  const borde = N * PASO + PASO / 2 + CALLE / 2
+  const ejes = []
+  for (let i = -N; i <= N - 1; i++) ejes.push(i * PASO + PASO / 2)
+  ejes.unshift(-N * PASO - PASO / 2)
+  ejes.push(N * PASO + PASO / 2)
+  g.save()
+  g.beginPath()
+  g.rect(P(-borde), P(-borde), 2 * borde * k, 2 * borde * k)
+  g.clip()
+  // veredas (el ancho completo) y encima el asfalto
+  for (const e of ejes) {
+    g.fillStyle = '#c9c4b8'
+    g.fillRect(P(e - CALLE / 2), 0, CALLE * k, L)
+    g.fillRect(0, P(e - CALLE / 2), L, CALLE * k)
+  }
+  const VEREDA = 1.3
+  for (const e of ejes) {
+    g.fillStyle = '#565c66'
+    g.fillRect(P(e - CALLE / 2 + VEREDA), 0, (CALLE - 2 * VEREDA) * k, L)
+    g.fillRect(0, P(e - CALLE / 2 + VEREDA), L, (CALLE - 2 * VEREDA) * k)
+  }
+  // línea central segmentada (se corta en los cruces)
+  g.fillStyle = '#f4f1e4'
+  for (const e of ejes)
+    for (let d = -borde; d < borde; d += 4) {
+      if (ejes.some((o) => Math.abs(d + 1 - o) < CALLE / 2 + 3.5)) continue
+      g.fillRect(P(e) - 0.09 * k, P(d), 0.18 * k, 2 * k)
+      g.fillRect(P(d), P(e) - 0.09 * k, 2 * k, 0.18 * k)
+    }
+  // pasos de cebra en los cuatro lados de cada cruce
+  for (const ex of ejes)
+    for (const ez of ejes)
+      for (const s of [-1, 1])
+        for (let q = -2.6; q <= 2.6; q += 1.04) {
+          g.fillRect(P(ex + q) - 0.26 * k, P(ez + s * (CALLE / 2 + 1.7)) - 1.1 * k, 0.52 * k, 2.2 * k)
+          g.fillRect(P(ex + s * (CALLE / 2 + 1.7)) - 1.1 * k, P(ez + q) - 0.26 * k, 2.2 * k, 0.52 * k)
+        }
+  g.restore()
+  // la plaza: baldosas claras en anillos y un sendero
+  const cx = P(MUNDO.plaza.x)
+  const cz = P(MUNDO.plaza.z)
+  g.fillStyle = '#7cc068'
+  g.fillRect(P(-10), P(-10), 20 * k, 20 * k)
+  g.fillStyle = '#e2d8c3'
+  g.beginPath()
+  g.arc(cx, cz, 7.2 * k, 0, 7)
+  g.fill()
+  g.fillRect(cx - 1.4 * k, P(-10), 2.8 * k, 20 * k)
+  g.fillRect(P(-10), cz - 1.4 * k, 20 * k, 2.8 * k)
+  g.strokeStyle = '#c7b99d'
+  g.lineWidth = 0.18 * k
+  for (const rr of [2.4, 4.8, 7.1]) {
+    g.beginPath()
+    g.arc(cx, cz, rr * k, 0, 7)
+    g.stroke()
+  }
+  // el cerro: tierra y matorral, difuminado hacia la ciudad
+  const hx = P(MUNDO.cerro.x)
+  const hz = P(MUNDO.cerro.z)
+  const gr = g.createRadialGradient(hx, hz, MUNDO.cerro.r * k * 0.5, hx, hz, (MUNDO.cerro.r + 34) * k)
+  gr.addColorStop(0, '#9fb86a')
+  gr.addColorStop(0.75, '#8fae63')
+  gr.addColorStop(1, 'rgb(143 174 99 / 0)')
+  g.fillStyle = gr
+  g.fillRect(hx - 60 * k, hz - 60 * k, 120 * k, 120 * k)
+  // la playa, con la arena mojada junto al mar
+  const ar = g.createLinearGradient(P(MUNDO.mar), 0, P(MUNDO.mar + 16), 0)
+  ar.addColorStop(0, '#cdbb86')
+  ar.addColorStop(0.3, '#e6d7a3')
+  ar.addColorStop(0.9, '#e6d7a3')
+  ar.addColorStop(1, 'rgb(230 215 163 / 0)')
+  g.fillStyle = ar
+  g.fillRect(0, 0, P(MUNDO.mar + 16), L)
+  if (noche) {
+    g.fillStyle = 'rgb(8 14 40 / 0.62)'
+    g.fillRect(0, 0, L, L)
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
+/** El cielo: degradado de arriba hacia el horizonte (el horizonte es el color de la bruma). */
+function texturaCielo(arriba, horizonte) {
+  const c = document.createElement('canvas')
+  c.width = 2
+  c.height = 256
+  const g = c.getContext('2d')
+  const d = g.createLinearGradient(0, 0, 0, 256)
+  d.addColorStop(0, arriba)
+  d.addColorStop(0.5, horizonte)
+  d.addColorStop(1, horizonte)
+  g.fillStyle = d
+  g.fillRect(0, 0, 2, 256)
+  const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   return t
 }
@@ -166,8 +324,10 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   const escena = new THREE.Scene()
-  const cielo = noche ? 0x0d1730 : 0x8fd0ff
-  escena.background = new THREE.Color(cielo)
+  const cielo = noche ? 0x16234a : 0xc4e4ff // el horizonte: también es el color de la bruma
+  const cieloTex = texturaCielo(noche ? '#040816' : '#3f8fe6', noche ? '#16234a' : '#c4e4ff')
+  const cieloHumo = new THREE.Color(noche ? 0x3a2418 : 0xc99a6b) // el cielo con incendio
+  escena.background = cieloTex
   escena.fog = new THREE.Fog(cielo, 70, 230)
   const camara = new THREE.PerspectiveCamera(58, 1, 0.3, 400)
   escena.add(new THREE.HemisphereLight(noche ? 0x6f86c9 : 0xffffff, noche ? 0x1a2230 : 0x8a9a6a, noche ? 0.75 : 1.15))
@@ -211,7 +371,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   }
   geoSuelo.setAttribute('color', new THREE.BufferAttribute(col, 3))
   geoSuelo.computeVertexNormals()
-  const suelo = new THREE.Mesh(geoSuelo, new THREE.MeshLambertMaterial({ vertexColors: true }))
+  const suelo = new THREE.Mesh(geoSuelo, new THREE.MeshLambertMaterial({ map: texturaSuelo(noche) }))
   suelo.receiveShadow = true
   escena.add(suelo)
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(T * 2, T * 2).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: noche ? 0x12305c : 0x2f8fd6, transparent: true, opacity: 0.9 }))
@@ -263,6 +423,16 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   })
   edificios.castShadow = edificios.receiveShadow = true
   escena.add(edificios)
+  // techos: una losa que sobresale un poco (así las ventanas no se ven también arriba)
+  const techos = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), lotes.length)
+  const grises = [0x8d8f94, 0x9c8f86, 0x7f8a8f, 0xa39a8c].map((c) => new THREE.Color(c).multiplyScalar(noche ? 0.5 : 1))
+  lotes.forEach((l, i) => {
+    M.makeScale(l.a + 0.5, 0.4, l.a + 0.5).setPosition(l.x, l.h + 0.2, l.z)
+    techos.setMatrixAt(i, M)
+    techos.setColorAt(i, grises[i % grises.length])
+  })
+  techos.castShadow = true
+  escena.add(techos)
   // árboles de la plaza y del borde
   const copa = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 3.4, 7), new THREE.MeshLambertMaterial({ color: noche ? 0x1f5a33 : 0x2e9e4f }), 40)
   const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.28, 1.4, 6), new THREE.MeshLambertMaterial({ color: 0x6b4a2b }), 40)
@@ -535,7 +705,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     mision: Math.min(FINAL, guardado.mision ?? 0), fase: 'inicio', tiempo: 0, limite: 0, reloj: 0,
     estrellas: 0, temblor: 0, olaX: MUNDO.mar - T / 2, aviso: 0, cercaDe: null, pausa: false,
     golpes: 0, aturdido: 0, tEscombro: 0, aire: 1, aireMin: 1, frente: 200, rumbo: -1, salto: true,
-    medir: { t: 0, n: 0, listo: false },
+    medir: { t: 0, n: 0, listo: false }, fov: 60,
   }
   const decir = (texto) => onEvento({ tipo: 'decir', texto })
   const mision = (titulo, sub) => onEvento({ tipo: 'mision', titulo, sub, n: E.mision })
@@ -594,7 +764,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     fuego.visible = lineaCosta.visible = n === 4
     // con el incendio, el cielo se pone naranjo y se ve menos lejos
     const aire = n === 4 ? (noche ? 0x3a2418 : 0xc99a6b) : cielo
-    escena.background.set(aire)
+    escena.background = n === 4 ? cieloHumo : cieloTex
     escena.fog.color.set(aire)
     escena.fog.near = n === 4 ? 26 : 70
     escena.fog.far = n === 4 ? 150 : 230
@@ -813,6 +983,12 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       E.salto = false
     } else camara.position.lerp(v3, Math.min(1, dt * 6))
     camara.lookAt(E.x, y + 1.6 + E.alto * 0.4, E.z)
+    // a toda velocidad la cámara abre el ángulo: se siente que vas rápido
+    const fov = E.fov + Math.min(9, Math.max(0, E.vel - 7.5) * 0.95)
+    if (Math.abs(fov - camara.fov) > 0.05) {
+      camara.fov += (fov - camara.fov) * Math.min(1, dt * 4)
+      camara.updateProjectionMatrix()
+    }
 
     // luces que giran
     for (const it of items) if (it.m.visible) it.m.userData.caja.rotation.y = E.t * 2
@@ -1005,7 +1181,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     const h = canvas.clientHeight || 1
     renderer.setSize(w, h, false)
     camara.aspect = w / h
-    camara.fov = w < h ? 66 : 56
+    E.fov = camara.fov = w < h ? 66 : 56
     camara.updateProjectionMatrix()
   }
   const ro = new ResizeObserver(medir)

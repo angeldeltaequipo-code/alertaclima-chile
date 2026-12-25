@@ -2,7 +2,7 @@
 // como en un paseo (flechas). Muestra siempre quién tomó la foto y cuándo: no es en vivo.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Viewer } from 'mapillary-js'
+import { NavigationDirection, Viewer } from 'mapillary-js'
 import 'mapillary-js/dist/mapillary.css'
 import { configCalle, fotosCalle } from '../services/calle'
 
@@ -13,6 +13,7 @@ export default function VistaCalle({ punto, onCerrar }) {
   const visor = useRef(null)
   const [estado, setEstado] = useState('buscando') // buscando | listo | sin-fotos | no-configurada | error
   const [foto, setFoto] = useState(null) // { fecha, autor, m }
+  const [aviso, setAviso] = useState(null) // «no hay más fotos hacia allá»
   const [fondo, setFondo] = useState(null) // la misma foto, desenfocada, detrás: rellena donde la foto no cubre
 
   useEffect(() => {
@@ -27,13 +28,26 @@ export default function VistaCalle({ punto, onCerrar }) {
         const primera = fotos[0]
         setFoto({ fecha: primera.fecha, autor: primera.autor, m: primera.m })
         setFondo(primera.miniatura)
-        const v = new Viewer({ accessToken: cfg.token, container: caja.current, imageId: primera.id, component: { cover: false, bearing: true, sequence: { visible: true } } })
+        const v = new Viewer({ accessToken: cfg.token, container: caja.current, imageId: primera.id, component: {
+            cover: false,
+            bearing: true,
+            sequence: false, // los botones para avanzar son los nuestros (grandes y en español)
+            // una foto normal no se arrastra (solo dejaría ver sus bordes); una de 360° sí
+            pointer: { dragPan: Boolean(primera.pano) },
+          },
+        })
         visor.current = v
         v.on('image', (e) => {
           const im = e.image
           if (!vivo || !im) return
           const mini = fotos.find((x) => String(x.id) === String(im.id))?.miniatura
           if (mini) setFondo(mini)
+          setAviso(null)
+          try {
+            v.getComponent('pointer').configure({ dragPan: im.cameraType === 'spherical' })
+          } catch {
+            /* el visor sigue igual */
+          }
           setFoto((f) => ({ ...f, fecha: im.capturedAt ? new Date(im.capturedAt).toISOString().slice(0, 10) : f?.fecha, autor: im.creatorUsername ?? f?.autor, m: null }))
         })
         setEstado('listo')
@@ -48,6 +62,12 @@ export default function VistaCalle({ punto, onCerrar }) {
       visor.current = null
     }
   }, [punto.lat, punto.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Avanza o retrocede por la calle (las fotos de un mismo recorrido). */
+  const paso = (adelante) =>
+    visor.current
+      ?.moveDir(adelante ? NavigationDirection.Next : NavigationDirection.Prev)
+      .catch(() => setAviso(adelante ? 'No hay más fotos hacia adelante.' : 'No hay más fotos hacia atrás.'))
 
   useEffect(() => {
     const f = (e) => e.key === 'Escape' && onCerrar()
@@ -65,7 +85,7 @@ export default function VistaCalle({ punto, onCerrar }) {
   return createPortal(
     <div className="vista-calle fixed inset-0 z-[1250] bg-black text-white" role="dialog" aria-label={`Calle real${punto.nombre ? `: ${punto.nombre}` : ''}`}>
       {/* el visor le pone `position: relative` a su caja: por eso va dentro de otra que sí ocupa la pantalla */}
-      {fondo && <img src={fondo} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-80 blur-2xl" />}
+      {fondo && <img src={fondo} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl brightness-90" />}
       <div className="vista-calle-visor absolute inset-0">
         <div ref={caja} style={{ width: '100%', height: '100%' }} />
       </div>
@@ -94,9 +114,24 @@ export default function VistaCalle({ punto, onCerrar }) {
         </div>
       )}
       {estado === 'listo' && (
-        <p className="pointer-events-none absolute right-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-2 text-center text-[11px] text-white/80 [text-shadow:0_1px_3px_#000]">
-          Toca las flechas para avanzar por la calle · Foto: {foto?.autor ?? 'comunidad'} en Mapillary (CC BY-SA)
-        </p>
+        <>
+          <div className="absolute bottom-[max(2.6rem,calc(env(safe-area-inset-bottom)+2.1rem))] left-3 flex items-center gap-2">
+            <button type="button" onClick={() => paso(false)} className="calle-paso min-h-12 rounded-full px-4 text-[16px] font-bold">
+              ‹ Atrás
+            </button>
+            <button type="button" onClick={() => paso(true)} className="calle-paso min-h-12 rounded-full px-5 text-[16px] font-bold">
+              Avanzar ›
+            </button>
+          </div>
+          {aviso && (
+            <p className="calle-paso pointer-events-none absolute bottom-[max(6.4rem,calc(env(safe-area-inset-bottom)+5.9rem))] left-3 rounded-2xl px-3.5 py-2 text-[15px]" aria-live="polite">
+              {aviso}
+            </p>
+          )}
+          <p className="pointer-events-none absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-3 max-w-[58%] truncate text-[11.5px] text-white/85 [text-shadow:0_1px_3px_#000]">
+            Foto: {foto?.autor ?? 'comunidad'} en Mapillary (CC BY-SA)
+          </p>
+        </>
       )}
     </div>,
     document.body,

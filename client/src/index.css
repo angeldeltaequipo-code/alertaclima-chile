@@ -2118,3 +2118,12 @@ button:active .nav-centro { transform: scale(0.94); }
 
 /* Calle real: el visor sin su fondo negro, para que se vea la foto desenfocada de atrás */
 .vista-calle-visor .mapillary-viewer, .vista-calle-visor .mapillary-interactive, .vista-calle-visor canvas { background: transparent !important; }
+
+/* Viaja por Chile: la foto aérea con un poco más de color y contraste, y los bordes apenas oscurecidos
+   (como un lente): se ve más viva sin inventar detalle */
+.viaje-cine .cine-lienzo { filter: saturate(1.14) contrast(1.06); }
+.viaje-cine .cine-vineta { background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(0 0 0 / 0.28) 100%); }
+/* Calle real: nuestros botones para avanzar */
+.vista-calle .calle-paso { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgb(255 255 255 / 0.2); color: #fff; }
+.vista-calle .calle-paso:active { transform: scale(0.96); }
+.vista-calle .mapillary-attribution-container { opacity: 0.75; }
