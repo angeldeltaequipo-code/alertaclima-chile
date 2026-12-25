@@ -543,11 +543,12 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   const progreso = (n, de) => onEvento({ tipo: 'progreso', n, de })
   const lejos = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz)
   /** Lleva a ZUMI a un punto (al empezar una misión lejos de su meta). La cámara salta con él. */
-  function poner(x, z) {
+  function poner(x, z, dir) {
     E.x = x
     E.z = z
     E.vel = 0
     E.salto = true
+    if (dir != null) E.dir = E.yaw = dir // queda mirando hacia donde hay que ir
     // los vecinos que lo acompañan llegan con él
     vecinos.forEach((v, i) => v.sigue && v.m.position.set(x + 0.6 * (i + 1), 0, z + 0.6))
   }
@@ -579,10 +580,12 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     onEvento({ tipo: 'guardar', mision: n })
     items.forEach((i) => ((i.m.visible = n === 0 && !i.listo), n > 0 && (i.listo = true)))
     zumi.mochila.visible = n > 0
-    vecinos.forEach((v) => {
+    vecinos.forEach((v, i) => {
       v.señal.visible = n === 2 && !v.sigue
-      if (n < 2) v.sigue = false
-      if (n > 2) v.sigue = true
+      if (n !== 2) v.sigue = false
+      // con tsunami o incendio ya evacuaron; después esperan en la plaza
+      v.m.visible = n !== 3 && n !== 4
+      if (n === FINAL) v.m.position.set([-4, 4, 0][i], 0, [5, 5, -6][i])
     })
     aroPlaza.visible = n === 1 || n === 2
     aroCerro.visible = n === 3
@@ -602,7 +605,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       decir('¡Bienvenido a mi ciudad! Antes de cualquier emergencia hay que tener la mochila lista. Busca las cinco luces de colores. Si quieres ir más rápido, súbete a la bici de la plaza.')
     } else if (n === 1) {
       // empieza entre edificios: hay que llegar a la plaza sin pasar pegado a las murallas
-      if (lejos(E.x, E.z, 0, 0) < 48) poner(43.5, 43.5)
+      if (lejos(E.x, E.z, 0, 0) < 48) poner(43.5, 43.5, -Math.PI / 2)
       mision('¡Está temblando!', 'Ve a la plaza por el medio de la calle')
       E.temblor = 1
       E.limite = 30
@@ -621,7 +624,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       onEvento({ tipo: 'temblor', activo: true, sirena: true })
       decir('¡Alerta de tsunami! No esperes a ver el mar. Sube ya a la zona alta, al cerro del noreste. ¡En bici llegas antes!')
     } else if (n === 4) {
-      poner(72.5, 14.5)
+      poner(72.5, 14.5, -Math.PI / 2)
       mision('Incendio en los cerros', 'Evacúa hacia la costanera sin meterte al humo')
       E.limite = 75
       progreso(null)
@@ -653,7 +656,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     onEvento({ tipo: 'temblor', activo: false })
     setTimeout(() => {
       if (muerto) return
-      poner(0, 3)
+      poner(0, 3, Math.PI)
       empezar(E.mision)
     }, 3600)
   }
@@ -1041,7 +1044,7 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
       E.enBici = false
       biciPos.x = 5.5
       biciPos.z = 0
-      poner(0, 3)
+      poner(0, 3, Math.PI)
       empezar(m)
     },
     reiniciar() {
