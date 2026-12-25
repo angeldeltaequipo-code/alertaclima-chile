@@ -387,9 +387,8 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }))
   sombra.visible = false // con sombras de verdad no hace falta; vuelve si el teléfono no da para tanto
   escena.add(sombra)
-  // la flecha en el suelo, delante de ZUMI, que apunta a donde hay que ir
-  const flecha = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.3, 3).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.92, depthWrite: false }))
-  flecha.scale.y = 0.12
+  // la flecha chica que flota sobre la cabeza de ZUMI y apunta a donde hay que ir
+  const flecha = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f }))
   escena.add(flecha)
   const bici = crearBici()
   bici.traverse((o) => o.isMesh && (o.castShadow = true))
@@ -835,10 +834,8 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     flecha.visible = Boolean(meta) && dMeta > 5
     if (meta) {
       const am = Math.atan2(meta.x - E.x, meta.z - E.z)
-      const lf = 2.3 + Math.sin(E.t * 5) * 0.25
-      const ax = E.x + Math.sin(am) * lf
-      const az = E.z + Math.cos(am) * lf
-      flecha.position.set(ax, altura(ax, az) + 0.14, az)
+      const lf = 0.5 + Math.sin(E.t * 5) * 0.18
+      flecha.position.set(E.x + Math.sin(am) * lf, y + E.alto + 2.85, E.z + Math.cos(am) * lf)
       flecha.rotation.y = am
     }
     const rumbo = meta ? Math.round(dMeta / 5) * 5 : -1
