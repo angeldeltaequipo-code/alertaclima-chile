@@ -5,7 +5,6 @@
 // Las medidas (en metros del modelo, mirando de frente hacia +Z) salen de la vista frontal y lateral.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
 export const PUNTOS = {
   ojoIzq: [-0.044, 0.271],
@@ -102,11 +101,13 @@ function pegarALaCara(malla, objeto, x, y, sobre = 0.004) {
   return hit
 }
 
+// El modelo va sin compresión «meshopt»: su descompresor es WebAssembly y la política de seguridad de la
+// web lo bloquea (ZUMI en 3D no cargaba). Pesa 600 KB en vez de 340, y carga en todas partes.
 /**
  * Carga a ZUMI. Devuelve { raiz, huesos, cara, mixer? } listo para animar con `animarZumi3D`.
  */
 export async function cargarZumi3D(url) {
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)
+  const gltf = await new GLTFLoader().loadAsync(url)
   let original
   gltf.scene.traverse((o) => {
     if (o.isMesh && !original) original = o
