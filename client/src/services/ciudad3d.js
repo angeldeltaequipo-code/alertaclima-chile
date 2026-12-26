@@ -202,7 +202,7 @@ function texturaSuelo(noche) {
   g.fillStyle = ar
   g.fillRect(0, 0, P(MUNDO.mar + 16), L)
   if (noche) {
-    g.fillStyle = 'rgb(8 14 40 / 0.62)'
+    g.fillStyle = 'rgb(10 18 48 / 0.42)' // de noche se oscurece, pero la calle se sigue leyendo
     g.fillRect(0, 0, L, L)
   }
   const t = new THREE.CanvasTexture(c)
@@ -331,8 +331,8 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   escena.background = cieloTex
   escena.fog = new THREE.Fog(cielo, 70, 230)
   const camara = new THREE.PerspectiveCamera(58, 1, 0.3, 400)
-  escena.add(new THREE.HemisphereLight(noche ? 0x6f86c9 : 0xffffff, noche ? 0x1a2230 : 0x8a9a6a, noche ? 0.75 : 1.15))
-  const sol = new THREE.DirectionalLight(noche ? 0x9fb4ff : 0xfff1d6, noche ? 0.55 : 1.25)
+  escena.add(new THREE.HemisphereLight(noche ? 0x6f86c9 : 0xffffff, noche ? 0x1a2230 : 0x8a9a6a, noche ? 1.05 : 1.15))
+  const sol = new THREE.DirectionalLight(noche ? 0x9fb4ff : 0xfff1d6, noche ? 0.7 : 1.25)
   sol.position.set(60, 90, 30)
   // sombras de verdad (si el teléfono no da, se apagan solas: ver `cuadro`)
   renderer.shadowMap.enabled = true
