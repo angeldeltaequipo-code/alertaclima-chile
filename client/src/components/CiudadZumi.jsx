@@ -299,7 +299,14 @@ export default function CiudadZumi({ onCerrar }) {
       }
     }
     try {
-      juego.current = crearCiudad(lienzo.current, { noche: !esDeDia(), guardado: leer(), onEvento: alEvento })
+      // ZUMI juega con el look que elegiste en la app
+      let look = null
+      try {
+        look = localStorage.getItem('ac:zumi-look')
+      } catch {
+        /* sin almacenamiento */
+      }
+      juego.current = crearCiudad(lienzo.current, { noche: !esDeDia(), guardado: leer(), onEvento: alEvento, modelo: `${import.meta.env.BASE_URL}zumi/3d/zumi.glb`, look })
       if (location.search.includes('prueba')) window.__ciudad = juego.current
     } catch {
       setSinWebgl(true)

@@ -5,6 +5,7 @@
 // Este archivo es el motor (sin React): crea la escena, mueve a ZUMI, lleva las misiones y avisa a la
 // pantalla por `onEvento`. La pantalla (CiudadZumi.jsx) pone el HUD, el joystick y la voz.
 import * as THREE from 'three'
+import { cargarZumi3D, vestirZumi3D } from './zumi3d'
 
 // ---- El mapa (metros). X: este (+) / mar al oeste (−). Z: sur (+).
 const LADO = 20 // lado de una manzana
@@ -319,7 +320,7 @@ function crearBici() {
  * Crea el juego sobre un <canvas>. `guardado`: { mision, estrellas } de una partida anterior.
  * `onEvento(e)`: { tipo: 'mision'|'tiempo'|'progreso'|'decir'|'logro'|'cerca'|'fallo'|'guardar'|'temblor', … }.
  */
-export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = () => {} } = {}) {
+export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = () => {}, modelo = null, look = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -554,6 +555,23 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   const zumi = crearZumi()
   zumi.g.traverse((o) => o.isMesh && (o.castShadow = true))
   escena.add(zumi.g)
+  // El ZUMI de verdad (el modelo 3D, con su ropa) reemplaza al de bloques apenas termina de cargar.
+  // Si no carga (sin conexión, teléfono antiguo), se sigue jugando con el de bloques.
+  const ALTO_ZUMI = 2.3
+  if (modelo)
+    cargarZumi3D(modelo)
+      .then((z) => {
+        if (muerto) return
+        vestirZumi3D(z, look)
+        z.raiz.scale.setScalar(ALTO_ZUMI)
+        z.raiz.position.y = ALTO_ZUMI / 2
+        z.raiz.traverse((o) => o.isMesh && ((o.castShadow = true), (o.frustumCulled = false)))
+        for (const hijo of zumi.g.children) if (hijo !== zumi.mochila) hijo.visible = false
+        zumi.mochila.position.set(0, 1.0, -0.62)
+        zumi.g.add(z.raiz)
+        zumi.modelo = z
+      })
+      .catch(() => {})
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }))
   sombra.visible = false // con sombras de verdad no hace falta; vuelve si el teléfono no da para tanto
   escena.add(sombra)
@@ -853,6 +871,8 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
   let antes = performance.now()
   let raf = 0
   const v3 = new THREE.Vector3()
+  const qTmp = new THREE.Quaternion()
+  const eTmp = new THREE.Euler()
   function cuadro(ahora) {
     raf = requestAnimationFrame(cuadro)
     const real = (ahora - antes) / 1000
@@ -945,6 +965,21 @@ export function crearCiudad(canvas, { noche = false, guardado = {}, onEvento = (
     zumi.brazos[1].rotation.x = E.enBici ? -1.2 : enAire ? -2.6 : Math.sin(paso) * 0.8 * anda
     zumi.cola.rotation.x = -0.5 + Math.sin(E.t * 3) * 0.12 + (enAire ? 0.5 : 0)
     zumi.cabeza.rotation.z = Math.sin(E.t * 1.7) * 0.04
+    if (zumi.modelo) {
+      // el modelo no tiene piernas con huesos: camina balanceándose, con los brazos y la cola en movimiento
+      const { huesos, reposo } = zumi.modelo
+      const pon = (n, x, yy, z) => huesos[n].quaternion.copy(reposo[n]).multiply(qTmp.setFromEuler(eTmp.set(x, yy, z)))
+      const vaiven = Math.sin(paso)
+      zumi.modelo.raiz.rotation.z = E.enBici ? 0 : vaiven * 0.09 * anda
+      zumi.modelo.raiz.rotation.x = E.enBici ? 0.12 : enAire ? -0.18 : 0.1 * anda * (E.corre ? 1.6 : 1)
+      pon('espalda', 0, vaiven * 0.06 * anda, 0)
+      pon('cabeza', enAire ? -0.2 : 0, -vaiven * 0.05 * anda, Math.sin(E.t * 1.7) * 0.04)
+      pon('brazoBajo', E.enBici ? -0.9 : enAire ? -1.2 : vaiven * 0.7 * anda, 0, 0)
+      pon('brazoLev', E.enBici ? -0.5 : -vaiven * 0.35 * anda, 0, 0)
+      pon('cola', 0, Math.sin(E.t * 3) * 0.22 + vaiven * 0.2 * anda, 0)
+      pon('orejaI', 0, 0, Math.sin(E.t * 2.3) * 0.05)
+      pon('orejaD', 0, 0, -Math.sin(E.t * 2.3) * 0.05)
+    }
     sombra.position.set(E.x, y + 0.05, E.z)
     sombra.scale.setScalar(1 / (1 + E.alto * 0.5))
     if (E.enBici) {

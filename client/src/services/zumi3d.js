@@ -182,6 +182,28 @@ export async function cargarZumi3D(url) {
   // El modelo viene solo con su pelaje. La chaqueta y el pantalón son una segunda piel: las mismas caras
   // del torso, los brazos y las piernas, apenas infladas hacia afuera, que se mueven con el mismo esqueleto.
   // Quedan fuera la cabeza, las manos, las patas y la cola.
+  // normales suaves (promedio de las caras que comparten cada punto): el modelo trae cada cara suelta, y
+  // con sus normales propias la prenda se abriría en grietas al inflarla
+  const suaves = new Float32Array(pos.count * 3)
+  {
+    const nor = geo.attributes.normal
+    const suma = new Map()
+    const clave = (i) => `${Math.round(pos.getX(i) * 2e4)},${Math.round(pos.getY(i) * 2e4)},${Math.round(pos.getZ(i) * 2e4)}`
+    for (let i = 0; i < pos.count; i++) {
+      const k = clave(i)
+      const v = suma.get(k) ?? [0, 0, 0]
+      v[0] += nor.getX(i)
+      v[1] += nor.getY(i)
+      v[2] += nor.getZ(i)
+      suma.set(k, v)
+    }
+    for (let i = 0; i < pos.count; i++) {
+      const v = suma.get(clave(i))
+      const l = Math.hypot(v[0], v[1], v[2]) || 1
+      suaves.set([v[0] / l, v[1] / l, v[2] / l], i * 3)
+    }
+  }
+  const vestidas = new Set() // caras del pelaje que quedan bajo la ropa: se quitan, así nada asoma
   const prenda = (dentro, grosor, color) => {
     const dentroDe = new Uint8Array(pos.count)
     for (let i = 0; i < pos.count; i++) dentroDe[i] = dentro(pos.getX(i), pos.getY(i), pos.getZ(i), pesosDe(pos.getX(i), pos.getY(i), pos.getZ(i))) ? 1 : 0
@@ -192,14 +214,16 @@ export async function cargarZumi3D(url) {
       const a = ix ? ix.getX(f) : f
       const b = ix ? ix.getX(f + 1) : f + 1
       const c = ix ? ix.getX(f + 2) : f + 2
-      if (dentroDe[a] && dentroDe[b] && dentroDe[c]) caras.push(a, b, c)
+      if (dentroDe[a] && dentroDe[b] && dentroDe[c] && !vestidas.has(f)) {
+        caras.push(a, b, c)
+        vestidas.add(f)
+      }
     }
     const g = new THREE.BufferGeometry()
     const p2 = new Float32Array(pos.count * 3)
-    const nor = geo.attributes.normal
-    for (let i = 0; i < pos.count; i++) p2.set([pos.getX(i) + nor.getX(i) * grosor, pos.getY(i) + nor.getY(i) * grosor, pos.getZ(i) + nor.getZ(i) * grosor], i * 3)
+    for (let i = 0; i < pos.count; i++) p2.set([pos.getX(i) + suaves[i * 3] * grosor, pos.getY(i) + suaves[i * 3 + 1] * grosor, pos.getZ(i) + suaves[i * 3 + 2] * grosor], i * 3)
     g.setAttribute('position', new THREE.BufferAttribute(p2, 3))
-    g.setAttribute('normal', nor)
+    g.setAttribute('normal', new THREE.BufferAttribute(suaves, 3))
     g.setAttribute('skinIndex', geo.attributes.skinIndex)
     g.setAttribute('skinWeight', geo.attributes.skinWeight)
     g.setIndex(caras)
@@ -209,16 +233,24 @@ export async function cargarZumi3D(url) {
     m.bind(malla.skeleton, malla.bindMatrix)
     return m
   }
-  const pantalon = prenda((x, y, z, w) => y > -0.445 && y < -0.2 && w.cola < 0.25 && w.brazoBajo < 0.3, 0.007, 0x3a3d44)
   const chaqueta = prenda(
     (x, y, z, w) =>
       y > -0.275 && w.cola < 0.25 && w.cabeza + w.orejaI + w.orejaD < 0.18 &&
       // las manos quedan a la vista: la del pulgar arriba (lado -x, arriba) y la que cuelga (lado +x, abajo)
       !(w.brazoLev > 0.3 && y > 0.1) && !(w.brazoBajo > 0.3 && y < -0.225),
-    0.011,
+    0.006,
     0x23262b,
   )
+  const pantalon = prenda((x, y, z, w) => y > -0.445 && y < -0.2 && w.cola < 0.25 && w.brazoBajo < 0.3, 0.004, 0x3a3d44)
   const ropa = { chaqueta, pantalon }
+  // el pelaje pierde las caras que ahora son ropa
+  {
+    const ix = geo.index
+    const n = ix ? ix.count : pos.count
+    const quedan = []
+    for (let f = 0; f < n; f += 3) if (!vestidas.has(f)) quedan.push(ix ? ix.getX(f) : f, ix ? ix.getX(f + 1) : f + 1, ix ? ix.getX(f + 2) : f + 2)
+    geo.setIndex(quedan)
+  }
 
   // --- la cara de dibujo animado (pegada a la cabeza) ---
   const ayuda = new THREE.Mesh(geo, new THREE.MeshBasicMaterial())
