@@ -178,6 +178,48 @@ export async function cargarZumi3D(url) {
   raiz.updateMatrixWorld(true)
   malla.bind(new THREE.Skeleton(lista))
 
+  // --- la ropa: ZUMI nunca aparece sin ropa ---
+  // El modelo viene solo con su pelaje. La chaqueta y el pantalón son una segunda piel: las mismas caras
+  // del torso, los brazos y las piernas, apenas infladas hacia afuera, que se mueven con el mismo esqueleto.
+  // Quedan fuera la cabeza, las manos, las patas y la cola.
+  const prenda = (dentro, grosor, color) => {
+    const dentroDe = new Uint8Array(pos.count)
+    for (let i = 0; i < pos.count; i++) dentroDe[i] = dentro(pos.getX(i), pos.getY(i), pos.getZ(i), pesosDe(pos.getX(i), pos.getY(i), pos.getZ(i))) ? 1 : 0
+    const caras = []
+    const ix = geo.index
+    const n = ix ? ix.count : pos.count
+    for (let f = 0; f < n; f += 3) {
+      const a = ix ? ix.getX(f) : f
+      const b = ix ? ix.getX(f + 1) : f + 1
+      const c = ix ? ix.getX(f + 2) : f + 2
+      if (dentroDe[a] && dentroDe[b] && dentroDe[c]) caras.push(a, b, c)
+    }
+    const g = new THREE.BufferGeometry()
+    const p2 = new Float32Array(pos.count * 3)
+    const nor = geo.attributes.normal
+    for (let i = 0; i < pos.count; i++) p2.set([pos.getX(i) + nor.getX(i) * grosor, pos.getY(i) + nor.getY(i) * grosor, pos.getZ(i) + nor.getZ(i) * grosor], i * 3)
+    g.setAttribute('position', new THREE.BufferAttribute(p2, 3))
+    g.setAttribute('normal', nor)
+    g.setAttribute('skinIndex', geo.attributes.skinIndex)
+    g.setAttribute('skinWeight', geo.attributes.skinWeight)
+    g.setIndex(caras)
+    const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }))
+    m.frustumCulled = false
+    raiz.add(m)
+    m.bind(malla.skeleton, malla.bindMatrix)
+    return m
+  }
+  const pantalon = prenda((x, y, z, w) => y > -0.445 && y < -0.2 && w.cola < 0.25 && w.brazoBajo < 0.3, 0.007, 0x3a3d44)
+  const chaqueta = prenda(
+    (x, y, z, w) =>
+      y > -0.275 && w.cola < 0.25 && w.cabeza + w.orejaI + w.orejaD < 0.18 &&
+      // las manos quedan a la vista: la del pulgar arriba (lado -x, arriba) y la que cuelga (lado +x, abajo)
+      !(w.brazoLev > 0.3 && y > 0.1) && !(w.brazoBajo > 0.3 && y < -0.225),
+    0.011,
+    0x23262b,
+  )
+  const ropa = { chaqueta, pantalon }
+
   // --- la cara de dibujo animado (pegada a la cabeza) ---
   const ayuda = new THREE.Mesh(geo, new THREE.MeshBasicMaterial())
   ayuda.updateMatrixWorld(true)
@@ -236,7 +278,24 @@ export async function cargarZumi3D(url) {
   // reposo de cada hueso (para animar sumando sobre él)
   const reposo = {}
   for (const n of ORDEN) reposo[n] = huesos[n].quaternion.clone()
-  return { raiz, malla, huesos, reposo, boca, parpados }
+  return { raiz, malla, huesos, reposo, boca, parpados, ropa }
+}
+
+// La ropa de cada look, para que el ZUMI en 3D vista como el que elegiste en la app
+const ROPA = {
+  deportivo: [0x23262b, 0x3a3d44],
+  elegante: [0x24345c, 0x2b2f3a],
+  urbano: [0x4f6f95, 0x26262b],
+  mezclilla: [0x5b7fa8, 0x34363d],
+  casual: [0x7a4b32, 0x3b4252],
+  lector: [0x5e6b4a, 0x3a3d44],
+  bufanda: [0x8a3b2e, 0x3a3d44],
+}
+/** Viste a ZUMI con los colores de un look (chaqueta y pantalón). */
+export function vestirZumi3D(zumi, look) {
+  const [c, p] = ROPA[look] ?? ROPA.deportivo
+  zumi.ropa.chaqueta.material.color.setHex(c)
+  zumi.ropa.pantalon.material.color.setHex(p)
 }
 
 /** Mide, entre 0 y 1, cuánto se abre la boca según la energía de la voz. */
