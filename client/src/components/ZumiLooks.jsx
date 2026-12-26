@@ -197,15 +197,10 @@ export const LOOKS = [
   },
 ]
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/`
-// Clips de la sala con versión de día (la ventana con cielo de día en vez de la luna): de día se usan esos,
-// así ZUMI no aparece de noche a las 3 de la tarde.
-const CLIPS_DIA = new Set([
-  'deportivo-hola',
-  'deportivo-agua',
-  'elegante-respira',
-  'elegante-sismo',
-  'elegante-hola',
-])
+// Los clips con «versión de día» (la ventana recompuesta con cielo de día) se retiraron: el recorte dejaba
+// manchas moradas en la ventana y un borde alrededor de ZUMI. Hasta tener clips de día originales, se usa
+// siempre el clip tal como salió.
+const CLIPS_DIA = new Set()
 // Clips grabados en horizontal (1280×720): ZUMI sale del mismo tamaño que en su foto, pero en otro encuadre.
 // Medido con la foto: punto del video = punto de la foto × s + (dx, dy). Al empezar el clip, la foto se mueve
 // y escala hasta que ZUMI queda justo donde estará en el video (en cualquier pantalla), y el clip entra encima.

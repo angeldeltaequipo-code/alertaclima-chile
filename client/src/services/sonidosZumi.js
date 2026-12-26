@@ -1,5 +1,5 @@
-// Sonidos de ZUMI sin palabras: tararea, se ríe, olfatea, bosteza, se sorprende. Se sintetizan en el
-// teléfono (no gastan internet ni la voz del servidor) y suenan bajito, como un personaje animado.
+// Sonidos de ZUMI sin palabras: tararea, se ríe, olfatea, bosteza, se sorprende. No gastan la voz del
+// servidor y suenan bajito, como un personaje animado.
 // No suenan si la voz de ZUMI está silenciada.
 import { vozSilenciada } from './narrador'
 
@@ -91,13 +91,40 @@ const SONIDOS = {
 }
 export const NOMBRES_SONIDOS = Object.keys(SONIDOS)
 
+// Los cuatro sonidos «cantados» están grabados con instrumentos (scripts/componer-sonidos.py): ocarina y
+// voces, en vez de pitidos. Se bajan una vez, la primera vez que hay audio; mientras tanto (o sin
+// conexión) suena la versión sintetizada de arriba. Los de aire (olfatea, uf, brrr) siguen sintetizados.
+const GRABADOS = ['tararea', 'risa', 'oh', 'bostezo']
+const grabado = {}
+let pedidos = false
+function precargar(ac) {
+  if (pedidos) return
+  pedidos = true
+  for (const n of GRABADOS)
+    fetch(`${import.meta.env.BASE_URL}zumi/sonidos/${n}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((b) => ac.decodeAudioData(b))
+      .then((buf) => (grabado[n] = buf))
+      .catch(() => {})
+}
+function tocarGrabado(ac, buf) {
+  const s = ac.createBufferSource()
+  s.buffer = buf
+  const g = ac.createGain()
+  g.gain.value = 0.55 // bajito: acompaña, no interrumpe
+  s.connect(g).connect(ac.destination)
+  s.start(ac.currentTime + 0.02)
+}
+
 /** Hace un sonido de ZUMI («tararea», «risa», «olfatea», «bostezo», «oh», «uf», «brrr»). */
 export function sonar(nombre) {
   if (vozSilenciada() || !SONIDOS[nombre]) return false
   const ac = contexto()
   if (!ac || ac.state !== 'running') return false
   try {
-    SONIDOS[nombre](ac, ac.currentTime + 0.02)
+    precargar(ac)
+    if (grabado[nombre]) tocarGrabado(ac, grabado[nombre])
+    else SONIDOS[nombre](ac, ac.currentTime + 0.02)
     return true
   } catch {
     return false
