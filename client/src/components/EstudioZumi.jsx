@@ -4,7 +4,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import IconoClima from './IconoClima'
 import PortalZumi from './PortalZumi'
-import ZumiCine from './ZumiCine'
 import ZumiLooks, { lookGuardado } from './ZumiLooks'
 import {
   NOMBRE,
@@ -298,14 +297,6 @@ export default function EstudioZumi({
   const preguntoSiSigue = useRef(false)
   // Como en Muse: eliges cuánto se ve ZUMI (cara a cara o solo voz), lo puedes interrumpir hablando
   // y reacciona mientras le hablas.
-  // Si en la portada elegiste vestir a ZUMI (un look), en la llamada te habla ese mismo ZUMI.
-  const [conLook] = useState(() => {
-    try {
-      return true // ZUMI siempre vestido: en la llamada habla con su look (el original sin ropa ya no se usa)
-    } catch {
-      return true
-    }
-  })
   const [presencia, setPresencia] = useState(() => {
     try {
       return localStorage.getItem('ac:zumi:presencia') === 'voz' ? 'voz' : 'cara'
@@ -659,7 +650,6 @@ export default function EstudioZumi({
   // Un solo lugar durante todo el reporte (cambiar de set a mitad de frase rompía la continuidad):
   // su casa según la hora y el clima, o el estudio en rojo si hay una alerta oficial.
   const escenario = hayAlerta ? 'alerta' : base
-  const enPantalla = escenario === 'estudio' || escenario === 'alerta'
   // Lo que hace con el cuerpo según lo que cuenta (la clave cambia en cada frase para repetir el gesto)
   const GESTO_DE = {
     saludo: 'saludo',
@@ -714,26 +704,11 @@ export default function EstudioZumi({
       <div className="relative h-full w-full max-w-[min(100vw,calc(100dvh*0.62))] overflow-hidden">
         {/* ZUMI en su estudio: video con calidad de película animada, que cambia según lo que pasa */}
         {/* ZUMI presentador: el escenario cambia según el clima, la hora, las alertas y lo que cuenta */}
-        {presencia === 'cara' && conLook ? (
+        {presencia === 'cara' ? (
           <ZumiLooks
             hablando={e.sonando}
             modo={pensando ? 'piensa' : escuchando && !vigia.current ? 'escucha' : null}
             lookId={lookGuardado()}
-          />
-        ) : presencia === 'cara' ? (
-          <ZumiCine
-            peliculas
-            escena={escenario}
-            estado={
-              pensando ? 'pensando' : e.sonando ? 'hablando' : escuchando && !vigia.current ? 'escuchando' : 'reposo'
-            }
-            gesto={gestoEscena}
-            posicion={[0.5, 0.3]}
-            pantalla={
-              enPantalla ? (
-                <div className="holo-en-pantalla">{!conversa && <Holograma t={escena?.tarjeta} />}</div>
-              ) : null
-            }
           />
         ) : (
           <Orbe
@@ -870,7 +845,7 @@ export default function EstudioZumi({
 
         {/* Panel holográfico con el dato */}
         <div className="absolute inset-x-4 top-[calc(env(safe-area-inset-top)+5.4rem)]" aria-hidden="true">
-          {!conversa && !enPantalla && <Holograma t={escena?.tarjeta} />}
+          {!conversa && <Holograma t={escena?.tarjeta} />}
         </div>
 
         {/* Subtítulos y conversación */}

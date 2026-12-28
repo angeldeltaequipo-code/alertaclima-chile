@@ -6,7 +6,6 @@ import { LOOKS } from './ZumiLooks'
 import { rastro } from '../services/rastro'
 
 const RUTA = `${import.meta.env.BASE_URL}zumi/looks/caras/`
-const ORIGINAL = `${import.meta.env.BASE_URL}zumi/zumi-portal-256.webp`
 
 /** `actual`: 'cine' (ZUMI original) o el id de un look. `onElegir(id)` con 'cine' o el id. */
 export default function Guardarropa({ actual, onElegir, hablando = false }) {

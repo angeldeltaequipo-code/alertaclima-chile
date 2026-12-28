@@ -167,7 +167,7 @@ public class AlertaClimaWidget extends AppWidgetProvider {
         abrir.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         v.setOnClickPendingIntent(R.id.widget_raiz, PendingIntent.getActivity(ctx, 0, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         if (d == null) {
-            v.setTextViewText(R.id.widget_comuna, "AlertaClima");
+            v.setTextViewText(R.id.widget_comuna, "ZUMI");
             v.setTextViewText(R.id.widget_temp, "");
             v.setTextViewText(R.id.widget_texto, "Abre la app y elige tu comuna");
             v.setViewVisibility(R.id.widget_alerta, View.GONE);

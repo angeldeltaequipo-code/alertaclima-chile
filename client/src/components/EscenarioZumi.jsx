@@ -2,8 +2,6 @@
 // el estudio en rojo si hay alerta), te saluda al llegar, reacciona cuando lo tocas y está a un toque
 // de una conversación por voz. El clima de ahora va encima, para leerlo de un vistazo.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import ZumiCine from './ZumiCine'
-import Zumi3D from './Zumi3D'
 import ZumiCharm from './ZumiCharm'
 import ZumiLooks, { LOOKS, lookGuardado } from './ZumiLooks'
 import Guardarropa from './Guardarropa'
@@ -24,7 +22,7 @@ import { sonar } from '../services/sonidosZumi'
 // El «cerebro» de ZUMI se carga recién cuando alguien le pregunta algo: la app abre más rápido
 const preguntarZumi = (...a) => import('../services/zumiCerebro').then((m) => m.preguntarZumi(...a))
 import { precargarFrases } from '../services/vozZumi'
-import { PELICULAS, RUTA_CINE, consejoDelDia, marcarVista } from '../services/cine'
+import { PELICULAS, PELICULAS_ACTIVAS, RUTA_CINE, consejoDelDia, marcarVista } from '../services/cine'
 import { alertaPrincipal, NIVELES, nombreSimple } from '../services/alertas'
 import { fraseDeReencuentro, registrarVisita } from '../services/zumiMemoria'
 import { viajar } from '../services/viajes'
@@ -47,8 +45,6 @@ const PREGUNTAS = [
   '¿Cómo estará el fin de semana?',
 ]
 
-// Franja de la escena que siempre se ve: de sus orejas a sus pies (con un poco de aire)
-const ENCUADRE = [0.17, 0.72]
 
 // Lo que dice cuando lo tocas (sin gastar voz: solo el globo y el gesto).
 const REACCIONES = [
@@ -236,7 +232,7 @@ export default function EscenarioZumi({
   }
   useEffect(() => {
     const f = (e) => {
-      if (!PELICULAS[e.detail]) return
+      if (!PELICULAS_ACTIVAS || !PELICULAS[e.detail]) return
       marcarVista(e.detail)
       setPelicula(e.detail)
       raiz.current?.scrollIntoView({
@@ -375,13 +371,11 @@ export default function EscenarioZumi({
   }, [])
   const bajar = () => raiz.current?.closest('#vista-ahora')?.scrollTo({ top: (alto || 600) - 8, behavior: 'smooth' })
 
-  // Dos opciones, simples: ZUMI (sus videos, el protagonista) o Vestir (probarle ropa). Se recuerda la elección.
-  // «En vivo» (3D) y «Dibujo» quedan en el código pero ocultos.
+  // ZUMI siempre con uno de sus looks. «Dibujo» (charm) queda en el código pero oculto.
   const [presencia, setPresencia] = useState(() => {
     try {
       // ZUMI siempre aparece vestido, con uno de sus looks (22-dic, a pedido de Angel: fuera las tomas sin
-      // ropa). El modo «cine» —el ZUMI original, solo con su bufanda— queda en el código pero ya no se ofrece;
-      // quien lo tenía guardado pasa a los looks.
+      // ropa). Los videos del ZUMI original se borraron de la app el 28-dic.
       if (localStorage.getItem('ac:presencia-ahora') !== 'looks') localStorage.setItem('ac:presencia-ahora', 'looks')
       return 'looks'
     } catch {
@@ -453,7 +447,7 @@ export default function EscenarioZumi({
       setPelicula(id)
     },
     hayMicrofono: Boolean(SRZ),
-    escenas: PELICULAS,
+    escenas: PELICULAS_ACTIVAS ? PELICULAS : {},
   })
   const guionRef = useRef(null)
   guionRef.current = guion
@@ -510,7 +504,6 @@ export default function EscenarioZumi({
 
   const [lookId, setLookId] = useState(() => lookGuardado() ?? LOOKS[0].id)
   const elegirLook = (id) => {
-    if (id === 'cine') return cambiarPresencia('cine')
     setLookId(id)
     try {
       localStorage.setItem('ac:zumi-look', id)
@@ -585,7 +578,7 @@ export default function EscenarioZumi({
             onLlamar={onLlamar}
           />
         </div>
-      ) : presencia === 'looks' ? (
+      ) : (
         <>
           <ZumiLooks
             onTocar={tocarCharm}
@@ -603,54 +596,6 @@ export default function EscenarioZumi({
           {animo && (
             <div className="animo-zumi pointer-events-none absolute inset-0" data-animo={animo} aria-hidden="true" />
           )}
-        </>
-      ) : (
-        <>
-          {/* ZUMI a pantalla completa, cara a cara: la cámara se acerca y los controles van sobre el video */}
-          <div ref={respiro} className="zumi-respira absolute inset-0">
-            {presencia === 'vivo' ? (
-              // ZUMI en vivo: el personaje en 3D, en tiempo real (sin videos). La boca sigue cada sílaba de su voz,
-              // parpadea, te mira y reacciona cuando lo tocas. Si el teléfono no puede con 3D, vuelve al video.
-              <Zumi3D
-                escena={escena}
-                hablando={suena && !pelicula}
-                gesto={gesto}
-                onFallo={() => cambiarPresencia('cine')}
-                className="escenario-zumi-lienzo"
-              />
-            ) : (
-              <ZumiCine
-                escena={escena}
-                estado={suena && !pelicula ? 'hablando' : 'reposo'}
-                gesto={gesto}
-                posicion={[0.5, 0.45]}
-                encuadre={ENCUADRE}
-                zoom={1.1}
-                zona={0.66}
-                className="escenario-zumi-lienzo"
-              />
-            )}
-          </div>
-          {animo && (
-            <div className="animo-zumi pointer-events-none absolute inset-0" data-animo={animo} aria-hidden="true">
-              {animo === 'sueno' && (
-                <span className="animo-zzz">
-                  <i>z</i>
-                  <i>z</i>
-                  <i>Z</i>
-                </span>
-              )}
-              {animo === 'viento' && (
-                <span className="animo-hojas">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              )}
-            </div>
-          )}
-          <div className="escenario-velo pointer-events-none absolute inset-0" aria-hidden="true" />
         </>
       )}
 
@@ -696,9 +641,9 @@ export default function EscenarioZumi({
         </div>
       )}
 
-      {/* Guardarropa flotante: sus otros looks al lado, para tocar y cambiar; la primera carita es ZUMI tal cual */}
+      {/* Guardarropa flotante: sus otros looks al lado, para tocar y cambiar*/}
       {!charm && (
-        <Guardarropa actual={presencia === 'looks' ? lookId : 'cine'} onElegir={elegirLook} hablando={suena} />
+        <Guardarropa actual={lookId} onElegir={elegirLook} hablando={suena} />
       )}
 
       {/* Música de fondo: encender / apagar */}

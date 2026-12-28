@@ -34,7 +34,7 @@
         document.documentElement.dataset.tema = t
         // la foto de ZUMI que se verá primero (de día la sala, de noche su pieza): se pide desde ya
         var h = new Date().getHours(), esc = h >= 20 || h < 7 ? 'noche' : 'sala'
-        var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = './zumi/referencias/' + esc + '.webp'; l.fetchPriority = 'high'
+        var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = './zumi/looks/' + (esc === 'noche' ? 'invierno' : 'mezclilla-dia') + '.webp'; l.fetchPriority = 'high'
         document.head.appendChild(l)
       } catch (e) {}
     </script>
@@ -65,14 +65,14 @@
     <script>
       try {
         var h = new Date().getHours(), e = h >= 20 || h < 7 ? 'noche' : 'sala'
-        var foto = './zumi/referencias/' + e + '.webp'
+        var foto = './zumi/looks/' + (e === 'noche' ? 'invierno' : 'mezclilla-dia') + '.webp', base = foto
         // si vestiste a ZUMI, la pantalla de carga ya lo muestra con su look (sin salto al abrir)
         try {
           var look = localStorage.getItem('ac:zumi-look')
-          if (localStorage.getItem('ac:presencia-ahora') === 'looks' && /^[a-z-]{2,30}$/.test(look)) foto = './zumi/looks/' + look + '.webp'
+          if (localStorage.getItem('ac:presencia-ahora') === 'looks' && /^[a-z-]{2,30}$/.test(look) && look !== 'invierno') foto = './zumi/looks/' + look + (e === 'sala' && /^(lector|elegante|deportivo|urbano)$/.test(look) ? '-dia' : '') + '.webp'
         } catch (x) {}
         var im = document.getElementById('splash-img')
-        im.onerror = function () { im.onerror = null; im.src = './zumi/referencias/' + e + '.webp' }
+        im.onerror = function () { im.onerror = null; im.src = base }
         im.src = foto
         window.__quitarSplash = function () { var s = document.getElementById('splash'); if (!s) return; s.style.opacity = '0'; setTimeout(function () { s.remove() }, 380) }
         setTimeout(window.__quitarSplash, 6000)
