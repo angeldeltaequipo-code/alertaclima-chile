@@ -17,7 +17,7 @@ test('sin clave de Resend no envía nada; con clave llama a la API y no lanza si
   assert.equal(llamadas, 0)
   process.env.RESEND_API_KEY = 're_prueba'
   process.env.CORREO_DESDE = 'AlertaClima <hola@ejemplo.cl>'
-  assert.deepEqual(await enviarCorreo({ para: 'a@b.cl', asunto: 'x', html: 'x' }, { fetchFn: f }), { enviado: false })
+  assert.deepEqual(await enviarCorreo({ para: 'a@b.cl', asunto: 'x', html: 'x' }, { fetchFn: f }), { enviado: false, estado: 500 })
   assert.equal(llamadas, 1)
   delete process.env.RESEND_API_KEY
 })
@@ -32,4 +32,11 @@ test('nunca sale desde la dirección de prueba de Resend', () => {
   assert.equal(remitente(), 'ZUMI <avisos@zumichile.com>')
   if (antes === undefined) delete process.env.CORREO_DESDE
   else process.env.CORREO_DESDE = antes
+})
+
+test('la bienvenida ofrece los consejos solo si hay enlace, y nunca promete lo que no es', () => {
+  const con = correoBienvenida('Ana P.', { alta: 'https://zumichile.com/correos/#alta=x' })
+  assert.match(con.html, /Sí, quiero los consejos/)
+  assert.match(con.texto, /#alta=x/)
+  assert.doesNotMatch(correoBienvenida('Ana P.').html, /quiero los consejos/)
 })

@@ -5,7 +5,7 @@
 // - Se guarda lo mínimo: el identificador de Google, nombre e inicial, y la foto.
 // - La sesión es un texto firmado con HMAC (no hay contraseñas ni cookies de terceros).
 //   Dura 60 días; se renueva sola cada vez que la persona vuelve a entrar con Google.
-import { correoBienvenida, enviarCorreo } from './correo.js'
+import { darBienvenida } from './correos.js'
 import { createHmac, createPublicKey, timingSafeEqual, verify } from 'node:crypto'
 import { OAuth2Client } from 'google-auth-library'
 import { ErrorValidacion } from './reportes.js'
@@ -85,8 +85,7 @@ export async function ingresarConGoogle(pool, credencial, { verificar = verifica
   if (u.bloqueado) throw new ErrorValidacion('Esta cuenta fue bloqueada por no respetar las reglas de la comunidad.', 403)
   // Bienvenida por correo solo al crear la cuenta. El correo se usa aquí y no se guarda.
   if (u.nueva && datos.email && datos.email_verified !== false) {
-    const c = correoBienvenida(u.nombre)
-    enviarCorreo({ para: datos.email, asunto: c.asunto, html: c.html, texto: c.texto })
+    darBienvenida(pool, u, datos.email)
   }
   return { usuario: { ...publico(u), nueva: Boolean(u.nueva) }, sesion: firmarSesion(u.id) }
 }
@@ -144,8 +143,7 @@ export async function ingresarConApple(pool, { credencial, nombre, apellido }, {
   const u = rows[0]
   if (u.bloqueado) throw new ErrorValidacion('Esta cuenta fue bloqueada por no respetar las reglas de la comunidad.', 403)
   if (u.nueva && datos.email && String(datos.email_verified) !== 'false') {
-    const c = correoBienvenida(u.nombre)
-    enviarCorreo({ para: datos.email, asunto: c.asunto, html: c.html, texto: c.texto })
+    darBienvenida(pool, u, datos.email)
   }
   return { usuario: { ...publico(u), nueva: Boolean(u.nueva) }, sesion: firmarSesion(u.id) }
 }

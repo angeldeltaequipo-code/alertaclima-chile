@@ -20,6 +20,7 @@ const EXTRA = {
     img: ['https://*.tile.openstreetmap.org', 'https://tile.openstreetmap.org', 'https://unpkg.com'],
     connect: ['https://alertaclima-api.onrender.com'],
   },
+  'correos/index.html': { connect: ['https://alertaclima-api.onrender.com'] },
   'parte/index.html': { connect: ['https://alertaclima-api.onrender.com'] },
   'z/index.html': { connect: ['https://alertaclima-api.onrender.com'] }, // cuenta las visitas que llegan por un QR de aliado
   'temblor-hoy/index.html': { connect: ['https://alertaclima-api.onrender.com'] },

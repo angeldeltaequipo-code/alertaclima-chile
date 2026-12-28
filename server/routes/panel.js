@@ -4,6 +4,7 @@
 //   GET /cliente/:id         una cuenta con su línea de tiempo
 //   GET /eventos?tipo=clic&dias=30
 //   GET /anonimos            instalaciones sin cuenta
+//   GET /correos             consejos por correo: suscritos y enviados (sin direcciones)
 //   GET /configuracion       lista de verificación comercial (sí/no)
 import { Router } from 'express'
 import { exigirAdmin } from '../services/autorizacion.js'
@@ -25,6 +26,7 @@ export function panelRouter({ panel }) {
   r.get('/cliente/:id', manda((req) => (/^\d{1,12}$/.test(req.params.id) ? panel.cliente(Number(req.params.id)) : null)))
   r.get('/eventos', manda((req) => panel.eventos({ tipo: req.query.tipo, dias: req.query.dias })))
   r.get('/anonimos', manda(() => panel.anonimos()))
+  r.get('/correos', manda(() => panel.correos()))
   r.get('/configuracion', manda(() => panel.configuracion()))
   return r
 }

@@ -22,6 +22,7 @@ import { heladasRouter } from './routes/heladas.js'
 import { parteRouter } from './routes/parte.js'
 import { sentidosRouter } from './routes/sentidos.js'
 import { cuentaRouter } from './routes/cuenta.js'
+import { correosRouter } from './routes/correos.js'
 import { chatRouter } from './routes/chat.js'
 import { riesgosRouter } from './routes/riesgos.js'
 import { focosRouter } from './routes/focos.js'
@@ -55,6 +56,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
     // Límites por IP: uno general holgado y otros más firmes donde hay costo o claves en juego
     app.use('/api', limitePorIp({ ventanaMs: 5 * 60e3, max: 1500 }))
     app.use(['/api/cuenta/google', '/api/cuenta/apple'], limitePorIp({ ventanaMs: 10 * 60e3, max: 30, mensaje: 'Muchos intentos de inicio de sesión. Espera unos minutos.' }))
+    app.use('/api/correos', limitePorIp({ ventanaMs: 10 * 60e3, max: 60 }))
     app.use('/api/push', limitePorIp({ ventanaMs: 10 * 60e3, max: 60 }))
     app.use('/api/heladas', limitePorIp({ ventanaMs: 10 * 60e3, max: 40 }))
     app.use('/api/luz/interpretar', limitePorIp({ ventanaMs: 10 * 60e3, max: 60 }))
@@ -85,6 +87,7 @@ export function crearApp({ emitir, avisarComunas, enviarPush, emitirChat, verifi
   app.use('/api/parte', parteRouter())
   app.use('/api/sismos', limitePorIp({ ventanaMs: 10 * 60e3, max: 120 }), sentidosRouter())
   app.use('/api/cuenta', cuentaRouter({ verificar: verificarGoogle }))
+  app.use('/api/correos', correosRouter())
   app.use('/api/chat', chatRouter({ emitirChat }))
   app.use('/api/riesgos', riesgosRouter())
   app.use('/api/luz', luzRouter())

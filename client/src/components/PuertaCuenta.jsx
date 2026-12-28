@@ -41,7 +41,7 @@ export default function PuertaCuenta({ cuenta }) {
         <ul className="mt-3 space-y-1.5 text-[15px] text-texto-2">
           <li>• Es gratis y toma un toque.</li>
           <li>• Los demás solo ven tu nombre, la inicial de tu apellido y tu foto.</li>
-          <li>• No vemos tu correo ni tu contraseña.</li>
+          <li>• No guardamos tu correo (solo si pides los consejos) ni vemos tu contraseña.</li>
         </ul>
         <div className="mt-4">
           <BotonGoogle clientId={cuenta.clientId} onListo={cuenta.cerrarPuerta} />

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Consejos por correo · ZUMI</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff6ea">
+<link rel="icon" href="/img/zumi-icono-96.webp">
+<style>
+@font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(/fuentes/archivo.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff6ea;color:#14202c;font:18px/1.55 'Archivo',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left))}
+main{width:100%;max-width:480px;background:#fff;border:1px solid #eadfd1;border-radius:24px;overflow:hidden}
+img{display:block;width:100%;height:auto}
+.cuerpo{padding:24px}
+h1{margin:0 0 8px;font-size:28px;line-height:1.15;letter-spacing:-.01em}
+p{margin:0 0 14px;color:#3b3029}
+.nota{font-size:15px;color:#5b6670}
+button,.boton{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:999px;background:#a63f14;color:#fff;font-family:inherit;font-size:18px;font-weight:700;line-height:1.2;text-decoration:none;cursor:pointer;margin-top:6px}
+button:disabled{opacity:.6}
+a{color:#a63f14}
+.boton{color:#fff}
+[hidden]{display:none!important}
+#error{color:#a3221a;font-weight:700}
+:focus-visible{outline:3px solid #14202c;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <img src="/correo/mezclilla-dia.jpg" width="720" height="450" alt="ZUMI, el panda rojo, con su chaqueta">
+  <div class="cuerpo" aria-live="polite">
+    <h1 id="titulo">Consejos de ZUMI</h1>
+    <p id="texto">Abre esta página desde el enlace que te llegó por correo.</p>
+    <p id="nota" class="nota" hidden></p>
+    <p id="error" role="alert" hidden></p>
+    <button id="boton" type="button" hidden></button>
+    <a id="abrir" class="boton" href="/app/" hidden>Abrir ZUMI</a>
+  </div>
+</main>
+<script>
+(function () {
+  var API = 'https://alertaclima-api.onrender.com'
+  var $ = function (id) { return document.getElementById(id) }
+  var m = location.hash.match(/^#(alta|baja)=([A-Za-z0-9_.%-]{20,1200})$/)
+  function poner(titulo, texto, nota) {
+    $('titulo').textContent = titulo
+    $('texto').textContent = texto
+    $('nota').textContent = nota || ''
+    $('nota').hidden = !nota
+  }
+  if (!m) { $('abrir').hidden = false; return }
+  var alta = m[1] === 'alta', ficha = decodeURIComponent(m[2]), boton = $('boton')
+  if (alta) {
+    poner('¿Te mando mis consejos?', 'Cinco correos cortos para dejar todo preparado y después uno al mes, según la época del año.',
+      'Al aceptar guardamos tu correo, cifrado, solo para esto. No lo compartimos para publicidad. Te sales con un toque desde cualquier correo y lo borramos.')
+    boton.textContent = 'Sí, quiero los consejos'
+  } else {
+    poner('¿Dejar de recibir los consejos?', 'Borraremos tu correo de la lista. Tu cuenta y las alertas de la app siguen igual.')
+    boton.textContent = 'Sí, dejar de recibirlos'
+  }
+  boton.hidden = false
+  boton.onclick = function () {
+    var antes = boton.textContent
+    boton.disabled = true
+    boton.textContent = 'Un momento…'
+    $('error').hidden = true
+    fetch(API + '/api/correos/' + (alta ? 'alta' : 'baja'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ficha: ficha }) })
+      .then(function (r) { return r.json().catch(function () { return {} }).then(function (d) { if (!r.ok) throw new Error(d.error || 'No se pudo. Intenta de nuevo.') }) })
+      .then(function () {
+        boton.hidden = true
+        if (alta) poner('¡Listo!', 'Mañana te escribo el primero.', 'Si no lo ves, revisa Promociones o Spam y márcalo como «No es spam».')
+        else poner('Listo, ya no te escribiré', 'Borramos tu correo de la lista. Puedes volver cuando quieras desde Ajustes, dentro de ZUMI.')
+        $('abrir').hidden = false
+        try { history.replaceState(null, '', location.pathname) } catch (e) {}
+      })
+      .catch(function (e) {
+        boton.disabled = false
+        boton.textContent = antes
+        $('error').textContent = e instanceof TypeError ? 'No hay conexión. Revisa tu internet e intenta de nuevo.' : e.message
+        $('error').hidden = false
+      })
+  }
+})()
+</script>
+</body>
+</html>

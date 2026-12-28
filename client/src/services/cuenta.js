@@ -124,3 +124,23 @@ export async function borrarCuenta() {
   await pedir('/borrar', { method: 'POST' })
   salir()
 }
+
+// ---------------- Consejos de ZUMI por correo ----------------
+async function correos(ruta, cuerpo) {
+  let r
+  try {
+    r = await fetch(`${API_URL}/api/correos${ruta}`, {
+      method: cuerpo ? 'POST' : 'GET',
+      headers: { 'content-type': 'application/json', ...cabeceraSesion() },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    })
+  } catch {
+    throw new Error('No hay conexión. Revisa tu señal y vuelve a intentarlo.')
+  }
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(d.error ?? `El servidor respondió ${r.status}`)
+  return d
+}
+export const estadoConsejos = () => correos('/mia')
+export const pedirConsejos = (correo) => correos('/pedir', { correo })
+export const quitarConsejos = () => correos('/quitar', {})

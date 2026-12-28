@@ -301,6 +301,14 @@ footer{color:var(--pizarra);font-size:12.5px;margin-top:16px}
       '<section><h2>Fallas de la app (últimos 14 días)</h2>' + ((d.errores || []).length ? '<table>' + d.errores.map(function (e) { return '<tr><td><b>' + esc(e.mensaje) + '</b><div style="color:var(--pizarra);font-size:12.5px">' + esc(e.lugar || '') + ' · ' + esc(PLAT[e.plataforma] || e.plataforma || '') + (e.version ? ' · v' + esc(e.version) : '') + ' · última ' + new Date(e.ultima).toLocaleString('es-CL') + '</div></td><td class="n">' + fmt(e.veces) + ' veces</td></tr>' }).join('') + '</table>' : '<p class="vacio">Sin fallas reportadas.</p>') + '</section>'
   }
 
+  // ---------- Correos ----------
+  var CORREO = { bienvenida: 'Bienvenida', confirmar: 'Confirmar suscripción', sos: 'Consejo 1: botón SOS', familia: 'Consejo 2: mi familia', mochila: 'Consejo 3: mochila', sismo: 'Consejo 4: temblores', hablar: 'Consejo 5: hablar con ZUMI' }
+  function vCorreos(c) {
+    if (!c) return ''
+    return '<section><h2>Correos <small>últimos 30 días</small></h2><p style="font-size:14px;color:var(--pizarra)"><b>' + fmt(c.suscritos) + '</b> personas reciben los consejos' + (c.con_fallos ? ' · ' + fmt(c.con_fallos) + ' con problemas de entrega' : '') + (c.proximo_en ? ' · próximo envío ' + new Date(c.proximo_en).toLocaleString('es-CL') : '') + '</p>' +
+      ((c.enviados30 || []).length ? '<table>' + c.enviados30.map(function (e) { return '<tr><td>' + esc(CORREO[e.clave] || (/^mes-/.test(e.clave) ? 'Consejo del mes ' + e.clave.slice(4) : e.clave)) + '</td><td class="n">' + fmt(e.n) + '</td></tr>' }).join('') + '</table>' : '<p class="vacio">Aún no sale ningún correo.</p>') + '</section>'
+  }
+
   // ---------- Para vender ----------
   function vConfig(c) {
     var listos = c.pasos.filter(function (p) { return p.ok }).length
@@ -322,7 +330,7 @@ footer{color:var(--pizarra);font-size:12.5px;margin-top:16px}
     if (p === 'clientes') { marco(estado.cliente ? vCliente(estado.cliente) : estado.anonimos ? vAnonimos(estado.anonimos) : vClientes(estado.clientes)); return enlazarClientes() }
     if (p === 'comportamiento') { marco(vComportamiento(estado.resumen, estado.eventos)); return app.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { estado.tipoEv = b.dataset.t; estado.eventos = null; cargar() } }) }
     if (p === 'ingresos') return marco(vIngresos(estado.resumen))
-    if (p === 'salud') return marco(vSalud(estado.resumen))
+    if (p === 'salud') return marco(vSalud(estado.resumen) + vCorreos(estado.correos))
     if (p === 'config') return marco(vConfig(estado.config))
   }
   function enlazarClientes() {
@@ -342,6 +350,7 @@ footer{color:var(--pizarra);font-size:12.5px;margin-top:16px}
     if (!estado.resumen) tareas.push(pedir('/api/admin/panel/resumen?dias=' + estado.dias).then(function (d) { estado.resumen = d }))
     if (estado.pestana === 'clientes' && !estado.clientes) tareas.push(pedir('/api/admin/panel/clientes?q=' + encodeURIComponent(estado.q) + '&filtro=' + estado.filtro + '&orden=' + estado.orden + '&pagina=' + estado.pagina).then(function (l) { estado.clientes = l }))
     if (estado.pestana === 'comportamiento' && !estado.eventos) tareas.push(pedir('/api/admin/panel/eventos?tipo=' + estado.tipoEv + '&dias=' + estado.dias).then(function (e) { estado.eventos = e }))
+    if (estado.pestana === 'salud') tareas.push(pedir('/api/admin/panel/correos').then(function (c) { estado.correos = c }).catch(function () {}))
     if (estado.pestana === 'config' && !estado.config) tareas.push(pedir('/api/admin/panel/configuracion').then(function (c) { estado.config = c }))
     Promise.all(tareas).then(function () { try { sessionStorage.setItem('zumi:admin', clave) } catch (e) {} render() }).catch(falla)
   }

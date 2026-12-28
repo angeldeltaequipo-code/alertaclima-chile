@@ -5,6 +5,7 @@ import { esNativa } from '../services/nativo'
 import { useInstalar } from '../hooks/useInstalar'
 import { AjustesNotificaciones } from './Notificaciones'
 import BotonGoogle from './BotonGoogle'
+import ConsejosCorreo from './ConsejosCorreo'
 import { setVibrarActivado, vibracionSoportada, vibrar, vibrarActivado } from '../services/aviso'
 import { hablar } from '../services/narrador'
 import { mensajeAmable } from '../services/errores'
@@ -188,6 +189,7 @@ function TuCuenta({ cuenta }) {
                   <Cumple />
         </div>
       </div>
+      <ConsejosCorreo />
       <button type="button" onClick={cuenta.salir} className="min-h-12 w-full rounded-xl bg-superficie-2 text-[16px] font-bold">
         Cerrar sesión
       </button>

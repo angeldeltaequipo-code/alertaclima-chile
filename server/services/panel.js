@@ -222,6 +222,15 @@ export function creaPanel(pool) {
   }
 
   /** Lista de verificación comercial: qué está configurado y qué falta (solo sí/no, nunca valores). */
+  /** Correos: cuántas personas reciben los consejos y cuántos salieron en 30 días (sin direcciones). */
+  async function correos() {
+    const [t, lista] = await Promise.all([
+      una('SELECT COUNT(*)::int AS suscritos, COUNT(*) FILTER (WHERE fallos > 0)::int AS con_fallos, MIN(proximo_en) AS proximo_en FROM correos_consejos'),
+      filas("SELECT clave, SUM(n)::int AS n FROM correos_conteo WHERE dia > current_date - 30 GROUP BY 1 ORDER BY 2 DESC"),
+    ])
+    return { ...t, enviados30: lista }
+  }
+
   function configuracion() {
     const hay = (k) => Boolean(process.env[k])
     const p = precios()
@@ -247,5 +256,5 @@ export function creaPanel(pool) {
     }
   }
 
-  return { resumen, clientes, cliente, eventos, anonimos, configuracion }
+  return { resumen, clientes, cliente, eventos, anonimos, correos, configuracion }
 }
