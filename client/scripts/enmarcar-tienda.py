@@ -9,8 +9,8 @@ T = 'tienda'
 F = f'{T}/recortes/archivo.ttf'
 AMBAR = (255, 184, 64)
 ESCENAS = [
-    ('inicio', 'ZUMI te avisa', 'antes', 'Lluvia, sismos e incendios de tu comuna, en simple.', 'saludo', 'izq'),
-    ('riesgos', 'Alertas oficiales', 'que se entienden', 'Tsunami, sismos, volcanes e incendios: qué pasa y qué hacer.', 'explicando', 'izq'),
+    ('inicio', 'Te cuenta qué pasa', 'y qué hacer', 'El clima, los sismos y los incendios de tu comuna, en simple.', 'saludo', 'izq'),
+    ('riesgos', 'Alertas oficiales', 'que se entienden', 'Tsunami, sismos, volcanes e incendios: qué pasa y qué hacer.', 'locutor', 'izq'),
     ('mapa', 'Chile entero,', 'en vivo', 'Radar de lluvia, sismos y reportes de tus vecinos.', 'ok', 'der'),
     ('ruta', 'Viaja con el clima', 'del camino', 'Lluvia, nieve o viento en cada tramo, a la hora que pasas.', 'verano', 'der'),
     ('juego', 'Juega y aprende', 'a cuidarte', 'Ciudad Segura: arma tu mochila y llega a la zona segura.', 'corazon', 'izq'),
@@ -103,7 +103,7 @@ def destacado():
     d = ImageDraw.Draw(im)
     d.text((64, 86), 'ZUMI · Chile', font=fuente(30, 800, 100), fill=AMBAR)
     y = 132
-    for l in ('Te avisa antes de que', 'llueva, tiemble o se', 'queme el cerro.'):
+    for l in ('Te cuida cuando', 'llueve, tiembla o se', 'quema el cerro.'):
         d.text((64, y), l, font=fuente(66), fill='white')
         y += 68
     y += 22
