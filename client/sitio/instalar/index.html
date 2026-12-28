@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instala ZUMI gratis</title>
+<meta name="description" content="Alertas oficiales de SENAPRED, clima y sismos de tu comuna, explicados en simple por un panda rojo. Gratis.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="ZUMI: clima y alertas de Chile">
+<meta property="og:description" content="Un panda rojo te explica las alertas, el clima y los temblores de tu comuna. Gratis.">
+<meta property="og:image" content="https://zumichile.com/img/compartir.png">
+<link rel="icon" href="/img/zumi-icono.png">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#0b1a2b;color:#fff;text-align:center}
+main{padding:32px 20px;max-width:380px}
+img{width:180px;height:auto}
+h1{font-size:30px;line-height:1.1;margin:16px 0 8px}
+p{font-size:18px;line-height:1.45;margin:0 0 20px;color:#c9d6e4}
+a{display:block;padding:17px 20px;border-radius:99px;font-size:18px;font-weight:700;text-decoration:none;margin-top:12px}
+.p{background:#ffb840;color:#1a1204}.s{color:#fff;border:2px solid #4b6480}
+</style>
+</head>
+<body>
+<main>
+<img src="/img/zumi-saludo.webp" alt="ZUMI, el panda rojo, saluda">
+<h1>ZUMI te cuida</h1>
+<p>Alertas oficiales, clima y temblores de tu comuna, explicados en simple. Gratis.</p>
+<a class="p" id="play" href="https://play.google.com/store/apps/details?id=cl.alertaclima.app">Instalar en Android</a>
+<a class="s" id="web" href="/app/">Usar en iPhone o computador</a>
+</main>
+<script>
+// Enlace corto para publicaciones: zumichile.com/instalar/?r=tiktok&c=mochila
+// En Android pasa directo a Google Play y le cuenta de qué publicación viene; en el resto, abre la app web.
+(function () {
+  var q = new URLSearchParams(location.search)
+  var limpio = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24) }
+  var red = limpio(q.get('r')) || 'enlace'
+  var tema = limpio(q.get('c'))
+  var utm = 'utm_source=' + red + '&utm_medium=social' + (tema ? '&utm_campaign=' + tema : '')
+  var play = document.getElementById('play')
+  play.href += '&referrer=' + encodeURIComponent(utm)
+  document.getElementById('web').href = '/app/?' + utm
+  if (/Android/i.test(navigator.userAgent)) location.replace(play.href)
+})()
+</script>
+</body>
+</html>

@@ -18,14 +18,15 @@
 //
 // Todo queda apagado mientras COBRO_ACTIVO no sea "true": nadie ve límites ni precios.
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { planCompartido } from './plan-compartido.js'
 import { ErrorValidacion } from './reportes.js'
 
 export const cobroActivo = () => process.env.COBRO_ACTIVO === 'true'
 export const PLANES = ['gratis', 'zumi', 'familia']
 export const LIMITES = {
-  gratis: { comunas: 1, familiares: 1, zumiDia: 15, historialDias: 7 },
-  zumi: { comunas: 5, familiares: 1, zumiDia: 150, historialDias: 365 },
-  familia: { comunas: 10, familiares: 5, zumiDia: 300, historialDias: 365 },
+  gratis: { comunas: 1, familiares: 1, zumiDia: 15 },
+  zumi: { comunas: 5, familiares: 1, zumiDia: 150 },
+  familia: { comunas: 10, familiares: 5, zumiDia: 300 },
 }
 const entero = (v, d) => (Number.isFinite(Number(v)) && v !== undefined && v !== '' ? Number(v) : d)
 /** Precios en pesos chilenos (se pueden cambiar con variables de entorno sin tocar código). */
@@ -54,6 +55,9 @@ export async function planDe(db, usuarioId) {
     [usuarioId, VIGENTES],
   )
   const s = rows[0]
+  // el plan Familia que le comparte otra persona vale más que un ZUMI+ propio
+  const ajeno = s?.plan === 'familia' ? null : await planCompartido(db, usuarioId)
+  if (ajeno) return ajeno
   if (s) return { plan: s.plan, estado: s.estado, origen: s.origen, periodo: s.periodo, venceEn: s.vence_en, id: String(s.id) }
   // prueba gratis sin tarjeta, vigente
   const { rows: pr } = await db.query('SELECT plan, vence_en FROM pruebas_gratis WHERE usuario_id = $1 AND vence_en > now()', [usuarioId]).catch(() => ({ rows: [] }))

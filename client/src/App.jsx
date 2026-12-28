@@ -162,6 +162,8 @@ export default function App() {
   const cuenta = useCuenta({ enLinea })
   // Plan Familia (SaaS): límites, precios y la pantalla de planes.
   const plan = usePlan({ enLinea, token: cuenta.token })
+  const planRef = useRef(plan)
+  planRef.current = plan
   // Programa de aliados: el código del QR del almacén se guarda al llegar y se asigna al tener cuenta
   useEffect(() => {
     tomarAliadoDeLaDireccion()
@@ -178,6 +180,22 @@ export default function App() {
     return { gracias: 'pago-gracias', cancelado: 'pago-cancelado', pendiente: 'pago-pendiente', error: 'pago-error' }[r] ?? null
   }) // null | motivo
   const [reabrirPlanes, setReabrirPlanes] = useState(null)
+  // Llegó con la invitación al plan Familia de otra persona: apenas tiene cuenta, se une solo.
+  useEffect(() => {
+    import('./services/planes').then(async (p) => {
+      const codigo = p.codigoPendiente()
+      if (!codigo || !cuenta.token) return
+      p.olvidarCodigo()
+      try {
+        await p.unirseAlPlan(codigo)
+        await planRef.current.refrescar()
+        setPlanes('codigo-ok')
+      } catch (e) {
+        import('./services/errores').then((x) => x.reportarError?.(e, 'plan-codigo')).catch(() => {})
+        setPlanes('general')
+      }
+    }).catch(() => {})
+  }, [cuenta.token])
   useEffect(() => {
     const abrir = (e) => setPlanes(e.detail ?? 'general')
     const anotar = (e) =>

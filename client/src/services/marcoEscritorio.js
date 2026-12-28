@@ -62,7 +62,7 @@ export function montarMarco() {
         <a class="zm-btn a" href="/#instalar">Llevarla a mi teléfono</a>
         <a class="zm-btn b" href="${BASE}?completa">Usar en pantalla completa</a>
       </div>
-      <p class="zm-nota">Android: instálala desde <a href="https://play.google.com/store/apps/details?id=cl.alertaclima.app" target="_blank" rel="noopener"><b>Google Play</b></a>. iPhone: abre <b>zumichile.com/app</b> en Safari y toca «Agregar a inicio».</p>
+      <p class="zm-nota">Android: instálala desde <a href="https://play.google.com/store/apps/details?id=cl.alertaclima.app&referrer=utm_source%3Descritorio%26utm_medium%3Dorganico" target="_blank" rel="noopener"><b>Google Play</b></a>. iPhone: abre <b>zumichile.com/app</b> en Safari y toca «Agregar a inicio».</p>
     </section>
     <div class="zm-tel"><iframe src="${src}" title="App ZUMI" allow="geolocation; microphone; camera; autoplay; clipboard-write; fullscreen; web-share; screen-wake-lock"></iframe></div>
   </main>`

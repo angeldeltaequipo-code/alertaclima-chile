@@ -39,7 +39,7 @@ export default function InvitaPlay() {
         Instálala gratis en tu Android y entra con la misma cuenta: tu familia y tus comunas siguen ahí.
       </p>
       <a
-        href="https://play.google.com/store/apps/details?id=cl.alertaclima.app"
+        href="https://play.google.com/store/apps/details?id=cl.alertaclima.app&referrer=utm_source%3Dappweb%26utm_medium%3Dorganico"
         onClick={guardar}
         className="mt-3 inline-flex min-h-12 items-center rounded-full bg-[#c8501f] px-5 text-[16px] font-bold text-white"
       >

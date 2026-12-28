@@ -225,7 +225,7 @@ ${(() => {
   return g.length ? `<h2>Prepárate en ${esc(c.nombre)}</h2>\n<ul class="vecinas">${g.map((x) => `<li><a href="/blog/${x.slug}/">${esc(x.texto)}</a></li>`).join('')}</ul>` : ''
 })()}
 <p><a href="/temblor-hoy/">¿Tembló? Mira los últimos sismos en Chile</a> · <a href="/alertas-hoy/">Alertas SENAPRED hoy</a></p>
-<p class="tarjeta"><b>¿Tienes Android?</b> ZUMI ya está en Google Play, gratis. <a href="https://play.google.com/store/apps/details?id=cl.alertaclima.app" rel="noopener">Instalar ZUMI</a></p>
+<p class="tarjeta"><b>¿Tienes Android?</b> ZUMI ya está en Google Play, gratis. <a href="https://play.google.com/store/apps/details?id=cl.alertaclima.app&referrer=utm_source%3Dcomunas%26utm_medium%3Dorganico" rel="noopener">Instalar ZUMI</a></p>
 <h2>Comunas cercanas</h2>
 <ul class="vecinas">${vecinas.map(({ o, d }) => `<li><a href="/comuna/${o.slug}/">${esc(o.nombre)} <span class="texto2">· ${Math.round(d)} km</span></a></li>`).join('')}</ul>
 <footer>Datos: Open-Meteo (clima), SENAPRED (alertas) y SEC (cortes de luz). En una emergencia llama al 131 (SAMU), 132 (Bomberos) o 133 (Carabineros).</footer>

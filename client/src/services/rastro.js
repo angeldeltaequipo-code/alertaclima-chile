@@ -55,6 +55,20 @@ export function origen() {
   return o
 }
 
+/** El origen que entrega Google Play al instalar (utm de un anuncio, una publicación o una página nuestra). */
+export function anotarOrigen(fuente, medio, campana, contenido) {
+  const limpio = (v) => (v ? String(v).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24) : '')
+  // «google-play / organic» es la búsqueda normal de la tienda: también sirve saberlo
+  const o = ['play', limpio(fuente), limpio(medio), limpio(campana), limpio(contenido)].filter(Boolean).join(':')
+  try {
+    if (localStorage.getItem(K_ORIGEN)) return
+    localStorage.setItem(K_ORIGEN, o)
+  } catch {
+    return
+  }
+  rastro('instalar', `origen:${o}`)
+}
+
 /** Anota un evento: rastro('clic', 'SOS'), rastro('sesion', 'fin', 120). Nunca lanza. */
 export function rastro(t, d = null, v = null) {
   if (!API_URL) return

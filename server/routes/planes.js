@@ -1,6 +1,7 @@
 import express, { Router } from 'express'
 import { pool } from '../db/pool.js'
 import { exigirCuenta } from '../services/cuentas.js'
+import { miPlanCompartido, sacarDelPlan, salirDelPlan, unirseAlPlan } from '../services/plan-compartido.js'
 import { exigirAdmin } from '../services/autorizacion.js'
 import {
   LIMITES,
@@ -56,6 +57,37 @@ export function planesRouter() {
       await sincronizarRevenueCat(pool, req.usuario.id).catch((e) => console.error('Sincronizar RevenueCat:', e.message))
       const p = await planDe(pool, req.usuario.id)
       res.set('Cache-Control', 'no-store').json({ ...p, limites: limitesDe(p.plan), cobroActivo: cobroActivo(), pruebaDisponible: false })
+    } catch (e) {
+      next(e)
+    }
+  })
+  // Plan Familia compartido: el código de quien paga, unirse, sacar a alguien o salirse
+  const estado = async (id) => {
+    const p = await planDe(pool, id)
+    return { ...p, limites: limitesDe(p.plan), cobroActivo: cobroActivo(), pruebaDisponible: false }
+  }
+  const intentos = new Map() // adivinar códigos: 10 intentos por hora y cuenta
+  r.get('/compartido', exigirCuenta(pool), (req, res, next) => miPlanCompartido(pool, req.usuario.id).then((d) => res.set('Cache-Control', 'no-store').json(d)).catch(next))
+  r.post('/compartido/renovar', exigirCuenta(pool), (req, res, next) => miPlanCompartido(pool, req.usuario.id, { renovar: true }).then((d) => res.json(d)).catch(next))
+  r.post('/compartido/unirse', exigirCuenta(pool), async (req, res, next) => {
+    try {
+      const k = String(req.usuario.id)
+      const i = intentos.get(k)
+      if (i && Date.now() - i.t < 3600e3 && i.n >= 10) return res.status(429).json({ error: 'Muchos intentos. Prueba en una hora.' })
+      if (intentos.size > 5000) intentos.clear()
+      intentos.set(k, i && Date.now() - i.t < 3600e3 ? { t: i.t, n: i.n + 1 } : { t: Date.now(), n: 1 })
+      await unirseAlPlan(pool, req.usuario.id, req.body?.codigo)
+      res.json(await estado(req.usuario.id))
+    } catch (e) {
+      next(e)
+    }
+  })
+  r.post('/compartido/salir', exigirCuenta(pool), (req, res, next) => salirDelPlan(pool, req.usuario.id).then(() => estado(req.usuario.id)).then((d) => res.json(d)).catch(next))
+  r.post('/compartido/sacar', exigirCuenta(pool), async (req, res, next) => {
+    try {
+      if (!/^\d{1,18}$/.test(String(req.body?.id ?? ''))) return res.status(400).json({ error: 'Persona inválida' })
+      await sacarDelPlan(pool, req.usuario.id, req.body.id)
+      res.json(await miPlanCompartido(pool, req.usuario.id))
     } catch (e) {
       next(e)
     }

@@ -22,12 +22,12 @@ export function pushRouter({ enviarPush } = {}) {
 
   r.post('/suscripciones', cuentaOpcional(pool), async (req, res, next) => {
     try {
-      // Plan gratis: avisos de 1 comuna; plan Familia: hasta 5 (solo cuando el cobro está activo).
+      // Plan gratis: avisos de 1 comuna; ZUMI+: 5; Familia: 10 (solo cuando el cobro está activo).
       if (cobroActivo() && Array.isArray(req.body?.comunas)) {
         const { plan } = await planDe(pool, req.usuario?.id)
         const max = limitesDe(plan).comunas
         if (req.body.comunas.length > max) {
-          const e = new ErrorValidacion(`Tu plan permite avisos de ${max} comuna${max === 1 ? '' : 's'}. Con el plan Familia puedes seguir hasta 5.`, 402)
+          const e = new ErrorValidacion(`Tu plan permite avisos de ${max} comuna${max === 1 ? '' : 's'}. ${max < 5 ? 'Con ZUMI+ puedes seguir 5 y con el plan Familia, 10.' : 'Con el plan Familia puedes seguir 10.'}`, 402)
           e.motivo = 'limite-plan'
           throw e
         }

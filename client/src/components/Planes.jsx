@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { cancelarWeb, compraEnApp, comprarEnTienda, empezarPruebaGratis, gestionarEnTienda, sincronizarTienda, ofertasTienda, pagarEnWeb, restaurarCompras } from '../services/planes'
+import { cancelarWeb, compraEnApp, comprarEnTienda, empezarPruebaGratis, gestionarEnTienda, sincronizarTienda, ofertasTienda, pagarEnWeb, planCompartido, restaurarCompras, sacarDelPlan, salirDelPlan, unirseAlPlan } from '../services/planes'
 import { esNativa } from '../services/nativo'
 import { poseZumi } from './ZumiTeCuenta'
 import { rastro } from '../services/rastro'
@@ -16,6 +16,7 @@ const MOTIVOS = {
   'pago-gracias': '¡Listo! Estamos confirmando tu suscripción, tarda unos segundos.',
   'pago-cancelado': 'No se completó el pago. Puedes intentarlo de nuevo cuando quieras.',
   'pago-pendiente': 'Mercado Pago está confirmando tu pago. Tu plan se activa apenas lo apruebe, en unos minutos.',
+  'codigo-ok': '¡Listo! Ya tienes el plan Familia.',
   'pago-error': 'Hubo un problema con el pago. No se te cobró nada; inténtalo de nuevo en un momento.',
 }
 
@@ -27,7 +28,7 @@ const TABLA = [
   ['Preguntas a ZUMI con inteligencia artificial', '15 al día', '150 al día', '300 al día'],
   ['Comunas con avisos', '1', '5', '10'],
   ['Personas con ZUMI+', '—', '1', '5'],
-  ['Historial', '7 días', '1 año', '1 año'],
+  ['Familiares con clima y alertas en «Mi familia»', '1', '1', '5'],
 ]
 
 // Lo que trae cada nivel (lo que protege la vida es gratis en todos)
@@ -38,7 +39,6 @@ const NIVELES = {
     beneficios: [
       ['📞', 'Llama a ZUMI cuando quieras', 'Conversa por voz y pregúntale lo que quieras del clima.'],
       ['🔔', 'Avisos de 5 comunas', 'Tu casa, tu trabajo, tu familia y tus lugares favoritos.'],
-      ['📅', 'Un año de historial', 'Tus reportes y avisos anteriores.'],
     ],
   },
   familia: {
@@ -329,6 +329,8 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
                         : `Activar ${NIVELES[nivel].nombre}`}
             </button>
 
+            {cuenta.token && <TengoCodigo plan={plan} />}
+
             <p className="mt-3 text-center text-[13px] leading-snug text-texto-2">
               {p.pruebaDias > 0 && !ofrecerPrueba && !plan.prueba && !mp ? `Gratis por ${p.pruebaDias} días; después ` : ''}
               {periodo === 'anual' ? `${precioAnio} cada año` : `${precioMes} cada mes`}. Se renueva solo y puedes cancelar cuando quieras
@@ -378,7 +380,7 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
 
 // Sin cobro en la web: el plan se compra en la app del teléfono (Apple o Google cobran) y vale
 // también aquí, con la misma cuenta. VITE_URL_APP_STORE se define cuando la app esté publicada.
-const URL_PLAY = import.meta.env.VITE_URL_GOOGLE_PLAY || 'https://play.google.com/store/apps/details?id=cl.alertaclima.app'
+const URL_PLAY = import.meta.env.VITE_URL_GOOGLE_PLAY || 'https://play.google.com/store/apps/details?id=cl.alertaclima.app&referrer=utm_source%3Dplanes%26utm_medium%3Dorganico'
 const URL_APPLE = import.meta.env.VITE_URL_APP_STORE || ''
 
 function SuscribirEnApp() {
@@ -403,13 +405,123 @@ function SuscribirEnApp() {
   )
 }
 
+/** Quien no paga, pero recibió el código del plan Familia de otra persona. */
+function TengoCodigo({ plan }) {
+  const [abierto, setAbierto] = useState(false)
+  const [codigo, setCodigo] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState(null)
+  if (!abierto)
+    return (
+      <button type="button" onClick={() => setAbierto(true)} className="mt-3 min-h-11 w-full text-center text-[15px] font-semibold underline">
+        Tengo un código del plan Familia
+      </button>
+    )
+  return (
+    <form
+      className="mt-4 rounded-2xl bg-superficie-2 p-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setOcupado(true)
+        setError(null)
+        try {
+          await unirseAlPlan(codigo)
+          await plan.refrescar()
+        } catch (x) {
+          setError(mensajeAmable(x, 'No se pudo'))
+          setOcupado(false)
+        }
+      }}
+    >
+      <label htmlFor="codigo-plan" className="block text-[16px] font-bold">
+        Código que te dio tu familiar
+      </label>
+      <div className="mt-2 flex gap-2">
+        <input
+          id="codigo-plan"
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck="false"
+          placeholder="8 letras o números"
+          className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-borde bg-superficie px-3 text-[18px] font-bold tracking-[0.12em] placeholder:text-[15px] placeholder:font-normal placeholder:tracking-normal"
+        />
+        <button type="submit" disabled={ocupado || codigo.length !== 8} className="min-h-12 rounded-xl bg-senal px-5 text-[16px] font-bold text-sobre-senal disabled:opacity-60">
+          Usar
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-[15px] font-bold text-peligro">
+          {error}
+        </p>
+      )}
+    </form>
+  )
+}
+
+/** Quien paga el plan Familia: su código, el enlace para invitar y quiénes lo usan. */
+function Compartir() {
+  const [d, setD] = useState(null)
+  const [msg, setMsg] = useState(null)
+  const [saca, setSaca] = useState(null)
+  useEffect(() => {
+    planCompartido().then(setD).catch((e) => setMsg(mensajeAmable(e, 'No se pudo cargar')))
+  }, [])
+  if (!d) return msg ? <p className="mt-3 text-[15px]">{msg}</p> : null
+  const enlace = `https://zumichile.com/app/?codigo=${d.codigo}`
+  const invitar = async () => {
+    const texto = `Te comparto mi plan ZUMI Familia. Abre este enlace y entra con tu cuenta, o escribe el código ${d.codigo} en Planes: ${enlace}`
+    try {
+      if (navigator.share) await navigator.share({ text: texto })
+      else {
+        await navigator.clipboard.writeText(texto)
+        setMsg('Invitación copiada. Pégala en WhatsApp.')
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') setMsg(`Dale este código: ${d.codigo}`)
+    }
+  }
+  return (
+    <section className="mt-4 rounded-2xl bg-superficie-2 p-4" aria-labelledby="t-compartir-plan">
+      <h3 id="t-compartir-plan" className="text-[18px] font-bold">Comparte tu plan</h3>
+      <p className="mt-1 text-[15px] leading-snug text-texto-2">Vale para ti y 4 personas más. Cada una entra con su propia cuenta y tiene sus propias preguntas.</p>
+      <p className="mt-3 text-center text-[26px] font-black tracking-[0.16em]">{d.codigo}</p>
+      {d.cupos > 0 ? (
+        <button type="button" onClick={invitar} className="mt-3 min-h-12 w-full rounded-full bg-senal text-[16px] font-semibold text-sobre-senal">
+          Invitar ({d.cupos === 1 ? 'queda 1 lugar' : `quedan ${d.cupos} lugares`})
+        </button>
+      ) : (
+        <p className="mt-2 text-center text-[15px]">Tu plan ya tiene sus 5 personas.</p>
+      )}
+      {d.personas.length > 0 && (
+        <ul className="mt-3 divide-y divide-linea">
+          {d.personas.map((x) => (
+            <li key={x.id} className="flex min-h-12 items-center justify-between gap-3 text-[16px]">
+              {x.nombre}
+              <button
+                type="button"
+                className={`min-h-11 text-[15px] font-semibold ${saca === x.id ? 'text-peligro' : 'underline'}`}
+                onClick={() => (saca === x.id ? sacarDelPlan(x.id).then(setD).catch((e) => setMsg(mensajeAmable(e, 'No se pudo'))) : setSaca(x.id))}
+              >
+                {saca === x.id ? 'Sí, quitar' : 'Quitar'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {msg && <p className="mt-2 text-[15px]" role="status">{msg}</p>}
+    </section>
+  )
+}
+
 function TuPlan({ plan, onCerrar }) {
   const [ocupado, setOcupado] = useState(false)
   const [msg, setMsg] = useState(null)
   const [confirmar, setConfirmar] = useState(false)
   const m = plan.mio ?? {}
   const vence = m.venceEn ? new Date(m.venceEn).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }) : null
-  const estado = { bienvenida: 'Regalo de bienvenida: 3 meses gratis', prueba: 'En prueba gratis', activa: 'Activo', cancelada: 'Cancelado (sigue vigente hasta el final del periodo)', problema_pago: 'Hay un problema con el pago' }[m.estado] ?? 'Activo'
+  const estado = { compartido: 'Activo', bienvenida: 'Regalo de bienvenida: 3 meses gratis', prueba: 'En prueba gratis', activa: 'Activo', cancelada: 'Cancelado (sigue vigente hasta el final del periodo)', problema_pago: 'Hay un problema con el pago' }[m.estado] ?? 'Activo'
   return (
     <>
       <h2 id="t-planes" className="text-[28px] leading-tight font-bold">Tienes el plan {plan.plan === 'zumi' ? 'ZUMI+' : 'Familia'}</h2>
@@ -421,16 +533,39 @@ function TuPlan({ plan, onCerrar }) {
         </div>
         {vence && (
           <div className="flex justify-between gap-3">
-            <dt className="text-texto-2">{m.estado === 'cancelada' ? 'Vigente hasta' : m.estado === 'bienvenida' ? 'Gratis hasta' : 'Próxima renovación'}</dt>
+            <dt className="text-texto-2">{m.estado === 'cancelada' || m.estado === 'compartido' ? 'Vigente hasta' : m.estado === 'bienvenida' ? 'Gratis hasta' : 'Próxima renovación'}</dt>
             <dd className="text-right font-bold">{vence}</dd>
           </div>
         )}
         <div className="flex justify-between gap-3">
           <dt className="text-texto-2">Pago</dt>
-          <dd className="text-right font-bold">{{ flow: 'Web (Flow)', mercadopago: 'Mercado Pago', apple: 'App Store', google: 'Google Play', cortesia: 'Regalo de ZUMI' }[m.origen] ?? '—'}</dd>
+          <dd className="text-right font-bold">{{ flow: 'Web (Flow)', mercadopago: 'Mercado Pago', apple: 'App Store', google: 'Google Play', compartido: `Te lo comparte ${m.de || 'tu familia'}`, cortesia: 'Regalo de ZUMI' }[m.origen] ?? '—'}</dd>
         </div>
       </dl>
       {msg && <p className="mt-3 text-[15px]">{msg}</p>}
+      {plan.plan === 'familia' && m.origen !== 'compartido' && <Compartir />}
+      {m.origen === 'compartido' && (
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={async () => {
+            if (!confirmar) return setConfirmar(true)
+            setOcupado(true)
+            try {
+              await salirDelPlan()
+              await plan.refrescar()
+            } catch (e) {
+              setMsg(mensajeAmable(e, 'No se pudo'))
+            } finally {
+              setOcupado(false)
+              setConfirmar(false)
+            }
+          }}
+          className={`mt-4 min-h-12 w-full rounded-2xl text-[16px] font-bold ${confirmar ? 'bg-peligro text-white' : 'bg-superficie-2'}`}
+        >
+          {confirmar ? 'Sí, salir de este plan' : 'Salir de este plan'}
+        </button>
+      )}
       {(m.origen === 'apple' || m.origen === 'google') && (
         <button type="button" onClick={gestionarEnTienda} className="mt-4 min-h-12 w-full rounded-2xl bg-superficie-2 text-[16px] font-bold">
           Cambiar o cancelar en la tienda

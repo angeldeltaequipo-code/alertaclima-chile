@@ -13,7 +13,7 @@ const conSesion = () => {
   return { ...(t ? { authorization: `Bearer ${t}` } : {}), ...(inst ? { 'x-zumi-instalacion': inst } : {}) }
 }
 
-export const LIMITES_LIBRES = { comunas: 10, familiares: 5, zumiDia: 300, historialDias: 365 }
+export const LIMITES_LIBRES = { comunas: 10, familiares: 5, zumiDia: 300 }
 
 export async function configPlanes() {
   if (!API_URL) return { cobroActivo: false }
@@ -51,6 +51,36 @@ export const sincronizarTienda = () => enviar('/sincronizar-tienda')
 
 /** Prueba gratis sin tarjeta (una sola vez): al terminar vuelve sola al plan Gratis. */
 export const empezarPruebaGratis = (plan) => enviar('/prueba', { plan })
+
+// ---------- Plan Familia compartido (hasta 5 personas) ----------
+export async function planCompartido() {
+  const r = await fetch(`${API_URL}/api/planes/compartido`, { headers: conSesion(), cache: 'no-store' })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(d.error ?? 'No se pudo cargar.')
+  return d
+}
+export const sacarDelPlan = (id) => enviar('/compartido/sacar', { id })
+export const salirDelPlan = () => enviar('/compartido/salir')
+export const unirseAlPlan = (codigo) => enviar('/compartido/unirse', { codigo })
+
+const K_CODIGO = 'ac:plan-codigo'
+/** ¿Abrió la app con el enlace de invitación al plan (?codigo=…)? Se guarda hasta que tenga cuenta. */
+export function codigoPendiente() {
+  try {
+    const q = new URLSearchParams(location.search).get('codigo')?.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+    if (q?.length === 8) localStorage.setItem(K_CODIGO, q)
+    return localStorage.getItem(K_CODIGO)
+  } catch {
+    return null
+  }
+}
+export const olvidarCodigo = () => {
+  try {
+    localStorage.removeItem(K_CODIGO)
+  } catch {
+    /* sin almacenamiento */
+  }
+}
 
 // ---------- App de tiendas (RevenueCat) ----------
 // La de Android es la clave pública del SDK de RevenueCat: va dentro de la app, no es secreta.

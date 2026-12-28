@@ -113,7 +113,7 @@ const html = `<!doctype html>
 <h2>Que ZUMI te avise</h2>
 <p>ZUMI es un panda rojo que te cuida: te avisa cuando SENAPRED declara una alerta en tu comuna, te explica qué hacer en palabras simples y te deja ver en un mapa que tu familia está bien. Gratis.</p>
 <a class="boton" href="/app/">Abrir ZUMI</a>
-<p class="tarjeta" style="margin-top:22px"><b>¿Tienes Android?</b> ZUMI ya está en Google Play, gratis. <a href="https://play.google.com/store/apps/details?id=cl.alertaclima.app" rel="noopener">Instalar ZUMI</a></p>
+<p class="tarjeta" style="margin-top:22px"><b>¿Tienes Android?</b> ZUMI ya está en Google Play, gratis. <a href="https://play.google.com/store/apps/details?id=cl.alertaclima.app&referrer=utm_source%3Dalertas%26utm_medium%3Dorganico" rel="noopener">Instalar ZUMI</a></p>
 <h2>Preguntas frecuentes</h2>
 ${PREGUNTAS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('\n')}
 <p style="margin-top:24px"><a href="/temblor-hoy/">Temblor hoy en Chile</a> · <a href="/comunas/">Clima y alertas en tu comuna</a></p>

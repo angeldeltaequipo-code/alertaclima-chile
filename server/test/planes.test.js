@@ -137,7 +137,7 @@ test('3 niveles: precios por plan, límites y plan según el producto de la tien
 test('bienvenida (promoción, apagada por defecto): ZUMI Familia gratis N días desde que se crea la cuenta', async () => {
   const { planDe } = await import('../services/planes.js')
   process.env.BIENVENIDA_DIAS = '90'
-  const db = (creado) => ({ query: async (sql) => (/FROM (suscripciones|pruebas_gratis)/.test(sql) ? { rows: [] } : { rows: [{ creado_en: creado }] }) })
+  const db = (creado) => ({ query: async (sql) => (/FROM (suscripciones|pruebas_gratis|plan_invitados)/.test(sql) ? { rows: [] } : { rows: [{ creado_en: creado }] }) })
   const hace = (d) => new Date(Date.now() - d * 864e5)
   const nuevo = await planDe(db(hace(10)), 5)
   assert.equal(nuevo.plan, 'familia')

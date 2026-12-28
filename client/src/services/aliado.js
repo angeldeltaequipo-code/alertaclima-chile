@@ -41,7 +41,14 @@ export async function tomarAliadoDeLaInstalacion() {
     localStorage.setItem('ac:referrer-leido', '1')
     const { InstallReferrer } = await import('@capgo/capacitor-install-referrer')
     const { referrer } = await InstallReferrer.getReferrer()
-    const c = limpio(new URLSearchParams(decodeURIComponent(referrer ?? '')).get('afiliado'))
+    const q = new URLSearchParams(decodeURIComponent(referrer ?? ''))
+    // de qué anuncio, publicación o página vino la instalación (utm_…): se guarda para el panel
+    const fuente = q.get('utm_source')
+    if (fuente) {
+      const { anotarOrigen } = await import('./rastro')
+      anotarOrigen(fuente, q.get('utm_medium'), q.get('utm_campaign'), q.get('utm_content'))
+    }
+    const c = limpio(q.get('afiliado'))
     if (c.length >= 3 && !localStorage.getItem(CLAVE)) localStorage.setItem(CLAVE, JSON.stringify({ codigo: c, t: Date.now() }))
   } catch {
     /* sin Play o sin referrer */

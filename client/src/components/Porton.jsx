@@ -10,7 +10,7 @@ const BotonGoogle = lazySeguro(() => import('./BotonGoogle'))
 import ZumiLooks from './ZumiLooks'
 import { esDeDia } from '../services/momento'
 
-const URL_PLAY = import.meta.env.VITE_URL_PLAY || 'https://play.google.com/store/apps/details?id=cl.alertaclima.app'
+const URL_PLAY = import.meta.env.VITE_URL_PLAY || 'https://play.google.com/store/apps/details?id=cl.alertaclima.app&referrer=utm_source%3Dporton%26utm_medium%3Dorganico'
 const URL_APP_STORE = import.meta.env.VITE_URL_APP_STORE || ''
 
 const PROMESAS = [
