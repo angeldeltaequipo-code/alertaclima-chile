@@ -134,6 +134,8 @@ Las cuentas personales nuevas de Google Play deben hacer una **prueba cerrada co
 Google Play vuelve a firmar la app con su propia llave. Después de subir el primer .aab:
 Play Console → Configuración → Integridad de la app → Firma de apps → copiar la **huella SHA-1 de la llave de firma de apps** y agregarla al cliente Android de OAuth en Google Cloud y en Firebase. Sin eso el botón de Google no funciona en la versión de Play.
 
+Hecho el 28-12-2026 en el proyecto de Google Cloud **AlertaClima** (`alertaclima-511703`, el mismo del cliente web; no en «ZUMI Chile»): tres clientes Android para `cl.alertaclima.app`, con la huella clásica, la anterior y la poscuántica de Play. Si se cambia la llave de firma, hay que crear otro. Los APK de prueba firmados con otra llave no entran con Google.
+
 ## App Store (iPhone)
 
 **Nombre (30):** ZUMI: alertas y clima Chile
