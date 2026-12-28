@@ -1,6 +1,8 @@
 // Cuentas con Google: configuración, botón oficial de Google, inicio y cierre de sesión.
 import { API_URL } from './reportes'
 import { cabeceraSesion, cerrarSesion, guardarSesion } from './sesion'
+import { reportarError } from './errores'
+import { opcionesIngreso } from './opcionesIngreso'
 
 let config = null
 
@@ -86,10 +88,12 @@ export async function ingresarNativo(proveedor) {
   let r
   try {
     r = await SocialLogin.login(
-      proveedor === 'apple' ? { provider: 'apple', options: { scopes: ['email', 'name'] } } : { provider: 'google', options: { scopes: ['email', 'profile'] } },
+      opcionesIngreso(proveedor),
     )
   } catch (e) {
     if (cancelo(e)) return null
+    // la causa técnica (anónima) llega al panel: en un teléfono ajeno no hay otra forma de verla
+    reportarError(e, `ingreso-${proveedor}`)
     throw new Error(proveedor === 'apple' ? 'No se pudo iniciar sesión con Apple. Inténtalo de nuevo.' : 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.')
   }
   const idToken = r?.result?.idToken
