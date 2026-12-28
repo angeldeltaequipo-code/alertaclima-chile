@@ -1,10 +1,9 @@
-// Invitación a ser tester de la versión de Google Play. Solo para quien usa ZUMI en el navegador de
-// un Android (son quienes pueden instalarla), nunca dentro de la app instalada. Se cierra para siempre
-// con la X, y tampoco vuelve después de tocar «Quiero probarla».
+// Invitación a instalar ZUMI desde Google Play. Solo para quien la usa en el navegador de un Android,
+// nunca dentro de la app instalada. Se cierra para siempre con la X o al tocar «Instalar ZUMI».
 import { useState } from 'react'
 import { esNativa } from '../services/nativo'
 
-const CLAVE = 'ac:invita-tester'
+const CLAVE = 'ac:invita-play'
 
 const leer = () => {
   try {
@@ -21,30 +20,30 @@ const guardar = () => {
   }
 }
 
-export const puedeSerTester = () =>
+export const puedeInstalar = () =>
   !esNativa() && /Android/i.test(navigator.userAgent ?? '') && !leer()
 
-export default function InvitaTester() {
-  const [ver, setVer] = useState(puedeSerTester)
+export default function InvitaPlay() {
+  const [ver, setVer] = useState(puedeInstalar)
   if (!ver) return null
   const cerrar = () => {
     guardar()
     setVer(false)
   }
   return (
-    <section className="accion-ahora relative rounded-[22px] p-4 pr-12" aria-labelledby="invita-tester-titulo">
-      <h2 id="invita-tester-titulo" className="text-[17px] leading-snug font-bold">
-        Ayúdanos a llegar a Google Play
+    <section className="accion-ahora relative rounded-[22px] p-4 pr-12" aria-labelledby="invita-play-titulo">
+      <h2 id="invita-play-titulo" className="text-[17px] leading-snug font-bold">
+        ZUMI ya está en Google Play
       </h2>
       <p className="mt-1 text-[15px] leading-snug text-texto-2">
-        Google pide que 12 personas prueben ZUMI 14 días antes de publicarla. Si tienes Android, toma un minuto y es gratis.
+        Instálala gratis en tu Android y entra con la misma cuenta: tu familia y tus comunas siguen ahí.
       </p>
       <a
-        href="/testers/"
+        href="https://play.google.com/store/apps/details?id=cl.alertaclima.app"
         onClick={guardar}
         className="mt-3 inline-flex min-h-12 items-center rounded-full bg-[#c8501f] px-5 text-[16px] font-bold text-white"
       >
-        Quiero probarla
+        Instalar ZUMI
       </a>
       <button
         type="button"

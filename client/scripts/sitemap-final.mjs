@@ -16,9 +16,9 @@ for (const f of fs.existsSync(blog) ? fs.readdirSync(blog) : []) {
   const fecha = t.match(/^fecha:\s*(\d{4}-\d{2}-\d{2})/m)?.[1]
   if (fecha) fechas.set(`${SITIO}/blog/${slug}/`, fecha)
 }
-const extra = [`${SITIO}/testers/`, `${SITIO}/parte/`]
-const urls = [...new Set([...fs.readFileSync(mapa, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).concat(extra))]
-const fijas = new Set([`${SITIO}/privacidad.html`, `${SITIO}/terminos.html`, `${SITIO}/testers/`, `${SITIO}/parte/`])
+const extra = [`${SITIO}/parte/`]
+const urls = [...new Set([...fs.readFileSync(mapa, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).concat(extra))].filter((u) => u !== `${SITIO}/testers/`)
+const fijas = new Set([`${SITIO}/privacidad.html`, `${SITIO}/terminos.html`, `${SITIO}/parte/`])
 const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls
   .map((u) => {
     const f = fechas.get(u) ?? (fijas.has(u) ? null : hoy)
