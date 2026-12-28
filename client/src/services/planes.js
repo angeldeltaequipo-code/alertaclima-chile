@@ -53,7 +53,11 @@ export const sincronizarTienda = () => enviar('/sincronizar-tienda')
 export const empezarPruebaGratis = (plan) => enviar('/prueba', { plan })
 
 // ---------- App de tiendas (RevenueCat) ----------
-const CLAVES_RC = { ios: import.meta.env.VITE_RC_IOS, android: import.meta.env.VITE_RC_ANDROID }
+// La de Android es la clave pública del SDK de RevenueCat: va dentro de la app, no es secreta.
+const CLAVES_RC = {
+  ios: import.meta.env.VITE_RC_IOS,
+  android: import.meta.env.VITE_RC_ANDROID || 'goog_KxCEdUhYXyAPMmzhVZTCixFZANu',
+}
 export const compraEnApp = () => esNativa() && Boolean(CLAVES_RC[plataforma()])
 
 let rcListo = null

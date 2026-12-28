@@ -31,8 +31,8 @@ const FUNCIONES = [
   {
     id: 'cuidar',
     titulo: 'ZUMI: Ciudad Segura',
-    sub: 'El juego: recorre la ciudad en 3D y supera 5 misiones de emergencia.',
-    voz: 'Este es mi juego. Recorres mi ciudad a pie o en bicicleta y superas cinco misiones: armar la mochila, protegerte en un sismo, reunir a los vecinos, evacuar ante un tsunami y alejarte del humo de un incendio.',
+    sub: 'El juego: 5 ciudades de Chile en 3D y misiones de emergencia.',
+    voz: 'Este es mi juego. Recorres cinco ciudades de Chile, a pie o en bicicleta, y superas misiones: armar la mochila, protegerte en un sismo, reunir a los vecinos, evacuar a tiempo y alejarte del humo de un incendio.',
     acento: 'cuidar',
   },
   {

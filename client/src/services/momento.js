@@ -32,6 +32,14 @@ export function esDeDia(fecha = new Date()) {
   return h >= salida && h < puesta + 1 / 3
 }
 
+/** Cómo está la luz afuera ahora mismo: 'dia', 'atardecer' (la hora dorada, al salir y al ponerse el sol) o 'noche'. */
+export function luzDelDia(fecha = new Date()) {
+  if (!esDeDia(fecha)) return 'noche'
+  const { salida, puesta } = horasDeSol(fecha)
+  const h = horaDecimal(fecha)
+  return h > puesta - 1 || h < salida + 0.6 ? 'atardecer' : 'dia'
+}
+
 /** «Buenos días» hasta las 12, «Buenas tardes» mientras haya luz, «Buenas noches» de noche. */
 export function saludoDelMomento(fecha = new Date()) {
   const h = horaDecimal(fecha)
