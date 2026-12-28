@@ -18,7 +18,7 @@ export function correoBienvenida(nombre) {
     html: `<!doctype html><html lang="es"><body style="margin:0;background:#0b1220;font-family:Arial,Helvetica,sans-serif;color:#e2e8f0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b1220"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#111c2e;border-radius:20px;overflow:hidden">
-<tr><td style="padding:28px 28px 8px;text-align:center"><img src="${APP}zumi/zumi-cara.png" width="96" height="96" alt="ZUMI" style="border-radius:48px;display:inline-block"></td></tr>
+<tr><td style="padding:28px 28px 8px;text-align:center"><img src="${APP}zumi/zumi-cara.png?v=2" width="96" height="96" alt="ZUMI" style="border-radius:48px;display:inline-block"></td></tr>
 <tr><td style="padding:8px 28px 0;text-align:center"><h1 style="margin:0;font-size:26px;color:#fff">¡Hola, ${n}!</h1>
 <p style="margin:10px 0 0;font-size:17px;line-height:1.5;color:#cbd5e1">Soy ZUMI. Ya tienes tu cuenta: ahora puedes conversar con tus vecinos, reportar lo que pasa en tu calle y recibir avisos de alertas.</p></td></tr>
 <tr><td style="padding:22px 28px 0"><p style="margin:0 0 8px;font-size:16px;font-weight:bold;color:#fff">Tres cosas para empezar</p>
