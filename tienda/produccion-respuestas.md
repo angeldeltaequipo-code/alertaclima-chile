@@ -43,7 +43,7 @@ Corregimos el inicio de sesión con Google: la base de datos se había quedado s
 
 **9. ¿Cómo decidiste que la app está lista para producción?**
 
-Pasaron 14 días de prueba con 12 testers sin cierres inesperados. El único error reportado, el inicio de sesión, quedó corregido y verificado. Una revisión automática comprueba cada día el servidor, las alertas, los sismos, las cuentas y la voz, y hoy pasa completa. Las pruebas automáticas del cliente y del servidor también pasan.
+Pasaron 14 días de prueba con 12 testers sin cierres inesperados. El único error reportado, el inicio de sesión con Google, quedó corregido. Una revisión automática comprueba cada día el servidor, las alertas, los sismos, las cuentas y la voz, y hoy pasa completa. Las pruebas automáticas del cliente y del servidor también pasan.
 
 **10. ¿Qué hiciste distinto esta vez?**
 
@@ -51,7 +51,8 @@ Pasaron 14 días de prueba con 12 testers sin cierres inesperados. El único err
 
 ---
 
-Antes de enviar, revisar dos cosas:
+Antes de enviar, revisar tres cosas:
 
+- La respuesta 9 dice que el inicio de sesión quedó corregido: hay que entrar una vez con una cuenta de Google real y comprobarlo.
 - La respuesta 8 habla de mejoras que están en el código pero no en la versión que tienen los testers en Play (subida el 17 de diciembre). Para que sea cierta al publicar, hay que subir la versión nueva firmada.
 - La respuesta 7 es una estimación prudente; se puede cambiar por la que Angel prefiera.
