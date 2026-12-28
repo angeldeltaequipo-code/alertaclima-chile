@@ -213,7 +213,7 @@ function Minimapa({ juego }) {
     raf = requestAnimationFrame(pintar)
     return () => cancelAnimationFrame(raf)
   }, [juego])
-  return <canvas ref={lienzo} className="size-[132px] rounded-2xl ring-2 ring-white/25" aria-hidden="true" />
+  return <canvas ref={lienzo} className="size-[104px] rounded-2xl sm:size-[132px] ring-2 ring-white/25" aria-hidden="true" />
 }
 
 export default function CiudadZumi({ onCerrar }) {
@@ -455,11 +455,11 @@ export default function CiudadZumi({ onCerrar }) {
             <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
             <div className="ciudad-panel w-full rounded-2xl px-3.5 py-2.5">
               <p className="text-[12px] font-black tracking-wide text-[#ffd23f] uppercase">
-                {mision.n < LIBRE ? `Misión ${mision.n + 1} de ${LIBRE} · ${NOMBRES[mision.n]}` : MINIJUEGOS[mision.n] ? 'Minijuego' : 'Ciudad libre'}
-                {rumbo != null && <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 text-white normal-case">a {rumbo} m</span>}
+                {mision.n < LIBRE ? `Misión ${mision.n + 1} de ${LIBRE}` : MINIJUEGOS[mision.n] ? 'Minijuego' : 'Ciudad libre'}
+                {rumbo != null && <span className="ml-2 inline-block rounded-full bg-white/15 whitespace-nowrap px-2 py-0.5 text-white normal-case">a {rumbo} m</span>}
               </p>
               <p className="text-[19px] leading-tight font-black">{mision.titulo}</p>
-              <p className="text-[15px] leading-snug text-white/85">{mision.sub}</p>
+              <p className="text-[14px] leading-snug text-white/85">{mision.sub}</p>
               {aire != null && (
                 <div className="mt-1.5 flex items-center gap-2" role="meter" aria-label="Aire" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(aire * 100)}>
                   <span className="text-[14px] font-bold">Aire</span>
@@ -508,7 +508,7 @@ export default function CiudadZumi({ onCerrar }) {
 
           {/* lo que dice ZUMI */}
           {frase && !cartel && (
-            <p className={`ciudad-panel pointer-events-none absolute right-3 left-3 ${cerca ? 'bottom-[206px]' : 'bottom-[128px]'} rounded-2xl px-4 py-2.5 text-center text-[17px] leading-snug font-semibold`} aria-live="polite">
+            <p className={`ciudad-panel pointer-events-none absolute right-3 left-3 ${cerca ? 'bottom-[206px]' : 'bottom-[128px]'} rounded-2xl px-4 py-2 text-center text-[16px] leading-snug font-semibold`} aria-live="polite">
               {frase}
             </p>
           )}
