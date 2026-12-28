@@ -378,7 +378,7 @@ export default function Planes({ abierto, motivo = 'general', onCerrar, plan, cu
 
 // Sin cobro en la web: el plan se compra en la app del teléfono (Apple o Google cobran) y vale
 // también aquí, con la misma cuenta. VITE_URL_APP_STORE se define cuando la app esté publicada.
-const URL_PLAY = import.meta.env.VITE_URL_GOOGLE_PLAY || '' // se define cuando la app esté publicada en Google Play
+const URL_PLAY = import.meta.env.VITE_URL_GOOGLE_PLAY || 'https://play.google.com/store/apps/details?id=cl.alertaclima.app'
 const URL_APPLE = import.meta.env.VITE_URL_APP_STORE || ''
 
 function SuscribirEnApp() {

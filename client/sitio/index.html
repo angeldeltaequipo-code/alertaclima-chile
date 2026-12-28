@@ -30,7 +30,7 @@
 </script>
 <link rel="preload" href="fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZUMI","operatingSystem":"iOS, Android, Web","applicationCategory":"WeatherApplication","inLanguage":"es-CL","url":"https://zumichile.com/","offers":{"@type":"Offer","price":"0","priceCurrency":"CLP"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZUMI","operatingSystem":"iOS, Android, Web","applicationCategory":"WeatherApplication","inLanguage":"es-CL","url":"https://zumichile.com/","installUrl":"https://play.google.com/store/apps/details?id=cl.alertaclima.app","offers":{"@type":"Offer","price":"0","priceCurrency":"CLP"}}
 </script>
 <style>
 @font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(fuentes/archivo.woff2) format('woff2-variations'),url(fuentes/archivo.woff2) format('woff2')}
@@ -704,7 +704,7 @@ footer{background:#3b2a1f;color:#f3dfcd}
     </div>
     <!-- El día que ZUMI esté publicada en Google Play: pon su dirección en data-play y este aviso se
          convierte solo en el botón «Instalar desde Google Play». -->
-    <p class="pronto-play" id="pronto-play" data-play=""><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 3.5v17l14-8.500z" fill="currentColor"/></svg><span>Muy pronto en Google Play. Mientras tanto funciona igual desde el navegador, sin instalar nada.</span></p>
+    <p class="pronto-play" id="pronto-play" data-play="https://play.google.com/store/apps/details?id=cl.alertaclima.app"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 3.5v17l14-8.500z" fill="currentColor"/></svg><span>Muy pronto en Google Play. Mientras tanto funciona igual desde el navegador, sin instalar nada.</span></p>
     <script>(function(){var p=document.getElementById('pronto-play'),u=p&&p.getAttribute('data-play');if(!u)return;var a=document.createElement('a');a.className='btn btn-play';a.href=u;a.rel='noopener';a.innerHTML=p.querySelector('svg').outerHTML+'<span>Instalar desde Google Play</span>';p.replaceWith(a)})()</script>
     <p class="nota-gratis">Gratis. Entras con tu cuenta de Google en un toque. Lo que protege la vida es gratis, siempre.</p>
     <p class="fuentes-portada">Datos oficiales de <b>SENAPRED</b> · <b>SHOA</b> · <b>USGS</b> · <b>SERNAGEOMIN</b> · <b>NASA</b></p>
