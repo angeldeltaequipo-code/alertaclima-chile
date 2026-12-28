@@ -1025,6 +1025,13 @@ export function crearAmbiente({ renderer, escena, ciudad, momento, lotes, manzan
         sol.shadow.map = null
       }
       if (nivel >= 4) sol.castShadow = false
+      // teléfono modesto: sin relieve fino en muros y suelos (es lo más caro por pixel y a esa nitidez casi no se nota)
+      if (nivel >= 3)
+        for (const m of new Set([...Object.values(G), ...Object.values(G2)].flat())) {
+          if (!m?.isMaterial || !(m.normalMap || m.roughnessMap)) continue
+          m.normalMap = m.roughnessMap = null
+          m.needsUpdate = true
+        }
     },
     soltar: () => Object.values(cielos).forEach((c) => c.soltar()),
   }

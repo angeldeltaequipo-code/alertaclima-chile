@@ -1561,7 +1561,7 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
       }
     }
     nCuadro += 1
-    if (nCuadro % 2 === 0 || nCuadro < 4) renderer.shadowMap.needsUpdate = true
+    if (nCuadro % (E.medir.nivel >= 2 ? 3 : 2) === 0 || nCuadro < 4) renderer.shadowMap.needsUpdate = true
     renderer.render(escena, camara)
   }
 
@@ -1584,7 +1584,8 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
   }
   const ro = new ResizeObserver(medir)
   ro.observe(canvas)
-  medir()
+  if (nivel0) calidad(nivel0)
+  else medir()
   camara.position.set(0, 8, 18)
   const aPortada = () => {
     // detrás de la presentación, la ciudad ya está viva
