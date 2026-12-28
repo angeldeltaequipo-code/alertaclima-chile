@@ -1019,12 +1019,12 @@ export function crearAmbiente({ renderer, escena, ciudad, momento, lotes, manzan
     },
     /** Si el teléfono no da, se sueltan las sombras. */
     aliviar(nivel) {
-      if (nivel >= 1) {
+      if (nivel >= 2 && sol.shadow.mapSize.x > 1024) {
         sol.shadow.mapSize.setScalar(1024)
         sol.shadow.map?.dispose()
         sol.shadow.map = null
       }
-      if (nivel >= 2) sol.castShadow = false
+      if (nivel >= 4) sol.castShadow = false
     },
     soltar: () => Object.values(cielos).forEach((c) => c.soltar()),
   }

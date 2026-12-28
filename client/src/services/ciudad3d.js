@@ -68,6 +68,24 @@ const CASOS = [
   { quien: 'Un caballero', que: 'no responde y no respira.', op: ['Llamar al 131 y empezar a comprimir fuerte el centro del pecho', 'Esperar a ver si despierta solo', 'Echarle agua en la cara'], porque: 'Llama al 131 y comprime fuerte y rápido el centro del pecho, sin parar, hasta que llegue ayuda.' },
 ]
 
+{
+  const q = THREE.ShaderChunk
+  const ini = '#if defined( SHADOWMAP_TYPE_PCF )'
+  const fin = '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'
+  const a = q.shadowmap_pars_fragment.indexOf(ini)
+  const b = q.shadowmap_pars_fragment.indexOf(fin)
+  if (a > 0 && b > a)
+    q.shadowmap_pars_fragment = `${q.shadowmap_pars_fragment.slice(0, a + ini.length)}
+			vec2 paso = 1.0 / shadowMapSize;
+			vec2 f = fract( shadowCoord.xy * shadowMapSize - 0.5 );
+			vec2 uv = shadowCoord.xy - f * paso;
+			shadow = mix(
+				mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( paso.x, 0.0 ), shadowCoord.z ), f.x ),
+				mix( texture2DCompare( shadowMap, uv + vec2( 0.0, paso.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv + paso, shadowCoord.z ), f.x ),
+				f.y );
+		${q.shadowmap_pars_fragment.slice(b)}`
+}
+
 /** Altura del suelo: plano, con el cerro (zona de evacuación) al noreste. */
 export function altura(x, z) {
   const c = MUNDO.cerro
@@ -264,11 +282,21 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
   const evac = evacuacionDe(ciudad)
   const orilla = ciudad.agua.tipo === 'mar' ? 'la costanera' : 'el lado del río'
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
+  // la nitidez con la que este teléfono anduvo bien la última vez (y un escalón más, por si ese día estaba ocupado)
+  const NITIDEZ = [1.75, 1.4, 1.15, 1, 0.85]
+  let nivel0 = 0
+  try {
+    nivel0 = Math.max(0, Math.min(3, Number(localStorage.getItem('ac:zumi:calidad') ?? (matchMedia('(pointer: coarse)').matches ? 1 : 0))))
+  } catch {
+    /* sin almacenamiento */
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, NITIDEZ[nivel0]))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  // sombra de borde suave con 4 lecturas en vez de 17: en un teléfono es la diferencia entre fluido y a tirones
+  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.autoUpdate = false // se redibuja cuadro por medio (en el bucle)
   const escena = new THREE.Scene()
   const camara = new THREE.PerspectiveCamera(58, 1, 0.3, 900)
   const cajas = []
@@ -293,6 +321,7 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
   if (farolito) escena.add(farolito)
   // la linterna del corte de luz
   const linterna = new THREE.SpotLight(0xfff0cf, 0, 46, 0.52, 0.55, 1.2)
+  linterna.visible = false
   escena.add(linterna, linterna.target)
 
   const zona = (x, z, r, color) => {
@@ -488,6 +517,7 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
     q.m.visible = false
     escena.add(q.m)
   }
+  luzFuego.visible = false
   escena.add(luzFuego)
   const lineaCosta = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, T - 30), new THREE.MeshBasicMaterial({ color: 0x39d98a, transparent: true, opacity: 0.9 }))
   lineaCosta.position.set(COSTA, 0.1, 0)
@@ -660,7 +690,7 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
     mision: Math.min(FINAL, guardado.mision ?? 0), fase: 'inicio', tiempo: 0, limite: 0, reloj: 0,
     estrellas: 0, temblor: 0, olaX: MUNDO.mar - T / 2, aviso: 0, cercaDe: null, pausa: false,
     golpes: 0, aturdido: 0, tEscombro: 0, aire: 1, aireMin: 1, frente: 200, rumbo: -1, salto: true,
-    medir: { t: 0, n: 0, nivel: 0, bien: 0 }, fov: 60,
+    medir: { t: 0, n: 0, nivel: nivel0, bien: 0, listo: false }, fov: 60,
     paso: 0, espera: 0, vuelve: 0, arco: 0, errores: 0, enPoza: false,
     piso: 0, pitch: 0.3, manual: 0, sigue: null, caso: null, avisoSed: 0,
   }
@@ -743,6 +773,9 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
     lineaCosta.visible = n === 4
     luzFuego.intensity = 0
     linterna.intensity = 0
+    // una luz apagada igual se calcula en cada pixel: solo existen en su misión
+    luzFuego.visible = n === 4
+    linterna.visible = n === 9
     // cada emergencia trae su luz: humo anaranjado, temporal gris, noche sin faroles, sol de mediodía
     const riada = n === 3 && ciudad.ola.nombre !== 'mar'
     if (riada && ciudad.ola.nombre === 'rio') lluvia.visible = true
@@ -921,19 +954,22 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
     if (E.pausa) return
     E.t += dt
     // si el teléfono no da 40 cuadros por segundo se alivia de a poco: resolución y luego sombras
-    if (E.medir.nivel < 3 && E.t > 2.5) {
+    // (los tirones sueltos, al cargar o al volver a la pantalla, no cuentan)
+    if (!E.medir.listo && E.t > 4 && real < 0.2) {
       E.medir.t += real
       E.medir.n += 1
       if (E.medir.t > 2.5) {
         const fps = E.medir.n / E.medir.t
         E.medir.t = E.medir.n = 0
-        if (fps < 40) {
-          E.medir.nivel += 1
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, [1.75, 1.35, 1.1, 0.85][E.medir.nivel]))
-          amb.aliviar(E.medir.nivel)
-          sombra.visible = !sol.castShadow
-          medir()
-        } else if ((E.medir.bien += 1) > 8) E.medir.nivel = 9 // va bien: no se mide más
+        if (fps < 38 && E.medir.nivel < 4) calidad(E.medir.nivel + 1)
+        else if ((E.medir.bien += 1) > 8) {
+          E.medir.listo = true // va bien: no se mide más
+          try {
+            localStorage.setItem('ac:zumi:calidad', Math.max(0, E.medir.nivel - 1))
+          } catch {
+            /* sin almacenamiento */
+          }
+        }
       }
     }
 
@@ -1524,9 +1560,20 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
         }
       }
     }
+    nCuadro += 1
+    if (nCuadro % 2 === 0 || nCuadro < 4) renderer.shadowMap.needsUpdate = true
     renderer.render(escena, camara)
   }
 
+  let nCuadro = 0
+  function calidad(n) {
+    E.medir.nivel = n
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, NITIDEZ[n]))
+    amb.aliviar(n)
+    nCuadro = 0
+    sombra.visible = !sol.castShadow
+    medir()
+  }
   function medir() {
     const w = canvas.clientWidth || 1
     const h = canvas.clientHeight || 1
@@ -1634,10 +1681,11 @@ export function crearCiudad(canvas, { momento = 'dia', ciudad: idCiudad = 'linar
     pintarBici: (color) => bici.userData.pintura.color.set(color),
     /** Solo para probar el juego (zumichile.com/app/?prueba): lleva a ZUMI a un punto. */
     _ir: (x, z) => ((E.x = x), (E.z = z)),
+    _calidad: (n) => ((E.medir.listo = true), calidad(n)),
     _pasa: (seg) => (E.tiempo += seg),
     _sigue: () => (E.pausa = false),
     _rend: () => ({ llamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, texturas: renderer.info.memory.textures }),
-    _foto: (px, py, pz, lx, ly, lz) => ((E.pausa = true), camara.position.set(px, py, pz), camara.lookAt(lx, ly, lz), renderer.render(escena, camara)),
+    _foto: (px, py, pz, lx, ly, lz) => ((E.pausa = true), camara.position.set(px, py, pz), camara.lookAt(lx, ly, lz), (renderer.shadowMap.needsUpdate = true), renderer.render(escena, camara)),
     _estado: () => ({ yaw: E.yaw, vel: E.vel, reloj: E.reloj, errores: E.errores, metas: metas(), mision: E.mision, fase: E.fase, x: E.x, z: E.z, y: altura(E.x, E.z), alto: E.alto, tiempo: E.tiempo, estrellas: E.estrellas, aire: E.aire, golpes: E.golpes, frente: E.frente, sombras: sol.castShadow, escombros: escombros.filter((e) => e.activo).length }),
     /** Para el minimapa: dónde está ZUMI y hacia dónde hay que ir. */
     mapa() {
