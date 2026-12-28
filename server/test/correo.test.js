@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { correoBienvenida, enviarCorreo } from '../services/correo.js'
+import { correoBienvenida, enviarCorreo, remitente } from '../services/correo.js'
 
 test('el correo de bienvenida saluda por nombre y escapa HTML', () => {
   const c = correoBienvenida('<b>Ana</b> P.')
@@ -20,4 +20,16 @@ test('sin clave de Resend no envía nada; con clave llama a la API y no lanza si
   assert.deepEqual(await enviarCorreo({ para: 'a@b.cl', asunto: 'x', html: 'x' }, { fetchFn: f }), { enviado: false })
   assert.equal(llamadas, 1)
   delete process.env.RESEND_API_KEY
+})
+
+test('nunca sale desde la dirección de prueba de Resend', () => {
+  const antes = process.env.CORREO_DESDE
+  process.env.CORREO_DESDE = 'ZUMI <onboarding@resend.dev>'
+  assert.equal(remitente(), 'ZUMI <hola@zumichile.com>')
+  delete process.env.CORREO_DESDE
+  assert.equal(remitente(), 'ZUMI <hola@zumichile.com>')
+  process.env.CORREO_DESDE = 'ZUMI <avisos@zumichile.com>'
+  assert.equal(remitente(), 'ZUMI <avisos@zumichile.com>')
+  if (antes === undefined) delete process.env.CORREO_DESDE
+  else process.env.CORREO_DESDE = antes
 })

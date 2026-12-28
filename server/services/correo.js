@@ -1,4 +1,4 @@
-// Correos con Resend (https://resend.com). Inactivo hasta que existan RESEND_API_KEY y CORREO_DESDE
+// Correos con Resend (https://resend.com). Inactivo hasta que exista RESEND_API_KEY. CORREO_DESDE es opcional
 // (una dirección de un dominio verificado en Resend, p. ej. "ZUMI <hola@alertaclima.cl>").
 //
 // Privacidad: el correo de la persona NO se guarda. Solo se usa una vez, en el momento en que crea
@@ -6,7 +6,15 @@
 
 const APP = 'https://zumichile.com/app/'
 
-export const correosActivos = () => Boolean(process.env.RESEND_API_KEY && process.env.CORREO_DESDE)
+// La dirección de prueba de Resend (…@resend.dev) solo entrega al dueño de la cuenta: con ella, o sin
+// CORREO_DESDE, se envía desde el dominio propio, que ya está verificado en Resend.
+const PROPIO = 'ZUMI <hola@zumichile.com>'
+export const remitente = () => {
+  const d = process.env.CORREO_DESDE?.trim()
+  return !d || /@resend\.dev>?$/i.test(d) ? PROPIO : d
+}
+
+export const correosActivos = () => Boolean(process.env.RESEND_API_KEY)
 
 const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
@@ -36,7 +44,7 @@ export async function enviarCorreo({ para, asunto, html, texto }, { fetchFn = fe
     const r = await fetchFn('https://api.resend.com/emails', {
       method: 'POST',
       headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: process.env.CORREO_DESDE, to: [para], subject: asunto, html, text: texto }),
+      body: JSON.stringify({ from: remitente(), to: [para], subject: asunto, html, text: texto }),
       signal: AbortSignal.timeout(10000),
     })
     if (!r.ok) console.error('Resend respondió', r.status)
