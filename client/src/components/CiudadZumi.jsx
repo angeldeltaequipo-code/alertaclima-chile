@@ -3,7 +3,7 @@
 // Los puntos que ganas aquí suman al nivel de ZUMI (services/cuidado.js).
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MUNDO, crearCiudad, manzanas } from '../services/ciudad3d'
+import { MINIJUEGOS, MUNDO, crearCiudad, manzanas } from '../services/ciudad3d'
 import { cargar, guardarEstado, nivelDe } from '../services/cuidado'
 import { callar, hablar } from '../services/narrador'
 import { esDeDia } from '../services/momento'
@@ -113,6 +113,9 @@ function alarma(sirena) {
 
 const NOMBRES = ['Arma tu mochila', 'Sismo', 'Vecinos', 'Tsunami', 'Incendio', 'Ciudad segura']
 const LIBRE = NOMBRES.length - 1 // después de las 5 misiones, la ciudad queda libre para recorrer
+const ICONO_MINI = { 6: '🚲', 7: '🐶', 8: '⛈️' }
+// colores de la bici: cada uno se abre al juntar esas medallas en total
+const BICIS = [['#00b8a9', 0, 'turquesa'], ['#ff5252', 3, 'roja'], ['#ffd23f', 6, 'amarilla'], ['#7c5cff', 10, 'morada'], ['#ff7ab8', 15, 'rosada'], ['#f5f5f5', 20, 'blanca']]
 const Medallas = ({ n, clase = '' }) => (
   <span className={clase} role="img" aria-label={`${n} de 3 medallas`}>
     <span className="text-[#ffd23f]">{'★'.repeat(n)}</span>
@@ -158,6 +161,16 @@ function Minimapa({ juego }) {
         g.fillStyle = '#39d98a'
         g.fillRect(px(m.costa) - 1, 0, 2, L)
       }
+      if (m.pozas) {
+        g.fillStyle = '#7ab8ff'
+        for (const [x, z] of m.pozas) {
+          g.beginPath()
+          g.arc(px(x), px(z), m.radioPoza * k, 0, 7)
+          g.fill()
+        }
+        g.fillStyle = '#ffc400'
+        for (const [x, z] of m.cables) g.fillRect(px(x) - 2.5, px(z) - 2.5, 5, 5)
+      }
       g.fillStyle = 'rgb(255 255 255 / 0.75)'
       for (const a of m.autos) g.fillRect(px(a.x) - 1, px(a.z) - 1, 2, 2)
       g.fillStyle = 'rgb(57 217 138 / 0.35)'
@@ -165,6 +178,10 @@ function Minimapa({ juego }) {
       g.arc(px(MUNDO.cerro.x), px(MUNDO.cerro.z), MUNDO.cerro.r * k, 0, 7)
       g.arc(px(0), px(0), MUNDO.plaza.r * k, 0, 7)
       g.fill()
+      for (const q of m.portales ?? []) {
+        g.fillStyle = '#' + q.color.toString(16).padStart(6, '0')
+        g.fillRect(px(q.x) - 1.5, px(q.z) - 1.5, 3, 3)
+      }
       if (m.bici) {
         g.fillStyle = '#00d6c4'
         g.fillRect(px(m.bici.x) - 2.5, px(m.bici.z) - 2.5, 5, 5)
@@ -213,6 +230,9 @@ export default function CiudadZumi({ onCerrar }) {
   const [menu, setMenu] = useState(false)
   const [medallas, setMedallas] = useState(() => leer().medallas ?? {})
   const [tope, setTope] = useState(() => leer().tope ?? leer().mision ?? 0) // hasta qué misión llegó
+  const [cuenta, setCuenta] = useState(null) // 3, 2, 1, ¡ya!
+  const [tiempos, setTiempos] = useState(() => leer().tiempos ?? {}) // mejor tiempo de la carrera
+  const [bici, setBici] = useState(() => leer().bici ?? BICIS[0][0])
   const [frase, setFrase] = useState(null)
   const [mudo, setMudo] = useState(false)
   const [sinWebgl, setSinWebgl] = useState(false)
@@ -227,6 +247,7 @@ export default function CiudadZumi({ onCerrar }) {
   useEffect(() => {
     let apagar = () => {}
     let tFrase = 0
+    let tCuenta = 0
     const decir = (texto) => {
       setFrase(texto)
       clearTimeout(tFrase)
@@ -252,6 +273,13 @@ export default function CiudadZumi({ onCerrar }) {
       } else if (e.tipo === 'bici') tono(e.arriba ? [523, 784] : [784, 523], { largo: 0.15 })
       else if (e.tipo === 'cerca') setCerca(e.que)
       else if (e.tipo === 'rumbo') setRumbo(e.m)
+      else if (e.tipo === 'cuenta') {
+        clearTimeout(tCuenta)
+        setCuenta(e.n)
+        if (e.n === 0) tCuenta = setTimeout(() => setCuenta(null), 800)
+        if (e.n != null && !mudoRef.current) tono([e.n ? 440 : 880], { tipo: 'square', vol: 0.09, largo: e.n ? 0.15 : 0.45 })
+      } else if (e.tipo === 'susto') tono([988, 740, 988], { largo: 0.1, paso: 0.06, vol: 0.1 })
+      else if (e.tipo === 'poza') tono([300, 210, 260], { tipo: 'sine', largo: 0.2, paso: 0.05, vol: 0.16 })
       else if (e.tipo === 'aire') {
         setAire(e.v)
         if (e.humo) vibrar(20)
@@ -287,7 +315,17 @@ export default function CiudadZumi({ onCerrar }) {
         mm[e.mision] = Math.max(mm[e.mision] ?? 0, e.medallas)
         guardar({ medallas: mm })
         setMedallas(mm)
-        setCartel({ tipo: 'logro', texto: e.texto, xp: e.xp, medallas: e.medallas })
+        let record = false
+        if (e.seg != null) {
+          const tt = leer().tiempos ?? {}
+          record = tt[e.mision] == null || e.seg < tt[e.mision]
+          if (record) {
+            tt[e.mision] = e.seg
+            guardar({ tiempos: tt })
+            setTiempos(tt)
+          }
+        }
+        setCartel({ tipo: 'logro', texto: e.texto, xp: e.xp, medallas: e.medallas, record })
         decir(e.texto)
         setTimeout(() => setCartel(null), 4000)
       } else if (e.tipo === 'fallo') {
@@ -307,6 +345,7 @@ export default function CiudadZumi({ onCerrar }) {
         /* sin almacenamiento */
       }
       juego.current = crearCiudad(lienzo.current, { noche: !esDeDia(), guardado: leer(), onEvento: alEvento, modelo: `${import.meta.env.BASE_URL}zumi/3d/zumi.glb`, look })
+      juego.current.pintarBici(leer().bici ?? BICIS[0][0])
       if (location.search.includes('prueba')) window.__ciudad = juego.current
     } catch {
       setSinWebgl(true)
@@ -343,6 +382,7 @@ export default function CiudadZumi({ onCerrar }) {
       window.removeEventListener('keyup', sube)
       document.removeEventListener('visibilitychange', oculto)
       clearTimeout(tFrase)
+      clearTimeout(tCuenta)
       apagar()
       callar()
       musicaDeEscena(null)
@@ -389,6 +429,12 @@ export default function CiudadZumi({ onCerrar }) {
   }
 
   const nivel = nivelDe(xp)
+  const totalMedallas = Object.values(medallas).reduce((a, b) => a + b, 0)
+  const irA = (n) => {
+    setMenu(false)
+    juego.current?.pausar(false)
+    juego.current?.ir(n)
+  }
   return createPortal(
     <div className="ciudad-zumi fixed inset-0 z-[1200] overflow-hidden bg-black text-white select-none" role="dialog" aria-modal="true" aria-label="ZUMI: Ciudad Segura, el juego">
       <canvas ref={lienzo} className="absolute inset-0 h-full w-full touch-none" />
@@ -406,9 +452,10 @@ export default function CiudadZumi({ onCerrar }) {
 
           {/* arriba: misión, tiempo, nivel */}
           <div className="safe-top pointer-events-none absolute inset-x-0 top-0 flex items-start gap-2 p-3">
-            <div className="ciudad-panel min-w-0 flex-1 rounded-2xl px-3.5 py-2.5">
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+            <div className="ciudad-panel w-full rounded-2xl px-3.5 py-2.5">
               <p className="text-[12px] font-black tracking-wide text-[#ffd23f] uppercase">
-                {mision.n < LIBRE ? `Misión ${mision.n + 1} de ${LIBRE} · ${NOMBRES[mision.n]}` : 'Ciudad libre'}
+                {mision.n < LIBRE ? `Misión ${mision.n + 1} de ${LIBRE} · ${NOMBRES[mision.n]}` : MINIJUEGOS[mision.n] ? 'Minijuego' : 'Ciudad libre'}
                 {rumbo != null && <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 text-white normal-case">a {rumbo} m</span>}
               </p>
               <p className="text-[19px] leading-tight font-black">{mision.titulo}</p>
@@ -432,6 +479,12 @@ export default function CiudadZumi({ onCerrar }) {
                 </div>
               )}
             </div>
+              {seg != null && (
+                <div className={`rounded-full px-4 py-1 text-[28px] leading-tight font-black tabular-nums ${seg <= 8 ? 'bg-[#e53935] ciudad-late' : 'bg-black/55'}`} role="timer" aria-live="off">
+                  {seg} s
+                </div>
+              )}
+            </div>
             <div className="pointer-events-auto flex flex-col items-end gap-2">
               <div className="flex gap-2">
                 <button type="button" onClick={() => (musicaDeEscena(mudo && jugando.current ? 'juego' : null), setMudo((m) => !m), callar())} aria-label={mudo ? 'Activar sonido' : 'Silenciar'} aria-pressed={mudo} className="ciudad-panel grid size-11 place-items-center rounded-full text-[18px]">
@@ -447,15 +500,15 @@ export default function CiudadZumi({ onCerrar }) {
               <Minimapa juego={juego} />
             </div>
           </div>
-          {seg != null && (
-            <div className={`pointer-events-none absolute top-[28%] left-1/2 -translate-x-1/2 rounded-full px-5 py-1.5 text-[34px] font-black tabular-nums ${seg <= 8 ? 'bg-[#e53935] ciudad-late' : 'bg-black/55'}`} role="timer" aria-live="off">
-              {seg}
+          {cuenta != null && (
+            <div key={cuenta} className="ciudad-cartel pointer-events-none absolute inset-0 grid place-items-center text-[120px] leading-none font-black text-[#ffd23f] [text-shadow:0_6px_24px_rgb(0_0_0/0.6)]" aria-live="assertive">
+              {cuenta || '¡Ya!'}
             </div>
           )}
 
           {/* lo que dice ZUMI */}
           {frase && !cartel && (
-            <p className="ciudad-panel pointer-events-none absolute right-3 bottom-[206px] left-3 rounded-2xl px-4 py-2.5 text-center text-[17px] leading-snug font-semibold" aria-live="polite">
+            <p className={`ciudad-panel pointer-events-none absolute right-3 left-3 ${cerca ? 'bottom-[206px]' : 'bottom-[128px]'} rounded-2xl px-4 py-2.5 text-center text-[17px] leading-snug font-semibold`} aria-live="polite">
               {frase}
             </p>
           )}
@@ -464,8 +517,8 @@ export default function CiudadZumi({ onCerrar }) {
           <div className="safe-bottom absolute right-4 bottom-6 flex flex-col items-end gap-3">
             {cerca && (
               <button type="button" onClick={() => juego.current?.accion()} className="ciudad-boton grid size-[72px] place-items-center rounded-full bg-[#00b8a9] text-[15px] leading-tight font-black">
-                <span aria-hidden="true" className="text-[24px]">🚲</span>
-                {cerca === 'bici' ? 'Subir' : 'Bajar'}
+                <span aria-hidden="true" className="text-[24px]">{cerca.startsWith('portal') ? ICONO_MINI[cerca.slice(6)] : '🚲'}</span>
+                {cerca.startsWith('portal') ? 'Entrar' : cerca === 'bici' ? 'Subir' : 'Bajar'}
               </button>
             )}
             <div className="flex items-end gap-3">
@@ -496,6 +549,7 @@ export default function CiudadZumi({ onCerrar }) {
               <div className={`ciudad-cartel max-w-sm rounded-3xl px-6 py-5 text-center ${cartel.tipo === 'logro' ? 'bg-[#1b9e5a]' : 'bg-[#b3261e]'}`}>
                 <p className="text-[30px] font-black">{cartel.tipo === 'logro' ? '¡Misión cumplida!' : 'Inténtalo otra vez'}</p>
                 <p className="mt-1 text-[18px] leading-snug">{cartel.texto}</p>
+                {cartel.record && <p className="mt-1 text-[18px] font-black text-[#ffd23f]">¡Tu mejor tiempo!</p>}
                 {cartel.medallas && <Medallas n={cartel.medallas} clase="ciudad-medallas mt-1 block text-[44px] leading-none" />}
                 {cartel.xp && <p className="mt-2 text-[22px] font-black text-[#ffd23f]">+{cartel.xp} XP</p>}
               </div>
@@ -503,8 +557,8 @@ export default function CiudadZumi({ onCerrar }) {
           )}
 
           {menu && (
-            <div className="absolute inset-0 grid place-items-center overflow-y-auto bg-black/75 p-5">
-              <div className="w-full max-w-sm rounded-3xl bg-[#14231b] p-5 ring-1 ring-white/15">
+            <div className="absolute inset-0 grid justify-items-center overflow-y-auto bg-black/75 p-5">
+              <div className="w-full max-w-sm self-center rounded-3xl bg-[#14231b] p-5 ring-1 ring-white/15">
                 <p className="text-center text-[24px] font-black">Misiones</p>
                 <p className="mt-1 text-center text-[15px] text-white/75">Repite una misión para ganar sus 3 medallas.</p>
                 <ul className="mt-3 space-y-2">
@@ -515,11 +569,7 @@ export default function CiudadZumi({ onCerrar }) {
                         <button
                           type="button"
                           disabled={!abierta}
-                          onClick={() => {
-                            setMenu(false)
-                            juego.current?.pausar(false)
-                            juego.current?.ir(i)
-                          }}
+                          onClick={() => irA(i)}
                           className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left text-[17px] font-bold ${abierta ? 'bg-white/10 active:scale-[0.98]' : 'bg-white/5 text-white/40'} ${i === mision.n ? 'ring-2 ring-[#ffd23f]' : ''}`}
                         >
                           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-black/30 text-[15px]">{abierta ? (i < LIBRE ? i + 1 : '∞') : '🔒'}</span>
@@ -530,6 +580,46 @@ export default function CiudadZumi({ onCerrar }) {
                     )
                   })}
                 </ul>
+                <p className="mt-5 text-center text-[20px] font-black">Minijuegos</p>
+                <ul className="mt-2 space-y-2">
+                  {Object.entries(MINIJUEGOS).map(([n, nombre]) => (
+                    <li key={n}>
+                      <button type="button" onClick={() => irA(Number(n))} className={`flex min-h-14 w-full items-center gap-3 rounded-2xl bg-white/10 px-4 text-left text-[17px] font-bold active:scale-[0.98] ${Number(n) === mision.n ? 'ring-2 ring-[#ffd23f]' : ''}`}>
+                        <span className="grid size-8 shrink-0 place-items-center text-[22px]" aria-hidden="true">{ICONO_MINI[n]}</span>
+                        <span className="min-w-0 flex-1">
+                          {nombre}
+                          {tiempos[n] != null && <span className="block text-[14px] font-semibold text-white/70">Tu mejor tiempo: {String(tiempos[n]).replace('.', ',')} s</span>}
+                        </span>
+                        <Medallas n={medallas[n] ?? 0} clase="text-[20px]" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-5 text-center text-[20px] font-black">Tu bici</p>
+                <p className="text-center text-[15px] text-white/75">Tienes {totalMedallas} medallas. Con más medallas se abren más colores.</p>
+                <div className="mt-2 flex flex-wrap justify-center gap-2">
+                  {BICIS.map(([color, pide, nombre]) => {
+                    const abierta = totalMedallas >= pide
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        disabled={!abierta}
+                        aria-pressed={bici === color}
+                        aria-label={abierta ? `Bici ${nombre}` : `Bici ${nombre}: se abre con ${pide} medallas`}
+                        onClick={() => {
+                          setBici(color)
+                          guardar({ bici: color })
+                          juego.current?.pintarBici(color)
+                        }}
+                        style={{ background: color }}
+                        className={`grid size-12 place-items-center rounded-full text-[15px] font-black text-black ${abierta ? '' : 'opacity-35'} ${bici === color ? 'ring-4 ring-white' : ''}`}
+                      >
+                        {abierta ? '' : pide}
+                      </button>
+                    )
+                  })}
+                </div>
                 <button type="button" onClick={() => (setMenu(false), juego.current?.pausar(false))} className="mt-4 min-h-14 w-full rounded-2xl bg-[#ff7a3c] text-[19px] font-black active:scale-[0.98]">
                   Seguir jugando
                 </button>
@@ -541,7 +631,7 @@ export default function CiudadZumi({ onCerrar }) {
             <div className="absolute inset-0 grid place-items-center bg-black/70 p-6">
               <div className="max-w-sm rounded-3xl bg-[#14231b] p-6 text-center ring-1 ring-white/15">
                 <p className="text-[26px] leading-tight font-black">ZUMI: Ciudad Segura</p>
-                <p className="mt-2 text-[17px] leading-snug text-white/85">Recorre una ciudad viva y supera 5 misiones de emergencia de verdad. Hazlo bien y gana 3 medallas en cada una.</p>
+                <p className="mt-2 text-[17px] leading-snug text-white/85">Recorre una ciudad viva y supera 5 misiones de emergencia de verdad. Y en los portales de la plaza hay minijuegos: carrera en bici, rescate de mascotas y temporal.</p>
                 <ul className="mt-4 space-y-2 text-left text-[17px]">
                   <li>👆 Arrastra el dedo a la izquierda para caminar</li>
                   <li>💨 Mantén «Correr» para ir más rápido</li>

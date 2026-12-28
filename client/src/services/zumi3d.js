@@ -20,6 +20,9 @@ export const PUNTOS = {
   hombroBajo: [0.2, 0.03, 0.04],
   colaBase: [0.0, -0.24, -0.15],
   cadera: [0.0, -0.3, 0.0],
+  centroPiernas: 0.0,
+  piernaIzq: [-0.1, -0.3, 0.02],
+  piernaDer: [0.1, -0.3, 0.02],
   espalda: [0.0, -0.08, 0.02],
 }
 
@@ -46,9 +49,14 @@ function pesosDe(x, y, z) {
   const cabeza = cabezaTotal * (1 - orejaI - orejaD)
   // tronco: la espalda respira, la cadera sostiene las patas
   const resto = Math.max(0, 1 - cabezaTotal - brazos - cola)
-  const espalda = resto * smooth(-0.36, -0.12, y)
-  const cadera = resto - espalda
+  // piernas: de la cadera hacia abajo, una a cada lado (se mezclan suave en la entrepierna)
+  const pierna = resto * smooth(-0.29, -0.39, y)
+  const lado = smooth(-0.03, 0.03, x - P.centroPiernas)
+  const espalda = (resto - pierna) * smooth(-0.36, -0.12, y)
+  const cadera = resto - pierna - espalda
   return {
+    piernaI: pierna * (1 - lado),
+    piernaD: pierna * lado,
     cadera,
     espalda,
     cabeza,
@@ -60,7 +68,7 @@ function pesosDe(x, y, z) {
   }
 }
 
-const ORDEN = ['cadera', 'espalda', 'cabeza', 'orejaI', 'orejaD', 'brazoLev', 'brazoBajo', 'cola']
+const ORDEN = ['cadera', 'espalda', 'cabeza', 'orejaI', 'orejaD', 'brazoLev', 'brazoBajo', 'cola', 'piernaI', 'piernaD']
 
 function armarEsqueleto() {
   const P = PUNTOS
@@ -80,8 +88,10 @@ function armarEsqueleto() {
     brazoLev: v(P.hombroLevantado),
     brazoBajo: v(P.hombroBajo),
     cola: v(P.colaBase),
+    piernaI: v(P.piernaIzq),
+    piernaD: v(P.piernaDer),
   }
-  const padre = { espalda: 'cadera', cabeza: 'espalda', orejaI: 'cabeza', orejaD: 'cabeza', brazoLev: 'espalda', brazoBajo: 'espalda', cola: 'cadera' }
+  const padre = { espalda: 'cadera', cabeza: 'espalda', orejaI: 'cabeza', orejaD: 'cabeza', brazoLev: 'espalda', brazoBajo: 'espalda', cola: 'cadera', piernaI: 'cadera', piernaD: 'cadera' }
   b.cadera.position.copy(abs.cadera)
   for (const [h, p] of Object.entries(padre)) {
     b[p].add(b[h])
@@ -306,6 +316,26 @@ export async function cargarZumi3D(url) {
     parpados.push(tapa)
   }
   ayuda.geometry = new THREE.BufferGeometry()
+
+  // plantas de los pies: el modelo viene abierto por abajo y al dar el paso se veía hueco por dentro
+  let piso = Infinity
+  for (let i = 0; i < pos.count; i++) piso = Math.min(piso, pos.getY(i))
+  for (const [hueso, lado] of [['piernaI', -1], ['piernaD', 1]]) {
+    const caja = new THREE.Box3()
+    const v = new THREE.Vector3()
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i)
+      if (v.y < piso + 0.035 && (v.x - PUNTOS.centroPiernas) * lado > 0 && pesosDe(v.x, v.y, v.z).cola < 0.05) caja.expandByPoint(v)
+    }
+    if (caja.isEmpty()) continue
+    const planta = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 10), new THREE.MeshStandardMaterial({ color: 0x2b1812, roughness: 1 }))
+    const t = caja.getSize(new THREE.Vector3())
+    planta.scale.set(t.x * 0.97, 0.07, t.z * 0.97)
+    caja.getCenter(planta.position)
+    planta.position.y = piso + 0.036
+    planta.applyMatrix4(huesos[hueso].matrixWorld.clone().invert())
+    huesos[hueso].add(planta)
+  }
 
   // reposo de cada hueso (para animar sumando sobre él)
   const reposo = {}
