@@ -13,8 +13,8 @@ export const remitente = () => {
   const d = process.env.CORREO_DESDE?.trim()
   return !d || /@resend\.dev>?$/i.test(d) ? PROPIO : d
 }
-// hola@zumichile.com no recibe correo: las respuestas van al contacto público de ZUMI (el de la política de privacidad).
-const responderA = () => process.env.CORREO_RESPUESTA?.trim() || 'angeldeltaequipo@gmail.com'
+// hola@zumichile.com recibe correo: Cloudflare (Email Routing) lo reenvía al Gmail de ZUMI.
+const responderA = () => process.env.CORREO_RESPUESTA?.trim() || 'hola@zumichile.com'
 
 export const correosActivos = () => Boolean(process.env.RESEND_API_KEY)
 
