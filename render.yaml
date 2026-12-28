@@ -49,7 +49,7 @@ services:
       - key: FCM_CREDENCIALES # JSON de cuenta de servicio de Firebase: notificaciones de la app de App Store y Google Play.
         sync: false
       - key: COBRO_ACTIVO # "true" muestra precios y límites del plan Familia. Mientras no, todo funciona como siempre.
-        value: "false"
+        value: "true"
       - key: PRECIO_ZUMI_MENSUAL_CLP # plan ZUMI+
         value: "3990"
       - key: PRECIO_ZUMI_ANUAL_CLP
