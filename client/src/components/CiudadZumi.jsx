@@ -644,7 +644,7 @@ export default function CiudadZumi({ onCerrar }) {
                     const c = CIUDADES[id]
                     const abierta = total >= c.pide
                     return (
-                      <li key={id}>
+                      <li key={id} ref={id === ciudadId ? (e) => e?.scrollIntoView({ block: 'nearest', inline: 'center' }) : null}>
                         <button type="button" disabled={!abierta || cargando} aria-pressed={id === ciudadId} onClick={() => setCiudadId(id)} className="juego-ciudad" style={{ '--tono': c.acento }}>
                           {!abierta && <Icono n="candado" clase="size-5" />}
                           <span className="block text-[16px] leading-tight font-bold">{c.nombre}</span>

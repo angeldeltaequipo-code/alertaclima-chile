@@ -13,7 +13,8 @@ ESCENAS = [
     ('riesgos', 'Alertas oficiales', 'que se entienden', 'Tsunami, sismos, volcanes e incendios: qué pasa y qué hacer.', 'locutor', 'izq'),
     ('mapa', 'Chile entero,', 'en vivo', 'Radar de lluvia, sismos y reportes de tus vecinos.', 'ok', 'der'),
     ('ruta', 'Viaja con el clima', 'del camino', 'Lluvia, nieve o viento en cada tramo, a la hora que pasas.', 'verano', 'der'),
-    ('juego', 'Juega y aprende', 'a cuidarte', 'Ciudad Segura: arma tu mochila y llega a la zona segura.', 'corazon', 'izq'),
+    ('juego', 'Juega y aprende', 'a cuidarte', 'Ciudad Segura: evacúa a tiempo, ayuda a tus vecinos y arma tu mochila.', 'corazon', 'izq'),
+    ('ciudades', 'Cinco ciudades', 'de Chile en 3D', 'De día, al atardecer o de noche. Con 11 misiones para aprender.', 'ok', 'der'),
     ('paseo', 'Recorre Chile', 'en 3D', 'Lugares reales con preguntas de ZUMI. Junta sellos en tu pasaporte.', 'leyendo', 'izq'),
 ]
 
