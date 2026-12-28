@@ -430,6 +430,12 @@ const ESTADO_RC = {
   BILLING_ISSUE: 'problema_pago',
 }
 
+/**
+ * Una sola fila por persona y producto, venga del webhook o de la sincronización: así una compra no se
+ * cuenta dos veces. Google manda «producto:plan_base» en el webhook y solo «producto» en la API.
+ */
+const idTienda = (usuarioId, producto) => `rc:${usuarioId}:${String(producto ?? '').split(':')[0]}`
+
 /** Evento de RevenueCat. El app_user_id de la app es «u:<id de usuario>». */
 export async function eventoRevenueCat(db, evento) {
   const e = evento?.event ?? evento
@@ -445,7 +451,7 @@ export async function eventoRevenueCat(db, evento) {
   await guardarSuscripcion(db, {
     usuarioId,
     origen: e.store === 'PLAY_STORE' ? 'google' : 'apple',
-    externoId: String(e.original_transaction_id ?? e.transaction_id ?? e.id),
+    externoId: idTienda(usuarioId, e.product_id),
     plan,
     periodo: anual ? 'anual' : 'mensual',
     estado,
@@ -486,7 +492,7 @@ export async function sincronizarRevenueCat(db, usuarioId, { fetchFn = fetch } =
     await guardarSuscripcion(db, {
       usuarioId,
       origen: s.store === 'play_store' ? 'google' : 'apple',
-      externoId: `rc:${productId}:${s.original_purchase_date ?? ''}`,
+      externoId: idTienda(usuarioId, productId),
       plan,
       periodo: anual ? 'anual' : 'mensual',
       estado,

@@ -207,6 +207,18 @@ test('sincronizar con RevenueCat (respaldo del webhook): guarda lo que la tienda
   assert.deepEqual(await sincronizarRevenueCat(db, 7, { fetchFn }), { sincronizadas: 0 })
 })
 
+test('una compra de Google avisada por el webhook y por la sincronización queda en una sola fila', async () => {
+  const { sincronizarRevenueCat, eventoRevenueCat: evento } = await import('../services/planes.js')
+  process.env.REVENUECAT_API_KEY = 'sk_prueba'
+  const ids = []
+  const db = { query: async (sql, p) => (/INSERT INTO suscripciones/.test(sql) ? (ids.push(p[2]), { rows: [{ id: 1, nueva: true }] }) : { rows: [] }) }
+  await evento(db, { event: { type: 'INITIAL_PURCHASE', app_user_id: 'u:7', product_id: 'zumi_plus_mensual:mensual', store: 'PLAY_STORE', original_transaction_id: 'GPA.1' } })
+  const fetchFn = async () => ({ ok: true, status: 200, json: async () => ({ subscriber: { subscriptions: { zumi_plus_mensual: { store: 'play_store', period_type: 'normal' } } } }) })
+  await sincronizarRevenueCat(db, 7, { fetchFn })
+  delete process.env.REVENUECAT_API_KEY
+  assert.deepEqual(ids, ['rc:7:zumi_plus_mensual', 'rc:7:zumi_plus_mensual'])
+})
+
 // ---------------- Mercado Pago ----------------
 import { avisoMp, estadoMp, firmaMpValida, leerReferenciaMp, proveedorWeb, referenciaMp, vueltaMp } from '../services/planes.js'
 
