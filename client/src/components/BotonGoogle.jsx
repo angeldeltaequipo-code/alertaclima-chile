@@ -78,7 +78,9 @@ function BotonWeb({ clientId, onListo }) {
         google.accounts.id.initialize({
           client_id: clientId,
           ux_mode: 'popup',
-          use_fedcm_for_button: true,
+          // La ventana clásica de Google, no FedCM: en navegadores sin su selector (los integrados en otras
+          // apps, por ejemplo) FedCM falla con «Error retrieving a token» y el botón no hacía nada.
+          use_fedcm_for_button: false,
           callback: async ({ credential }) => {
             setEntrando(true)
             setError(null)
