@@ -689,7 +689,7 @@ export default function PaseoZumi({ lugar: lugarPedido, comuna, onCerrar }) {
       {cuenta && (
         <div className="paseo-cuenta vidrio-solido absolute top-[10rem] right-[7.2rem] left-3 mx-auto max-w-md rounded-[20px] p-3" aria-live="polite">
           <div className="flex gap-3">
-            <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" className="size-10 shrink-0 rounded-full" />
+            <img src={`${import.meta.env.BASE_URL}zumi/zumi-avatar.png`} alt="" className="size-10 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
               <p className="rotulo !text-[12.5px]">
                 ZUMI te cuenta{cuenta.fuente && cuenta.fuente !== 'ZUMI' ? ` · ${cuenta.fuente}` : ''}

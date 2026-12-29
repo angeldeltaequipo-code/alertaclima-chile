@@ -1122,7 +1122,7 @@ export default function Mapa({
           if (!marca) {
             const el = document.createElement('div')
             el.className = 'recorrido-zumi'
-            el.innerHTML = `<img src="${import.meta.env.BASE_URL}zumi/viajes/avatar.png" alt="">`
+            el.innerHTML = `<img src="${import.meta.env.BASE_URL}zumi/zumi-avatar.png" alt="">`
             marca = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(coords[0]).addTo(mapa)
           }
           return
@@ -1255,7 +1255,7 @@ export default function Mapa({
       {cargandoMapa && (
         <div className="pointer-events-none absolute inset-0 z-[5] grid place-items-center bg-[radial-gradient(70%_50%_at_50%_45%,#16283d_0%,#05070b_100%)]" role="status">
           <div className="text-center">
-            <img src={`${import.meta.env.BASE_URL}zumi/viajes/avatar.png`} alt="" width="64" height="64" className="mx-auto size-16 animate-pulse rounded-full" />
+            <img src={`${import.meta.env.BASE_URL}zumi/zumi-avatar.png`} alt="" width="64" height="64" className="mx-auto size-16 animate-pulse rounded-full" />
             <p className="mt-3 text-[15px] font-semibold text-white/85">Cargando el mapa de tu comuna…</p>
           </div>
         </div>

@@ -1,12 +1,11 @@
 // Viajes de ZUMI: lugares históricos y naturales de Chile que ZUMI visita en el mapa 3D.
 // Cada lugar trae dónde está, cómo se mira (zoom, rumbo e inclinación de la cámara), un dato verdadero
-// que ZUMI cuenta y una pregunta para jugar. Si hay video real de ZUMI ahí, se muestra; si no, ZUMI
-// narra desde su burbuja mientras la cámara sobrevuela el lugar.
+// que ZUMI cuenta y una pregunta para jugar. ZUMI narra
+// desde su burbuja mientras la cámara sobrevuela el lugar.
 //
 // El «pasaporte» guarda en el teléfono los sellos de los lugares donde acertaste la pregunta.
 
 const BASE = import.meta.env.BASE_URL ?? './'
-const V = `${BASE}zumi/viajes/`
 
 export const LUGARES = [
   {
@@ -17,8 +16,6 @@ export const LUGARES = [
     lng: -109.2768,
     zoom: 16.2,
     rumbo: 200,
-    video: `${V}rapanui`,
-    poster: `${V}rapanui.jpg`,
     dato: 'Ahu Tongariki es la plataforma ceremonial más grande de la isla: tiene 15 moai en fila. Un tsunami los derribó en 1960 y fueron levantados de nuevo en los años noventa.',
     pregunta: '¿Cuántos moai hay en Ahu Tongariki?',
     opciones: ['15', '7', '30'],
@@ -32,8 +29,6 @@ export const LUGARES = [
     lng: -68.2003,
     zoom: 15.6,
     rumbo: 60,
-    video: `${V}atacama`,
-    poster: `${V}atacama.jpg`,
     dato: 'Su iglesia de adobe es Monumento Nacional y su techo está hecho con madera de cactus cardón. El desierto de Atacama es el desierto no polar más seco del mundo.',
     pregunta: '¿Con qué está hecho el techo de la iglesia de San Pedro?',
     opciones: ['Tejas de greda', 'Madera de cactus', 'Planchas de zinc'],
@@ -47,8 +42,6 @@ export const LUGARES = [
     lng: -71.2744,
     zoom: 15.4,
     rumbo: 20,
-    video: `${V}laserena`,
-    poster: `${V}laserena.jpg`,
     dato: 'Fundada en 1544, La Serena es la segunda ciudad más antigua de Chile. Su Faro Monumental mira al Pacífico desde la Avenida del Mar, y en la costa del Norte Chico el ceviche de pescado fresco es un clásico.',
     pregunta: '¿Cuál es la segunda ciudad más antigua de Chile?',
     opciones: ['Concepción', 'La Serena', 'Valparaíso'],
@@ -62,8 +55,6 @@ export const LUGARES = [
     lng: -71.6264,
     zoom: 15.4,
     rumbo: 330,
-    video: `${V}valparaiso`,
-    poster: `${V}valparaiso.jpg`,
     dato: 'Su barrio histórico es Patrimonio de la Humanidad desde 2003. Sus ascensores suben los cerros desde fines del siglo diecinueve y algunos siguen funcionando.',
     pregunta: '¿Desde qué año el barrio histórico de Valparaíso es Patrimonio de la Humanidad?',
     opciones: ['1985', '2015', '2003'],
@@ -77,8 +68,6 @@ export const LUGARES = [
     lng: -70.6505,
     zoom: 16.4,
     rumbo: 20,
-    video: `${V}santiago`,
-    poster: `${V}santiago.jpg`,
     dato: 'Pedro de Valdivia fundó Santiago en 1541 y trazó la ciudad desde esta plaza. Aquí está la Catedral Metropolitana, y con días despejados se ve la cordillera de los Andes.',
     pregunta: '¿En qué año se fundó Santiago?',
     opciones: ['1541', '1810', '1600'],
@@ -92,8 +81,6 @@ export const LUGARES = [
     lng: -69.7953,
     zoom: 16,
     rumbo: 120,
-    video: `${V}humberstone`,
-    poster: `${V}humberstone.jpg`,
     dato: 'Fue un pueblo minero donde se trabajaba el salitre. Junto a la oficina Santa Laura es Patrimonio de la Humanidad desde 2005 y hoy se recorre como un museo al aire libre.',
     pregunta: '¿Qué se trabajaba en Humberstone?',
     opciones: ['Cobre', 'Salitre', 'Oro'],
@@ -107,8 +94,6 @@ export const LUGARES = [
     lng: -73.7623,
     zoom: 15.6,
     rumbo: 250,
-    video: `${V}chiloe`,
-    poster: `${V}chiloe.jpg`,
     dato: 'La iglesia San Francisco de Castro es una de las 16 iglesias de madera de Chiloé que son Patrimonio de la Humanidad desde el año 2000. Los palafitos son casas sobre pilotes a orilla del mar.',
     pregunta: '¿Cuántas iglesias de Chiloé son Patrimonio de la Humanidad?',
     opciones: ['4', '16', '50'],
@@ -314,7 +299,8 @@ export const ORBITAS = {
 }
 
 export const lugarPorId = (id) => LUGARES.find((l) => l.id === id) ?? null
-export const NARRADOR = { habla: `${V}narrador-habla`, reposo: `${V}narrador-reposo`, avatar: `${V}avatar.png` }
+// La cara de ZUMI (siempre vestido): foto y video hablando, sacados de sus videos con mezclilla
+export const NARRADOR = { habla: `${BASE}zumi/zumi-avatar-habla`, avatar: `${BASE}zumi/zumi-avatar.png` }
 
 const CLAVE = 'ac:zumi:pasaporte'
 export function leerPasaporte() {

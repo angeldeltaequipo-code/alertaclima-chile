@@ -1,6 +1,6 @@
 // «Viaja con ZUMI»: el mapa vuela en 3D hasta un lugar histórico de Chile y ZUMI te lo cuenta en voz:
 // el clima de ahora allí, un dato verdadero y una pregunta para jugar. Si aciertas, ganas el sello del
-// lugar en tu pasaporte. Si hay video real de ZUMI en ese lugar, aparece como una postal que se agranda.
+// lugar en tu pasaporte.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LUGARES, NARRADOR, climaEn, leerPasaporte, sellar } from '../services/viajes'
 import { describir } from '../services/clima'
@@ -22,7 +22,6 @@ function Burbuja({ hablando, size = 64 }) {
   return (
     <span className="relative block shrink-0 overflow-hidden rounded-full bg-[#2a1a10] shadow-[0_0_0_3px_rgba(255,201,60,.9),0_8px_24px_rgba(0,0,0,.45)]" style={{ width: size, height: size }}>
       <img src={NARRADOR.avatar} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      <Video base={NARRADOR.reposo} className="absolute inset-0 h-full w-full object-cover" />
       <Video base={NARRADOR.habla} className="absolute inset-0 h-full w-full object-cover transition-opacity duration-200" style={{ opacity: hablando ? 1 : 0 }} />
       {hablando && <span className="onda-voz absolute inset-0 rounded-full" aria-hidden="true" />}
     </span>
@@ -35,7 +34,6 @@ export default function ViajeZumi({ lugar, onCambiar, onCerrar }) {
   const [clima, setClima] = useState(null)
   const [hablando, setHablando] = useState(false)
   const [respuesta, setRespuesta] = useState(null) // índice elegido
-  const [grande, setGrande] = useState(false)
   useEffect(() => {
     document.documentElement.classList.add('viajando')
     return () => document.documentElement.classList.remove('viajando')
@@ -57,7 +55,6 @@ export default function ViajeZumi({ lugar, onCambiar, onCerrar }) {
   useEffect(() => {
     setRespuesta(null)
     setClima(null)
-    setGrande(Boolean(lugar.video))
     const ctrl = new AbortController()
     let hablo = false
     const contar = (c) => {
@@ -126,21 +123,9 @@ export default function ViajeZumi({ lugar, onCambiar, onCerrar }) {
         )}
       </div>
 
-      {/* Postal con el video real de ZUMI en el lugar (si existe): grande al llegar, luego chica */}
-      {lugar.video && (
-        <button
-          type="button"
-          onClick={() => setGrande(!grande)}
-          aria-label={grande ? 'Achicar la postal de ZUMI' : 'Ver a ZUMI en grande'}
-          className={`postal-zumi pointer-events-auto absolute overflow-hidden rounded-[22px] bg-black shadow-2xl ring-2 ring-white/80 transition-all duration-500 ${grande ? 'grande' : 'chica'}`}
-        >
-          <img src={lugar.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          <Video base={lugar.video} loop={false} onEnded={() => setGrande(false)} className="absolute inset-0 h-full w-full object-cover" />
-        </button>
-      )}
 
       {/* Tarjeta de ZUMI: lo que cuenta, la pregunta y los destinos */}
-      <div className={`safe-bottom absolute right-0 bottom-0 left-0 px-3 pb-3 transition-all duration-500 ${grande && lugar.video ? 'pointer-events-none translate-y-8 opacity-0' : 'pointer-events-auto'}`}>
+      <div className={`safe-bottom absolute right-0 bottom-0 left-0 px-3 pb-3 transition-all duration-500 pointer-events-auto`}>
         <div className="tarjeta-viaje mx-auto max-w-xl rounded-[26px] p-3.5 text-white">
           <div className="flex items-start gap-3">
             <Burbuja hablando={hablando} />

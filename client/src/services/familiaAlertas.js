@@ -20,7 +20,7 @@ async function avisar(titulo, cuerpo) {
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return false
     const reg = await navigator.serviceWorker?.ready
-    if (reg) await reg.showNotification(titulo, { body: cuerpo, icon: `${import.meta.env.BASE_URL}zumi/viajes/avatar.png`, tag: `familia-${titulo}`, vibrate: [200, 100, 200] })
+    if (reg) await reg.showNotification(titulo, { body: cuerpo, icon: `${import.meta.env.BASE_URL}zumi/zumi-avatar.png`, tag: `familia-${titulo}`, vibrate: [200, 100, 200] })
     else new Notification(titulo, { body: cuerpo })
     return true
   } catch {
