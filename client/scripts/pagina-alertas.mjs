@@ -88,7 +88,7 @@ const html = `<!doctype html>
 <meta property="og:title" content="${titulo}">
 <meta property="og:description" content="${desc}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITIO}/img/compartir.png">
+<meta property="og:image" content="${SITIO}/img/compartir-zumi.png">
 <meta property="og:locale" content="es_CL">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/img/zumi-icono.png" type="image/png" sizes="192x192">

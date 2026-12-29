@@ -193,7 +193,7 @@ fetch(API+'/api/luz?cut='+C.cut).then(function(r){if(!r.ok)throw 0;return r.json
 <meta property="og:title" content="${esc(titulo)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITIO}/img/compartir.png">
+<meta property="og:image" content="${SITIO}/img/compartir-zumi.png">
 <meta property="og:locale" content="es_CL">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/img/zumi-icono.png" type="image/png" sizes="192x192">
@@ -267,7 +267,7 @@ const indice = `<!doctype html>
 <link rel="canonical" href="${SITIO}/comunas/">
 <meta property="og:title" content="Clima y alertas en las 346 comunas de Chile">
 <meta property="og:url" content="${SITIO}/comunas/">
-<meta property="og:image" content="${SITIO}/img/compartir.png">
+<meta property="og:image" content="${SITIO}/img/compartir-zumi.png">
 <meta property="og:locale" content="es_CL">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <meta name="theme-color" content="#bfe3f6">
@@ -357,7 +357,7 @@ $.innerHTML=l.length?l.map(function(a){return '<p><b>Alerta '+esc(String(a.nivel
 <meta property="og:title" content="${esc(titulo)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITIO}/img/compartir.png">
+<meta property="og:image" content="${SITIO}/img/compartir-zumi.png">
 <meta property="og:locale" content="es_CL">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
